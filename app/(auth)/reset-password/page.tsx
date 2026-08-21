@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
-import { Button } from '@/components/ui/button';
+import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { updatePasswordAction } from '@/lib/auth/actions';
 import { requireServerIdentity } from '@/lib/auth/server';
 
@@ -38,9 +38,9 @@ export default async function ResetPasswordPage({
           label="Confirm new password"
           name="password_confirmation"
         />
-        <Button type="submit" className="h-11 w-full rounded-xl">
+        <AuthSubmitButton>
           Update password
-        </Button>
+        </AuthSubmitButton>
       </form>
     </AuthShell>
   );

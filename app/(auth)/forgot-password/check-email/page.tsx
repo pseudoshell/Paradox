@@ -16,7 +16,7 @@ export default function RecoveryCheckEmailPage() {
         <p className="mb-5 text-xs leading-5 text-muted-foreground">
           The message may take a minute. Check spam before requesting another link.
         </p>
-        <Button asChild variant="outline" className="h-11 w-full rounded-xl">
+        <Button asChild variant="outline" className="h-10 w-full rounded-[8px] text-[13px] font-medium">
           <Link href="/login">Return to sign in</Link>
         </Button>
       </div>

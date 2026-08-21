@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { EmailField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
-import { Button } from '@/components/ui/button';
+import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { requestPasswordResetAction } from '@/lib/auth/actions';
 
 interface ForgotPasswordPageProps {
@@ -27,9 +27,9 @@ export default async function ForgotPasswordPage({
       <AuthNotice error={params.error} />
       <form action={requestPasswordResetAction} className="space-y-4">
         <EmailField />
-        <Button type="submit" className="h-11 w-full rounded-xl">
+        <AuthSubmitButton>
           Send recovery link
-        </Button>
+        </AuthSubmitButton>
       </form>
     </AuthShell>
   );

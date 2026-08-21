@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
-import { Button } from '@/components/ui/button';
+import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { signUpAction } from '@/lib/auth/actions';
 
 interface SignupPageProps {
@@ -35,10 +35,10 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           label="Confirm password"
           name="password_confirmation"
         />
-        <Button type="submit" className="mt-3 h-10 w-full gap-1.5 rounded-[8px] text-[13px] font-medium">
+        <AuthSubmitButton>
           Create account
           <ArrowRight className="h-3.5 w-3.5" />
-        </Button>
+        </AuthSubmitButton>
       </form>
       <p className="mt-4 text-left text-[11px] leading-5 text-muted-foreground">
         By continuing, you agree to use Paradox responsibly during the private alpha.
