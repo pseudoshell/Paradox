@@ -138,52 +138,61 @@ export const addMessageToSession = async (
     pdfs,
     createdAt: Date.now(),
   };
-  const messageId = await db.messages.add(msg);
-  const numericId = messageId as number;
 
-
-  // Simultaneously update the chat session's updatedAt timestamp
-  await db.chats.update(chatId, { updatedAt: Date.now() });
+  // Cache writes are best-effort mirrors of cloud state; failures must never
+  // break the send path or surface as unhandled rejections.
+  let messageId: number | undefined;
+  try {
+    messageId = (await db.messages.add(msg)) as number;
+    await db.chats.update(chatId, { updatedAt: Date.now() });
+  } catch {
+    messageId = undefined;
+  }
+  const numericId = messageId ?? -1;
 
   // Simultaneously sync sent files to the library for index-lookup
   if (role === 'user') {
-    if (images && images.length > 0) {
-      for (let i = 0; i < images.length; i++) {
-        const data = images[i];
-        const mimeMatch = data.match(/^data:([^;]+);/);
-        const mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
-        const ext = mimeType.split('/')[1] || 'png';
-        const fileId = await db.library.add({
-          chatId,
-          messageId: numericId,
-          name: `Image_${Date.now()}_${i}.${ext}`,
-          type: 'image',
-          mimeType,
-          createdAt: Date.now(),
-        });
-        await db.libraryPayloads.add({
-          fileId: fileId as number,
-          data,
-        });
+    try {
+      if (images && images.length > 0) {
+        for (let i = 0; i < images.length; i++) {
+          const data = images[i];
+          const mimeMatch = data.match(/^data:([^;]+);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
+          const ext = mimeType.split('/')[1] || 'png';
+          const fileId = await db.library.add({
+            chatId,
+            messageId: numericId,
+            name: `Image_${Date.now()}_${i}.${ext}`,
+            type: 'image',
+            mimeType,
+            createdAt: Date.now(),
+          });
+          await db.libraryPayloads.add({
+            fileId: fileId as number,
+            data,
+          });
+        }
       }
-    }
 
-    if (pdfs && pdfs.length > 0) {
-      for (let i = 0; i < pdfs.length; i++) {
-        const pdf = pdfs[i];
-        const fileId = await db.library.add({
-          chatId,
-          messageId: numericId,
-          name: pdf.name || `Document_${Date.now()}_${i}.pdf`,
-          type: 'pdf',
-          mimeType: 'application/pdf',
-          createdAt: Date.now(),
-        });
-        await db.libraryPayloads.add({
-          fileId: fileId as number,
-          data: pdf.data,
-        });
+      if (pdfs && pdfs.length > 0) {
+        for (let i = 0; i < pdfs.length; i++) {
+          const pdf = pdfs[i];
+          const fileId = await db.library.add({
+            chatId,
+            messageId: numericId,
+            name: pdf.name || `Document_${Date.now()}_${i}.pdf`,
+            type: 'pdf',
+            mimeType: 'application/pdf',
+            createdAt: Date.now(),
+          });
+          await db.libraryPayloads.add({
+            fileId: fileId as number,
+            data: pdf.data,
+          });
+        }
       }
+    } catch {
+      // Library mirror is non-critical; cloud library remains authoritative.
     }
   }
 

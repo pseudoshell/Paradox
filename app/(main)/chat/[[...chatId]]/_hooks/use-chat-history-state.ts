@@ -332,34 +332,12 @@ export function useChatHistoryState(options: Options) {
           }
 
         } else {
-          // Cloud has 0 messages: fallback to local Dexie so existing messages display
-          db.messages
-            .where('chatId')
-            .equals(chatId)
-            .reverse()
-            .limit(20)
-            .toArray()
-            .then((stored) => {
-              const ordered = stored.reverse();
-              initialMessageCountRef.current = ordered.length;
-              if (ordered.length > 0) {
-                setMessages(
-                  ordered.map((message) => ({
-                    content: message.content,
-                    id: message.id,
-                    images: message.images,
-                    pdfs: message.pdfs,
-                    role: message.role,
-                  })),
-                );
-                setIsInitialView(false);
-              }
-              setStreamingMessage(null);
-              setLoadingHistory(false);
-            })
-            .catch(() => {
-              setLoadingHistory(false);
-            });
+          // Server-authoritative empty timeline: render empty state. Local
+          // cache rows are never promoted to history the server does not have.
+          setMessages([]);
+          setStreamingMessage(null);
+          setIsInitialView(true);
+          setLoadingHistory(false);
         }
       })
       .catch((error) => {
