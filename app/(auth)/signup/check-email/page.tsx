@@ -1,0 +1,22 @@
+import Link from 'next/link';
+import { MailCheck } from 'lucide-react';
+import { AuthShell } from '@/components/auth/AuthShell';
+import { Button } from '@/components/ui/button';
+
+export default function SignupCheckEmailPage() {
+  return (
+    <AuthShell
+      title="Check your email"
+      description="We sent a confirmation link if the address can be registered. Open it in this browser to finish creating your workspace."
+    >
+      <div className="flex flex-col items-center text-center">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
+          <MailCheck className="h-5 w-5" />
+        </div>
+        <Button asChild variant="outline" className="h-11 w-full rounded-xl">
+          <Link href="/login">Return to sign in</Link>
+        </Button>
+      </div>
+    </AuthShell>
+  );
+}

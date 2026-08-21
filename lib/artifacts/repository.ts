@@ -93,8 +93,9 @@ class IndexedDbArtifactRepository implements ArtifactRepository {
   async cloneForBranch(
     sourceChatId: string,
     targetChatId: string,
-    messageIdMap: ReadonlyMap<number, number>,
+    messageIdMap: ReadonlyMap<number | string, number | string>,
   ): Promise<Map<string, string>> {
+
     const artifactIdMap = new Map<string, string>();
     const sourceArtifacts = await db.artifacts.where('chatId').equals(sourceChatId).toArray();
     const relevantArtifacts = sourceArtifacts.filter(artifact => messageIdMap.has(artifact.messageId));

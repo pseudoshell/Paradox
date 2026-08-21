@@ -806,3 +806,7 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Edge', 'RAG', 'Function Calling']
   }
 ];
+
+export function findModelConfig(modelId: string): ModelConfig | undefined {
+  return MODELS_REGISTRY.find((candidate) => candidate.id === modelId);
+}

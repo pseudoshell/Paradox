@@ -183,6 +183,19 @@ export default function ChatPage() {
     closeSidebarSurfaces,
   });
 
+  useEffect(() => {
+    const handleChatDeleted = (event: Event) => {
+      const customEvent = event as CustomEvent<{ chatId?: string }>;
+      if (customEvent.detail?.chatId && customEvent.detail.chatId === chatId) {
+        handleActiveChatDeleted();
+      }
+    };
+    window.addEventListener('paradox:chat-deleted', handleChatDeleted);
+    return () => {
+      window.removeEventListener('paradox:chat-deleted', handleChatDeleted);
+    };
+  }, [chatId, handleActiveChatDeleted]);
+
   const composerControls: ChatComposerControls = {
     handleSubmit,
     onStop: handleStop,
@@ -205,12 +218,12 @@ export default function ChatPage() {
     selectedMcpIds,
     onToggleMcpId: handleToggleMcpId,
   };
+
   const isComposerExpanded = isInputExpanded
     || searchEnabled
     || researchEnabled
     || selectedImages.length > 0
     || selectedPDFs.length > 0;
-
   return (
     <>
       <ChatHeader

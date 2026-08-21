@@ -13,7 +13,7 @@ export interface ArtifactSource {
 export interface ArtifactRecord {
   id: string;
   chatId: string;
-  messageId: number;
+  messageId: number | string;
   kind: ArtifactKind;
   title: string;
   status: ArtifactStatus;
@@ -43,7 +43,7 @@ export interface ArtifactBundle {
 export interface UpsertArtifactDraftInput {
   id: string;
   chatId: string;
-  messageId: number;
+  messageId: number | string;
   kind: ArtifactKind;
   title: string;
   status: ArtifactStatus;

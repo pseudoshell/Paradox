@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import type { ApiKeys } from '@/hooks/use-api-keys';
 import { addMessageToSession, branchOffChat, createChatSession } from '@/hooks/use-chat-history';
-import { db } from '@/lib/db';
 import type { ChatMessage, ChatPdfAttachment } from '../_lib/types';
 
 interface Options {
@@ -72,14 +71,7 @@ export function useChatActions(options: Options) {
 
   const handleSubmit = useCallback(async (text: string) => {
     const current = optionsRef.current;
-    const hasProviderKey = current.apiKeys.geminiApiKey
-      || current.apiKeys.mistralApiKey
-      || current.apiKeys.perplexityApiKey
-      || current.apiKeys.zenmuxApiKey
-      || current.apiKeys.nvidiaApiKey
-      || current.apiKeys.inceptionApiKey;
-    if ((!text.trim() && current.selectedImages.length === 0 && current.selectedPDFs.length === 0)
-      || !hasProviderKey) return;
+    if (!text.trim() && current.selectedImages.length === 0 && current.selectedPDFs.length === 0) return;
 
     const promptMessage = text;
     const promptImages = current.selectedImages.length > 0 ? [...current.selectedImages] : undefined;
@@ -89,13 +81,17 @@ export function useChatActions(options: Options) {
     const isNewChat = !current.chatId
       || (current.messages.length === 0 && !current.streamingMessage);
 
+    const isResearch = typeof window !== 'undefined' && localStorage.getItem('research-enabled') === 'true';
+
     if (isNewChat) {
       current.setIsInitialView(false);
       current.setIsLoading(true);
       const title = promptMessage.trim().substring(0, 30) || 'New Chat';
       const newChatId = await createChatSession(current.selectedModelId, title);
       current.isNewChatCreatedRef.current = true;
-      await addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs);
+      await addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
+        skipCloudAppend: isResearch,
+      });
       await addMessageToSession(newChatId, 'assistant', '');
       current.persistIntegrationsForChat(newChatId);
       sessionStorage.setItem(`pending-stream-${newChatId}`, JSON.stringify({
@@ -108,14 +104,10 @@ export function useChatActions(options: Options) {
       return;
     }
 
+    const userMessageId = Date.now();
+    const assistantMessageId = userMessageId + 1;
+
     current.setIsLoading(true);
-    const userMessageId = await addMessageToSession(
-      current.chatId!,
-      'user',
-      promptMessage,
-      promptImages,
-      promptPDFs,
-    );
     current.setMessages(previous => [...previous, {
       id: userMessageId,
       role: 'user',
@@ -123,9 +115,20 @@ export function useChatActions(options: Options) {
       images: promptImages,
       pdfs: promptPDFs,
     }]);
-    const assistantMessageId = await addMessageToSession(current.chatId!, 'assistant', '');
     current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '' });
     setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+
+    // Persist to local store and cloud asynchronously without blocking stream launch
+    void addMessageToSession(
+      current.chatId!,
+      'user',
+      promptMessage,
+      promptImages,
+      promptPDFs,
+      { skipCloudAppend: isResearch },
+    );
+    void addMessageToSession(current.chatId!, 'assistant', '');
+
     const userMessage: ChatMessage = {
       id: userMessageId,
       role: 'user',
@@ -133,19 +136,14 @@ export function useChatActions(options: Options) {
       images: promptImages,
       pdfs: promptPDFs,
     };
-    const storedMessages = await db.messages
-      .where('chatId')
-      .equals(current.chatId!)
-      .sortBy('createdAt');
-    const completedHistory = storedMessages
-      .filter(message => message.id !== userMessageId && message.id !== assistantMessageId)
-      .map(message => ({
-        id: message.id,
-        role: message.role as 'user' | 'assistant',
-        content: message.content,
-        images: message.images,
-        pdfs: message.pdfs,
-      }));
+    const completedHistory = current.messages.map(message => ({
+      id: message.id,
+      role: message.role as 'user' | 'assistant',
+      content: message.content,
+      images: message.images,
+      pdfs: message.pdfs,
+    }));
+
     await current.runStreaming(
       current.chatId!,
       current.selectedModelId,
@@ -164,20 +162,13 @@ export function useChatActions(options: Options) {
         messageIndex,
         selectedModelIdRef.current,
       );
-      const firstUserMessage = current.conversationRef.current.find(message => message.role === 'user');
-      if (firstUserMessage) {
-        void current.triggerTitleGeneration(
-          newChatId,
-          firstUserMessage.content,
-          selectedModelIdRef.current,
-        );
-      }
       showToast({
         title: 'Conversation branched',
         message: 'New chat created preserving history up to this point.',
         type: 'success',
       });
       router.push(`/chat/${newChatId}`);
+
     } catch (error) {
       console.error('Failed to branch off chat:', error);
       showToast({

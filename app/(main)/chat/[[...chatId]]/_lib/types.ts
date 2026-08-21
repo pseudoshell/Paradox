@@ -1,16 +1,17 @@
-export interface ChatMessage {
-  id?: number;
-  role: 'user' | 'assistant';
-  content: string;
-  images?: string[];
-  pdfs?: ChatPdfAttachment[];
+export interface ChatPdfAttachment {
+  data: string;
+  name: string;
 }
 
-export interface ChatPdfAttachment {
-  name: string;
-  data: string;
+export interface ChatMessage {
+  content: string;
+  id?: number | string;
+  images?: string[];
+  pdfs?: ChatPdfAttachment[];
+  position?: number;
+  role: 'assistant' | 'system' | 'tool' | 'user';
+  status?: string;
 }
 
 export type SettingsTab = 'ai-providers' | 'search-scraping' | 'appearance';
 export type OpenSettingsTab = SettingsTab | 'integrations';
-

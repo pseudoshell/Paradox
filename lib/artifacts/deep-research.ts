@@ -16,9 +16,10 @@ export function serializeReportArtifactEvent(status: ReportArtifactEventStatus):
   return `<artifact-report status="${status}" />`;
 }
 
-export function getDeepResearchArtifactId(chatId: string, messageId: number): string {
+export function getDeepResearchArtifactId(chatId: string, messageId: number | string): string {
   return `${chatId}:deep-research-report:${messageId}`;
 }
+
 
 export function getDeepResearchVersionId(artifactId: string, version = 1): string {
   return getArtifactVersionId(artifactId, version);

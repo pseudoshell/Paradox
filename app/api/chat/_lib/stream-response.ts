@@ -1,5 +1,4 @@
 import { streamText } from 'ai';
-import type { MCPIntegration } from '@/lib/db';
 import { createArtifactId } from '@/lib/artifacts/identity';
 import { serializeArtifactReference } from '@/lib/artifacts/reference';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
@@ -16,6 +15,10 @@ import {
 } from '@/lib/streaming/chat-stream-protocol';
 import { SearchTaskStreamTracker } from '@/lib/streaming/search-task-stream';
 import {
+  DurableChatOutput,
+  isChatStreamInterruption,
+} from '@/lib/chats/execution-contract';
+import {
   normalizeExternalSourceUrl,
   normalizeSourceCollection,
 } from '@/lib/research/source-normalization';
@@ -24,12 +27,19 @@ import type { SearchResultData } from './types';
 import { streamArtifactDocument } from './artifact-writer';
 
 interface CreateChatStreamResponseOptions {
+  abortSignal?: AbortSignal;
   result: any;
   aiModel: any;
   formattedMessages: any[];
   finalSystemPrompt: string;
-  mcpServers?: MCPIntegration[];
   providerOptions?: any;
+  lifecycle?: ChatStreamLifecycle;
+}
+
+interface ChatStreamLifecycle {
+  onCompleted(content: string, bytes: number): Promise<unknown>;
+  onFailed(content: string, bytes: number): Promise<unknown>;
+  onInterrupted(content: string, bytes: number): Promise<unknown>;
 }
 
 interface QueuedArtifact {
@@ -55,17 +65,19 @@ function findCitations(value: any): string[] | null {
 }
 
 export function createChatStreamResponse({
+  abortSignal,
   result,
   aiModel,
   formattedMessages,
   finalSystemPrompt,
-  mcpServers,
   providerOptions,
+  lifecycle,
 }: CreateChatStreamResponseOptions): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       let isControllerClosed = false;
+      const durableOutput = lifecycle ? new DurableChatOutput() : null;
       const safeEnqueue = (data: string) => {
         if (!isControllerClosed) {
           try {
@@ -75,7 +87,12 @@ export function createChatStreamResponse({
           }
         }
       };
-      const emit = (content: string) => safeEnqueue(encodeChatStreamContent(content));
+      const emit = (content: string) => {
+        durableOutput?.append(content);
+        safeEnqueue(encodeChatStreamContent(content));
+      };
+      const emitTransient = (content: string) =>
+        safeEnqueue(encodeChatStreamContent(content));
       const emitArtifact = (artifact: ArtifactStreamEvent) =>
         safeEnqueue(encodeChatStreamArtifact(artifact));
       const emitComment = (label: string, paddingLength = 0) =>
@@ -87,7 +104,8 @@ export function createChatStreamResponse({
       // Keep the connection alive during long-running search and MCP calls.
       const heartbeatInterval = setInterval(() => {
         emitComment('heartbeat');
-      }, 2000);
+      }, 15000);
+
 
       let hasThinkingStarted = false;
       let isReasoningDeltaActive = false;
@@ -184,19 +202,7 @@ export function createChatStreamResponse({
               continue;
             }
 
-            const isDirectTool = mcpServers?.some(
-              (server) =>
-                server.connectionMode === 'direct' &&
-                server.cachedTools?.some((tool) => tool.namespacedName === part.toolName),
-            );
-
-            if (isDirectTool) {
-              const escapedArgs = JSON.stringify((part as any).input || {}).replace(/"/g, '&quot;');
-              console.log(`[CHAT] Enqueuing direct mcp tool call: name="${part.toolName}"`);
-              emit(
-                `<mcp-tool-call id="${(part as any).toolCallId}" name="${part.toolName}" args="${escapedArgs}" />`,
-              );
-            } else if (part.toolName === 'webSearch') {
+            if (part.toolName === 'webSearch') {
               const toolInput = (part as any).input || {};
               const query = typeof toolInput === 'string' ? toolInput : toolInput.query || '';
               if (query) {
@@ -331,10 +337,19 @@ export function createChatStreamResponse({
               isReasoningDeltaActive = false;
             }
             console.error('[Stream Error Part]:', part.error);
+            if (lifecycle) {
+              throw part.error instanceof Error
+                ? part.error
+                : new Error('The model stream failed.');
+            }
             const errorMessage = `\n\n⚠️ An error occurred: ${
               part.error instanceof Error ? part.error.message : String(part.error)
             }`;
             emit(errorMessage);
+          } else if (part.type === 'abort') {
+            const interruption = new Error('The model stream was interrupted.');
+            interruption.name = 'ChatStreamInterruptedError';
+            throw interruption;
           }
         }
 
@@ -389,6 +404,7 @@ export function createChatStreamResponse({
             ];
 
             const followUp = streamText({
+              ...(abortSignal ? { abortSignal } : {}),
               model: aiModel,
               messages: followUpMessages,
               system: finalSystemPrompt || undefined,
@@ -445,12 +461,38 @@ export function createChatStreamResponse({
         console.log(
           `[CHAT] Stream completed. gotSearchResults=${gotSearchResults}, gotTextAfterSearch=${gotTextAfterSearch}`,
         );
+        if (lifecycle && durableOutput) {
+          try {
+            await lifecycle.onCompleted(
+              durableOutput.toString(),
+              durableOutput.byteLength,
+            );
+          } catch (persistenceError) {
+            console.error('[CHAT] Completion persistence failed:', persistenceError);
+            emitTransient('\n\nThe response completed, but could not be saved.');
+          }
+        }
       } catch (error) {
         console.error('[Stream Exception]:', error);
-        try {
+        if (lifecycle && durableOutput) {
+          const interrupted = isChatStreamInterruption(error, abortSignal);
+          try {
+            await (interrupted ? lifecycle.onInterrupted : lifecycle.onFailed)(
+              durableOutput.toString(),
+              durableOutput.byteLength,
+            );
+          } catch (persistenceError) {
+            console.error('[CHAT] Terminal persistence failed:', persistenceError);
+          }
+          if (!interrupted) {
+            emitTransient('\n\nThe model response could not be completed.');
+          }
+        } else {
+          try {
           const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
           emit(`\n\n⚠️ Error: ${errorMessage}`);
-        } catch {}
+          } catch {}
+        }
       } finally {
         clearInterval(heartbeatInterval);
         isControllerClosed = true;

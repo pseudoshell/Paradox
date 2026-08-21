@@ -4,13 +4,18 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai';
 import type { ModelConfig } from '@/lib/models';
 import { getPerplexityModel } from '@/lib/perplexity';
-import type { ChatRequestHeaders, ProviderKeys } from './types';
+import type {
+  ChatRequestHeaders,
+  ProviderKeys,
+  SearchRequestHeaders,
+} from './types';
 
 interface CreateProviderModelOptions {
   searchEnabled?: boolean;
 }
 
 export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
+  const searchHeaders = readSearchRequestHeaders(req);
   return {
     providerKeys: {
       geminiKey: req.headers.get('x-api-key-gemini'),
@@ -20,6 +25,12 @@ export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
       inceptionKey: req.headers.get('x-api-key-inception'),
       nvidiaKey: req.headers.get('x-api-key-nvidia'),
     },
+    ...searchHeaders,
+  };
+}
+
+export function readSearchRequestHeaders(req: Request): SearchRequestHeaders {
+  return {
     searchKeys: {
       tavilyKey: req.headers.get('x-api-key-tavily'),
       exaKey: req.headers.get('x-api-key-exa'),

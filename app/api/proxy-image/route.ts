@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
+import { ProxyGuardError, validateProxyResponseHeaders } from '@/lib/security/proxy-guard';
+
+const MAX_PROXY_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export async function GET(req: NextRequest) {
   try {
+    const security = await enforceRequestSecurity(req, {
+      bucketPrefix: 'api.proxy-image',
+      maxHits: 120,
+      windowType: '1m',
+      requireSameOrigin: false,
+    });
+    if (security instanceof Response) return security;
     const { searchParams } = new URL(req.url);
     const targetUrl = searchParams.get('url');
 
@@ -73,21 +84,60 @@ export async function GET(req: NextRequest) {
       return new Response(JSON.stringify({ error: 'Failed to fetch external image' }), { status: response.status });
     }
 
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.startsWith('image/')) {
-      return new Response(JSON.stringify({ error: 'Resource fetched is not an image' }), { status: 400 });
+    const contentType = response.headers.get('content-type');
+    try {
+      validateProxyResponseHeaders(contentType, response.headers.get('content-length'), {
+        maxResponseSizeBytes: MAX_PROXY_IMAGE_BYTES,
+      });
+    } catch (error) {
+      if (error instanceof ProxyGuardError) {
+        return Response.json(
+          { error: error.message },
+          { status: error.code === 'RESPONSE_TOO_LARGE' ? 413 : 400 },
+        );
+      }
+      throw error;
     }
 
-    const buffer = await response.arrayBuffer();
+    const buffer = await readBoundedResponse(response, MAX_PROXY_IMAGE_BYTES);
 
     return new NextResponse(Buffer.from(buffer), {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': contentType!.split(';', 1)[0].trim().toLowerCase(),
+        'Content-Length': String(buffer.byteLength),
         'Cache-Control': 'public, max-age=86400, s-maxage=86400' // Cache favicons for 1 day
       }
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error proxying image:', error);
-    return new Response(JSON.stringify({ error: error.message || 'Internal server error' }), { status: 500 });
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }), { status: 500 });
   }
+}
+
+async function readBoundedResponse(response: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!response.body) throw new Error('Proxy response body is unavailable.');
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new ProxyGuardError('RESPONSE_TOO_LARGE', 'Proxy response exceeds the size limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return output;
 }

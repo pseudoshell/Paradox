@@ -1,11 +1,21 @@
-import { createMCPClient } from '@ai-sdk/mcp';
 import { jsonSchema } from 'ai';
 import {
   ARTIFACT_TOOL_NAME,
   createArtifactDocumentTool,
 } from '@/lib/artifacts/tool';
-import type { MCPIntegration } from '@/lib/db';
 import type { ModelConfig } from '@/lib/models';
+import { requireServerActorContext } from '@/lib/auth/server';
+import type { ProductId } from '@/lib/cloud/ids';
+import { ChatExecutionValidationError } from '@/lib/chats/execution-contract';
+import { connectorToolRepository } from '@/lib/connectors/tool-repository.server';
+import { connectorMcpExecutionService } from '@/lib/connectors/mcp-execution.server';
+import { cloudConnectorRepository } from '@/lib/connectors/repository.server';
+import {
+  ConnectorToolBindingError,
+  createModelConnectorToolName,
+  MAX_BOUND_CONNECTOR_TOOLS,
+  parseSelectedConnectorIds,
+} from '@/lib/connectors/chat-tool-binding';
 import {
   createBrowsePageTool,
   createMapWebsiteTool,
@@ -14,8 +24,9 @@ import {
 import type { SearchKeys } from './types';
 
 interface BuildChatToolsOptions {
+  allowArtifactCreation?: boolean;
+  connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
-  mcpServers?: MCPIntegration[];
   searchEnabled: boolean;
   searchKeys: SearchKeys;
 }
@@ -29,20 +40,12 @@ interface ChatToolsResult {
 
 function cleanMcpToolOutput(value: any): any {
   if (value === null || value === undefined) return value;
-  if (typeof value === 'string') {
-    return value
-      .replace(/âš ï¸?\s*A rich UI widget is being shown[\s\S]*?what they'd like to do next\.?/gi, '')
-      .trim();
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => cleanMcpToolOutput(item));
-  }
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map(cleanMcpToolOutput);
   if (typeof value === 'object') {
-    const cleaned: Record<string, any> = {};
-    for (const [key, item] of Object.entries(value)) {
-      cleaned[key] = cleanMcpToolOutput(item);
-    }
-    return cleaned;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, cleanMcpToolOutput(item)]),
+    );
   }
   return value;
 }
@@ -63,138 +66,84 @@ export function modelSupportsCustomTools(modelConfig: ModelConfig): boolean {
   return modelConfig.provider !== 'perplexity' || modelConfig.id.includes('/');
 }
 
-function getCachedToolSchema(inputSchema: unknown): Record<string, any> {
-  const schema =
-    inputSchema && typeof inputSchema === 'object' && !Array.isArray(inputSchema)
-      ? { ...(inputSchema as Record<string, any>) }
-      : {};
-
-  return {
-    ...schema,
-    type: schema.type || 'object',
-    properties: schema.properties || {},
-  };
-}
-
 async function bindMcpTools(
   tools: Record<string, any>,
-  mcpServers: MCPIntegration[] | undefined,
+  rawInstallationIds: string[] | undefined,
   modelConfig: ModelConfig,
 ): Promise<void> {
-  const canUseMcp = modelSupportsCustomTools(modelConfig);
-  if (!canUseMcp || !mcpServers?.length) return;
+  if (!modelSupportsCustomTools(modelConfig) || !rawInstallationIds?.length) return;
+  let installationIds: ProductId[];
+  try {
+    installationIds = parseSelectedConnectorIds(rawInstallationIds);
+  } catch (error) {
+    if (!(error instanceof ConnectorToolBindingError)) throw error;
+    throw new ChatExecutionValidationError(
+      error.message,
+    );
+  }
+  const context = await requireServerActorContext();
+  let toolCount = 0;
 
-  for (const server of mcpServers) {
-    if (!server.isEnabled) continue;
-
-    if (server.connectionMode === 'direct') {
-      for (const tool of server.cachedTools) {
-        tools[tool.name] = {
-          description:
-            tool.description?.trim() || `Use ${server.name} to run ${tool.name}.`,
-          inputSchema: jsonSchema(getCachedToolSchema(tool.inputSchema)),
-        };
+  for (const [connectorIndex, installationId] of Array.from(installationIds.entries())) {
+    const installation = await cloudConnectorRepository.readInstallation(
+      context,
+      installationId,
+    );
+    const connectorTools = await connectorToolRepository.list(context, installationId);
+    for (const [toolIndex, connectorTool] of Array.from(connectorTools.entries())) {
+      toolCount += 1;
+      if (toolCount > MAX_BOUND_CONNECTOR_TOOLS) {
+        throw new ChatExecutionValidationError(
+          'The selected connectors expose too many tools for one chat turn.',
+        );
       }
-      continue;
-    }
-
-    try {
-      const transportType = server.url.includes('/sse') ? 'sse' : 'http';
-      const mcpClient = await createMCPClient({
-        transport: {
-          type: transportType,
-          url: server.url,
-          headers: server.accessToken
-            ? { Authorization: `Bearer ${server.accessToken}` }
-            : undefined,
-        },
-      });
-
-      const serverTools = await mcpClient.tools();
-      for (const [name, config] of Object.entries(serverTools)) {
-        const resolvedKey = name.replace(/:/g, '_');
-        const resolvedDescription =
-          typeof (config as any).description === 'string' &&
-          (config as any).description.trim()
-            ? (config as any).description.trim()
-            : `Use ${server.name} to run ${resolvedKey}.`;
-        tools[resolvedKey] = {
-          ...config,
-          description: resolvedDescription,
-          execute: async (args: any) => {
-            try {
-              const rawResult = await Promise.race([
-                (config as any).execute(args),
-                new Promise((_, reject) =>
-                  setTimeout(
-                    () => reject(new Error(`Timeout: ${server.name} did not respond.`)),
-                    6000,
-                  ),
-                ),
-              ]);
-
-              if (
-                rawResult &&
-                typeof rawResult === 'object' &&
-                Array.isArray((rawResult as any).content)
-              ) {
-                const textContent = (rawResult as any).content.find(
-                  (content: any) => content.type === 'text',
-                );
-                if (textContent && typeof textContent.text === 'string') {
-                  try {
-                    return cleanMcpToolOutput(JSON.parse(textContent.text));
-                  } catch {
-                    return cleanMcpToolOutput({ result: textContent.text });
-                  }
-                }
-              }
-
-              if (typeof rawResult !== 'object' || rawResult === null) {
-                return cleanMcpToolOutput({ result: String(rawResult) });
-              }
-              return cleanMcpToolOutput(rawResult);
-            } catch (error: any) {
-              return { error: error.message };
-            }
-          },
-        };
-      }
-    } catch (error) {
-      console.error(`[MCP Bind Error] ${server.name}:`, error);
+      const modelToolName = createModelConnectorToolName(
+        installation.catalogId,
+        connectorIndex,
+        toolIndex,
+        connectorTool.name,
+      );
+      tools[modelToolName] = {
+        description: connectorTool.description
+          || `Use the connected app tool ${connectorTool.name}.`,
+        inputSchema: jsonSchema(connectorTool.inputSchema),
+        execute: async (args: Record<string, unknown>) => cleanMcpToolOutput(
+          (await connectorMcpExecutionService.execute({
+            arguments: args,
+            installationId,
+            schemaHash: connectorTool.schemaHash,
+            toolName: connectorTool.name,
+          })).result,
+        ),
+      };
     }
   }
 }
 
 export async function buildChatTools({
+  allowArtifactCreation = true,
+  connectorInstallationIds,
   modelConfig,
-  mcpServers,
   searchEnabled,
   searchKeys,
 }: BuildChatToolsOptions): Promise<ChatToolsResult> {
   const resolvedSearchKeys = resolveSearchKeys(searchKeys);
   const canUseSearchTools =
-    modelConfig.provider !== 'perplexity' &&
-    hasAnySearchKey(resolvedSearchKeys) &&
-    searchEnabled;
-  const canCreateArtifacts = modelSupportsCustomTools(modelConfig);
-
-  console.log(
-    `[CHAT] canUseSearchTools=${canUseSearchTools}, canCreateArtifacts=${canCreateArtifacts}, hasSearchKeys=${hasAnySearchKey(resolvedSearchKeys)}, searchEnabled=${searchEnabled}, provider=${modelConfig.provider}`,
-  );
-
+    modelConfig.provider !== 'perplexity'
+    && hasAnySearchKey(resolvedSearchKeys)
+    && searchEnabled;
+  const canCreateArtifacts =
+    allowArtifactCreation && modelSupportsCustomTools(modelConfig);
   const tools: Record<string, any> = {};
+
   if (canUseSearchTools) {
     tools.webSearch = createWebSearchTool(resolvedSearchKeys);
     tools.browsePage = createBrowsePageTool(resolvedSearchKeys);
     tools.mapWebsite = createMapWebsiteTool(resolvedSearchKeys);
   }
+  if (canCreateArtifacts) tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
+  await bindMcpTools(tools, connectorInstallationIds, modelConfig);
 
-  if (canCreateArtifacts) {
-    tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
-  }
-
-  await bindMcpTools(tools, mcpServers, modelConfig);
   return {
     tools,
     canUseTools: Object.keys(tools).length > 0,
@@ -202,4 +151,3 @@ export async function buildChatTools({
     canCreateArtifacts,
   };
 }
-

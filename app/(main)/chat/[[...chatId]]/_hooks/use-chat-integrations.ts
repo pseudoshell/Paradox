@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { db } from '@/lib/db';
+import { useCloudConnectors } from '@/hooks/use-cloud-connectors';
 
 const storageKey = (chatId: string) => `paradox_active_mcp_${chatId}`;
+const MAX_SELECTED_CONNECTORS = 5;
 
 export function useChatIntegrations(chatId: string | null) {
   const [selectedMcpIds, setSelectedMcpIds] = useState<string[]>([]);
   const selectedMcpIdsRef = useRef(selectedMcpIds);
+  const { integrations } = useCloudConnectors();
 
   useEffect(() => {
     selectedMcpIdsRef.current = selectedMcpIds;
@@ -15,9 +17,9 @@ export function useChatIntegrations(chatId: string | null) {
 
   useEffect(() => {
     const loadSelectedMcps = async () => {
-      const allEnabled = await db.mcpIntegrations.toArray()
-        .then(list => list.filter(server => server.isEnabled).map(server => server.id))
-        .catch(() => [] as string[]);
+      const allEnabled = integrations
+        .filter(server => server.isEnabled)
+        .map(server => server.id);
 
       if (chatId) {
         const stored = localStorage.getItem(storageKey(chatId));
@@ -27,7 +29,7 @@ export function useChatIntegrations(chatId: string | null) {
             if (Array.isArray(parsed)) {
               setSelectedMcpIds(parsed.filter((id): id is string => (
                 typeof id === 'string' && allEnabled.includes(id)
-              )));
+              )).slice(0, MAX_SELECTED_CONNECTORS));
               return;
             }
           } catch (error) {
@@ -39,13 +41,15 @@ export function useChatIntegrations(chatId: string | null) {
     };
 
     void loadSelectedMcps();
-  }, [chatId]);
+  }, [chatId, integrations]);
 
   const handleToggleMcpId = useCallback((id: string) => {
     setSelectedMcpIds(previous => {
       const next = previous.includes(id)
         ? previous.filter(currentId => currentId !== id)
-        : [...previous, id];
+        : previous.length < MAX_SELECTED_CONNECTORS
+          ? [...previous, id]
+          : previous;
       if (chatId) {
         localStorage.setItem(storageKey(chatId), JSON.stringify(next));
       }

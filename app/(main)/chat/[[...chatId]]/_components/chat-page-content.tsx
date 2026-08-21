@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from 'next/dynamic';
-import type { Dispatch, Ref, SetStateAction } from 'react';
+import { memo, type Dispatch, type Ref, type SetStateAction } from 'react';
+import { Message } from '@/components/chat/Message';
 import { MessageAnimator } from '@/components/chat/MessageAnimator';
 import { Spinner } from '@/components/ui/Spinner';
 import type { ChatMessage } from '../_lib/types';
@@ -11,10 +12,47 @@ const SearchPageContent = dynamic(
   () => import('@/components/chat/SearchPageContent').then(module => module.SearchPageContent),
   { ssr: false },
 );
-const MessageComponent = dynamic(
-  () => import('@/components/chat/Message').then(module => module.Message),
-  { ssr: false },
-);
+
+interface MessageRowProps {
+  message: ChatMessage;
+  index: number;
+  isStreaming: boolean;
+  isNew: boolean;
+  expandedThinking: number[];
+  setExpandedThinking: Dispatch<SetStateAction<number[]>>;
+  selectedModelId: string;
+  chatId: string | null;
+  onBranchOff?: (messageIndex: number) => void;
+}
+
+const ChatMessageRow = memo(function ChatMessageRow({
+  message,
+  index,
+  isStreaming,
+  isNew,
+  expandedThinking,
+  setExpandedThinking,
+  selectedModelId,
+  chatId,
+  onBranchOff,
+}: MessageRowProps) {
+  return (
+    <div id={`msg-${message.id ?? index}`} className="group">
+      <MessageAnimator isNew={isNew}>
+        <Message
+          message={message}
+          index={index}
+          isStreaming={isStreaming}
+          expandedThinking={expandedThinking}
+          setExpandedThinking={setExpandedThinking}
+          modelMode={selectedModelId}
+          chatId={chatId}
+          onBranchOff={onBranchOff}
+        />
+      </MessageAnimator>
+    </div>
+  );
+});
 
 interface Props {
   isSearchActive: boolean;
@@ -54,7 +92,7 @@ export function ChatPageContent(props: Props) {
             className="select-none w-12 h-12 sm:w-16 sm:h-16 object-contain"
           />
           <p className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
-            What doesn't make sense yet?
+            What doesn&apos;t make sense yet?
           </p>
         </div>
         {!props.isSettingsActive && (
@@ -76,24 +114,22 @@ export function ChatPageContent(props: Props) {
       )}
       <div ref={props.sentinelRef} className="h-4 w-full" />
       {props.displayMessages.map((message, index) => {
-        const streaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
+        const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
         return (
-          <div key={message.id ?? `msg-${index}`} id={`msg-${message.id ?? index}`} className="group">
-            <MessageAnimator isNew={index >= props.initialMessageCount}>
-              <MessageComponent
-                message={message}
-                index={index}
-                isStreaming={streaming}
-                expandedThinking={props.expandedThinking}
-                setExpandedThinking={props.setExpandedThinking}
-                modelMode={props.selectedModelId}
-                chatId={props.chatId}
-                onBranchOff={message.role === 'assistant' && props.chatId && !streaming
-                  ? props.onBranchOff
-                  : undefined}
-              />
-            </MessageAnimator>
-          </div>
+          <ChatMessageRow
+            key={message.id ?? `msg-${index}`}
+            message={message}
+            index={index}
+            isStreaming={isStreaming}
+            isNew={index >= props.initialMessageCount}
+            expandedThinking={props.expandedThinking}
+            setExpandedThinking={props.setExpandedThinking}
+            selectedModelId={props.selectedModelId}
+            chatId={props.chatId}
+            onBranchOff={message.role === 'assistant' && props.chatId && !isStreaming
+              ? props.onBranchOff
+              : undefined}
+          />
         );
       })}
       <div ref={props.messagesEndRef} className="h-px" />

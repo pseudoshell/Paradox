@@ -5,10 +5,23 @@ import { generateObject, generateText } from 'ai';
 import { z } from 'zod';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { getPerplexityModel } from '@/lib/perplexity';
+import {
+  providerKeysForResolvedCredential,
+  resolveRequestModelCredential,
+} from '../_lib/model-credentials.server';
+import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
+
+export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   let fallbackTitle = 'New Chat';
   try {
+    const security = await enforceRequestSecurity(req, {
+      bucketPrefix: 'api.chat.title',
+      maxHits: 30,
+      windowType: '1m',
+    });
+    if (security instanceof Response) return security;
     const { firstQuery, modelMode } = await req.json();
 
     if (!firstQuery || !firstQuery.trim()) {
@@ -18,66 +31,64 @@ export async function POST(req: Request) {
     // Quick fallback title from the query itself (used when all model calls fail)
     fallbackTitle = firstQuery.trim().split(/\s+/).slice(0, 4).join(' ').substring(0, 30) || 'New Chat';
 
-    // Retrieve API keys from client-side forwarded headers
-    const geminiKey = req.headers.get('x-api-key-gemini');
-    const mistralKey = req.headers.get('x-api-key-mistral');
-    const perplexityKey = req.headers.get('x-api-key-perplexity');
-    const zenmuxKey = req.headers.get('x-api-key-zenmux');
-    const inceptionKey = req.headers.get('x-api-key-inception');
-    const nvidiaKey = req.headers.get('x-api-key-nvidia');
-
-    // Use Mistral Small as the dedicated title model if Mistral API key is available.
-    // Otherwise, fall back to the selected chat model (modelMode).
-    const modelConfig = mistralKey
-      ? (MODELS_REGISTRY.find(m => m.id === 'mistral-small-latest') || MODELS_REGISTRY.find(m => m.id === 'gemini-3-flash-preview')!)
-      : (MODELS_REGISTRY.find(m => m.id === modelMode) || MODELS_REGISTRY.find(m => m.id === 'gemini-3-flash-preview')!);
+    const modelConfig =
+      MODELS_REGISTRY.find(m => m.id === modelMode) ||
+      MODELS_REGISTRY.find(m => m.id === 'gemini-3-flash-preview')!;
+    const credential = await resolveRequestModelCredential(
+      req,
+      modelConfig.provider,
+    );
+    const providerKeys = providerKeysForResolvedCredential(
+      modelConfig.provider,
+      credential.apiKey,
+    );
 
     let aiModel: any;
 
     try {
       if (modelConfig.provider === 'google') {
-        if (!geminiKey) {
+        if (!providerKeys.geminiKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
-        const google = createGoogleGenerativeAI({ apiKey: geminiKey });
+        const google = createGoogleGenerativeAI({ apiKey: providerKeys.geminiKey });
         aiModel = google(modelConfig.id);
       } else if (modelConfig.provider === 'mistral') {
-        if (!mistralKey) {
+        if (!providerKeys.mistralKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
-        const mistral = createMistral({ apiKey: mistralKey });
+        const mistral = createMistral({ apiKey: providerKeys.mistralKey });
         aiModel = mistral(modelConfig.id);
       } else if (modelConfig.provider === 'perplexity') {
-        if (!perplexityKey) {
+        if (!providerKeys.perplexityKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
-        aiModel = getPerplexityModel(perplexityKey, modelConfig.id, 'title', {
+        aiModel = getPerplexityModel(providerKeys.perplexityKey, modelConfig.id, 'title', {
           reasoningEffort: modelConfig.agentApi?.reasoningEffort,
         });
       } else if (modelConfig.provider === 'zenmux') {
-        if (!zenmuxKey) {
+        if (!providerKeys.zenmuxKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         const zenmux = createOpenAI({
-          apiKey: zenmuxKey,
+          apiKey: providerKeys.zenmuxKey,
           baseURL: 'https://zenmux.ai/api/v1',
         });
         aiModel = zenmux.chat(modelConfig.id);
       } else if (modelConfig.provider === 'nvidia') {
-        if (!nvidiaKey) {
+        if (!providerKeys.nvidiaKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         const nvidia = createOpenAI({
-          apiKey: nvidiaKey,
+          apiKey: providerKeys.nvidiaKey,
           baseURL: 'https://integrate.api.nvidia.com/v1',
         });
         aiModel = nvidia.chat(modelConfig.id);
       } else if (modelConfig.provider === 'inception') {
-        if (!inceptionKey) {
+        if (!providerKeys.inceptionKey) {
           return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         const inception = createOpenAI({
-          apiKey: inceptionKey,
+          apiKey: providerKeys.inceptionKey,
           baseURL: 'https://api.inceptionlabs.ai/v1',
         });
         aiModel = inception.chat(modelConfig.id);

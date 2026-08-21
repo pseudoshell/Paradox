@@ -13,8 +13,7 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef }: Options) 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const initialSnapRef = useRef(false);
-  const userScrolledUpRef = useRef(false);
+  const isAutoScrollLockedRef = useRef(true);
   const showButtonRef = useRef(false);
   const userTouchingRef = useRef(false);
   const measurementFrameRef = useRef<number | null>(null);
@@ -32,13 +31,14 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef }: Options) 
         0,
         container.scrollHeight - (container.scrollTop + container.clientHeight),
       );
-      const next = distance > 200 && container.scrollHeight > container.clientHeight + 200;
+      const isAtBottom = distance <= 80;
+      isAutoScrollLockedRef.current = isAtBottom;
 
+      const next = distance > 200 && container.scrollHeight > container.clientHeight + 200;
       if (next !== showButtonRef.current) {
         showButtonRef.current = next;
         setShowScrollButton(next);
       }
-      userScrolledUpRef.current = distance > 100;
     });
   }, []);
 
@@ -49,9 +49,7 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef }: Options) 
     }
     showButtonRef.current = false;
     setShowScrollButton(false);
-    initialSnapRef.current = true;
-    const timer = setTimeout(() => { initialSnapRef.current = false; }, 800);
-    return () => clearTimeout(timer);
+    isAutoScrollLockedRef.current = true;
   }, [chatId]);
 
   useEffect(() => {
@@ -92,13 +90,15 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef }: Options) 
     const content = contentRef.current;
     if (!container || !content) return;
     container.scrollTop = container.scrollHeight;
-    userScrolledUpRef.current = false;
+    isAutoScrollLockedRef.current = true;
+
     const observer = new ResizeObserver(() => {
-      if (initialSnapRef.current) container.scrollTop = container.scrollHeight;
+      if (isAutoScrollLockedRef.current) {
+        container.scrollTop = container.scrollHeight;
+      }
       measureScrollState();
     });
     observer.observe(content);
-    observer.observe(container);
     return () => observer.disconnect();
   }, [chatId, isInitialView, measureScrollState]);
 
@@ -109,6 +109,7 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef }: Options) 
   }, []);
 
   const scrollToBottom = useCallback(() => {
+    isAutoScrollLockedRef.current = true;
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     measureScrollState();
   }, [measureScrollState]);

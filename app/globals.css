@@ -1123,39 +1123,6 @@ html[data-answer-font='serif'] .typeset-chat {
     hsl(var(--progressive-blur-surface, var(--background)) / 0.3) 70%,
     transparent 100%
   );
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  mask-image: linear-gradient(to top, black 0%, rgba(0, 0, 0, 0.9) 30%, rgba(0, 0, 0, 0.4) 65%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, black 0%, rgba(0, 0, 0, 0.9) 30%, rgba(0, 0, 0, 0.4) 65%, transparent 100%);
-}
-
-/* Viewport-based rendering containments for infinite chat scalability */
-.message-viewport-contain {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 120px;
-}
-
-html, body {
-  scroll-behavior: auto !important;
-  overflow-anchor: auto !important;
-}
-
-/* Dynamic viewport height utilities — accounts for mobile keyboard/address bar */
-.h-dvh {
-  height: 100vh; /* fallback for older browsers */
-  height: 100dvh;
-}
-
-.min-h-dvh {
-  min-height: 100vh; /* fallback */
-  min-height: 100dvh;
-}
-
-/* Mobile keyboard-aware fixed input positioning.
-   The --visual-viewport-offset-bottom custom property is set by JS
-   via the Visual Viewport API when the keyboard is open. */
-:root {
-  --visual-viewport-offset-bottom: 0px;
 }
 
 /* GPU acceleration layers for performance-heavy backdrop blurs */
@@ -1236,3 +1203,30 @@ html, body {
     }
   }
 }
+
+/* Viewport-based rendering containments for infinite chat scalability */
+.message-viewport-contain {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+
+html, body {
+  scroll-behavior: auto !important;
+  overflow-anchor: auto !important;
+}
+
+/* Dynamic viewport height utilities — accounts for mobile keyboard/address bar */
+.h-dvh {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.min-h-dvh {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+:root {
+  --visual-viewport-offset-bottom: 0px;
+}
+

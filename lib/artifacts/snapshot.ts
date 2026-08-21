@@ -7,17 +7,17 @@ import type {
 } from './types';
 
 interface CreateArtifactBundleInput {
-  id: string;
   chatId: string;
-  messageId: number;
-  kind?: ArtifactKind;
-  title: string;
-  status: ArtifactStatus;
-  markdown: string;
-  sources: ArtifactSource[];
   createdAt?: number;
-  updatedAt?: number;
+  id: string;
+  kind?: ArtifactKind;
+  markdown: string;
+  messageId: number | string;
   revision?: number;
+  sources: ArtifactSource[];
+  status: ArtifactStatus;
+  title: string;
+  updatedAt?: number;
 }
 
 export function createArtifactBundle(input: CreateArtifactBundleInput): ArtifactBundle {
@@ -27,27 +27,27 @@ export function createArtifactBundle(input: CreateArtifactBundleInput): Artifact
 
   return {
     artifact: {
-      id: input.id,
       chatId: input.chatId,
-      messageId: input.messageId,
-      kind: input.kind ?? 'deep-research-report',
-      title: input.title,
-      status: input.status,
-      currentVersionId: versionId,
-      revision: input.revision ?? 0,
-      syncStatus: 'local',
-      hasContent: input.markdown.trim().length > 0,
       createdAt,
+      currentVersionId: versionId,
+      hasContent: input.markdown.trim().length > 0,
+      id: input.id,
+      kind: input.kind ?? 'deep-research-report',
+      messageId: input.messageId,
+      revision: input.revision ?? 0,
+      status: input.status,
+      syncStatus: 'local',
+      title: input.title,
       updatedAt: now,
     },
     version: {
-      id: versionId,
       artifactId: input.id,
-      version: 1,
+      createdAt,
+      id: versionId,
       markdown: input.markdown,
       sources: input.sources,
-      createdAt,
       updatedAt: now,
+      version: 1,
     },
   };
 }

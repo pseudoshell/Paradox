@@ -68,32 +68,16 @@ export default function MainLayout({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Dismiss search & settings view when navigating, or restore settings state on chat load
+  // Dismiss search and settings when leaving the main product surface.
   useEffect(() => {
     const isValidChatPath = pathname === '/chat' || pathname.startsWith('/chat/') || pathname === '/' || pathname === '/apps';
     
-    if (isValidChatPath) {
-      const restore = localStorage.getItem('mcp_oauth_restore_state');
-      if (restore) {
-        localStorage.removeItem('mcp_oauth_restore_state');
-        try {
-          const parsed = JSON.parse(restore);
-          if (parsed.provider) {
-            sessionStorage.setItem('settings-restore-provider', parsed.provider);
-          }
-        } catch (e) {
-          console.error('[OAuth Restore View Error]:', e);
-        }
-        if (pathname !== '/apps') {
-          router.push('/apps');
-        }
-      }
-    } else {
-      // Navigated away from chat entirely (e.g. /library or /auth/callback) — close search and settings
+    if (!isValidChatPath) {
+      // Navigated away from the main product surface — close search and settings
       setIsSearchActive(false);
       setIsSettingsActive(false);
     }
-  }, [pathname, router]);
+  }, [pathname]);
 
   // Keyboard shortcut Ctrl+B or Cmd+B to toggle sidebar
   useEffect(() => {

@@ -119,54 +119,49 @@ async function readScrapeCandidates(
   signal?: AbortSignal,
 ): Promise<void> {
   const { id: branchId, reporter } = branch;
-  let successfulReads = 0;
-  let activeSlotId: string | null = null;
+  const targetCandidates = candidates.slice(0, RESEARCH_LIMITS.SCRAPE_SUCCESS_TARGET);
+  if (targetCandidates.length === 0) return;
 
-  for (const candidate of candidates) {
-    if (successfulReads >= RESEARCH_LIMITS.SCRAPE_SUCCESS_TARGET) break;
-
-    const slotId = `${branchId}:browse:${successfulReads}`;
-    if (activeSlotId === null) {
-      activeSlotId = slotId;
+  await Promise.all(
+    targetCandidates.map(async (candidate, index) => {
+      const slotId = `${branchId}:browse:${index}`;
       reporter.start({
         id: slotId,
         parentId: branchId,
         type: 'browse',
-        order: successfulReads,
+        order: index,
         url: candidate.url,
       });
-    } else {
-      reporter.update(activeSlotId, { url: candidate.url });
-    }
 
-    try {
-      console.log(`[DEEP RESEARCH STEP] Scraping candidate URL: ${candidate.url}`);
-      const content = await executeScrapePage(
-        candidate.url,
-        searchKeys,
-        signal,
-        scrapeSession,
-      );
-      if (!content) continue;
+      try {
+        console.log(`[DEEP RESEARCH STEP] Scraping candidate URL: ${candidate.url}`);
+        const content = await executeScrapePage(
+          candidate.url,
+          searchKeys,
+          signal,
+          scrapeSession,
+        );
+        if (!content) {
+          reporter.finish(slotId, 'failed');
+          return;
+        }
 
-      const title = extractTitleFromMarkdown(
-        content,
-        candidate.title || getFriendlyTitleFromUrl(candidate.url),
-      );
-      scrapedDocuments.push({ url: candidate.url, title, content });
-      reporter.finish(activeSlotId);
-      successfulReads += 1;
-      activeSlotId = null;
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      console.error(
-        `[DEEP RESEARCH STEP] Scraping candidate failed for ${candidate.url}:`,
-        error,
-      );
-    }
-  }
-
-  if (activeSlotId !== null) reporter.finish(activeSlotId, 'failed');
+        const title = extractTitleFromMarkdown(
+          content,
+          candidate.title || getFriendlyTitleFromUrl(candidate.url),
+        );
+        scrapedDocuments.push({ url: candidate.url, title, content });
+        reporter.finish(slotId);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        console.error(
+          `[DEEP RESEARCH STEP] Scraping candidate failed for ${candidate.url}:`,
+          error,
+        );
+        reporter.finish(slotId, 'failed');
+      }
+    }),
+  );
 }
 
 async function executeSearchStep(

@@ -1,5 +1,5 @@
-import type { MCPIntegration } from '@/lib/db';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
+import type { CloudChatExecutionReference } from '@/lib/chats/execution-contract';
 
 export interface ChatRequestMessage {
   role: string;
@@ -11,10 +11,11 @@ export interface ChatRequestMessage {
 }
 
 export interface ChatRequestBody {
+  cloudExecution?: CloudChatExecutionReference;
   messages?: ChatRequestMessage[];
   model: string;
   systemPrompt?: string;
-  mcpServers?: MCPIntegration[];
+  connectorInstallationIds?: string[];
   artifactContext?: ArtifactRequestDocument[];
 }
 
@@ -35,6 +36,11 @@ export interface SearchKeys {
 
 export interface ChatRequestHeaders {
   providerKeys: ProviderKeys;
+  searchKeys: SearchKeys;
+  searchEnabled: boolean;
+}
+
+export interface SearchRequestHeaders {
   searchKeys: SearchKeys;
   searchEnabled: boolean;
 }

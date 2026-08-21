@@ -1,5 +1,6 @@
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
+import { injectArtifactRequestContext } from '../_lib/artifact-context';
 import { MODELS_REGISTRY } from '@/lib/models';
 import {
   createProviderModel,
@@ -12,11 +13,19 @@ import {
 } from './_lib/providers';
 import { createResearchStreamResponse } from './_lib/stream-response';
 import type { ResearchRequestBody } from './_lib/types';
-import { injectArtifactRequestContext } from '../_lib/artifact-context';
+import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 
 export async function POST(req: Request) {
   try {
-    const { messages, model, systemPrompt, artifactContext } = (await req.json()) as ResearchRequestBody;
+    const security = await enforceRequestSecurity(req, {
+      bucketPrefix: 'api.chat.research',
+      maxHits: 10,
+      windowType: '1m',
+    });
+    if (security instanceof Response) return security;
+    const rawBody = await req.json();
+
+    const { messages, model, systemPrompt, artifactContext } = rawBody as ResearchRequestBody;
     console.log(`[DEEP RESEARCH API] Request: model=${model}, messages=${messages?.length}`);
 
     const modelConfig = MODELS_REGISTRY.find((candidate) => candidate.id === model);
@@ -34,11 +43,12 @@ export async function POST(req: Request) {
         requestHeaders.searchKeys.firecrawlKey || process.env.FIRECRAWL_API_KEY,
     };
 
-    let aiModel: any;
+    let aiModel: ReturnType<typeof createProviderModel>;
     try {
       aiModel = createProviderModel(modelConfig, requestHeaders.providerKeys, 'research');
-    } catch (error: any) {
-      return new Response(JSON.stringify({ error: error.message }), { status: 400 });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Invalid provider configuration';
+      return new Response(JSON.stringify({ error: msg }), { status: 400 });
     }
 
     const formattedMessages = injectArtifactRequestContext(
@@ -56,10 +66,11 @@ export async function POST(req: Request) {
       synthesisProviderOptions: buildSynthesisProviderOptions(modelConfig, model),
       signal: req.signal,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[Deep Research API] Top-level error:', error);
+    const msg = error instanceof Error ? error.message : 'Internal server error';
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
+      JSON.stringify({ error: msg }),
       { status: 500 },
     );
   }
