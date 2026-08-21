@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Code2, Copy, Download, WrapText } from 'lucide-react';
 import { Highlight, themes } from 'prism-react-renderer';
 import { useTheme } from 'next-themes';
@@ -13,6 +13,8 @@ interface CodeBlockProps {
   index: number;
   isStreaming?: boolean;
 }
+
+
 
 const LANGUAGE_EXTENSIONS: Record<string, string> = {
   javascript: 'js',
@@ -125,7 +127,7 @@ function getCodeFilename(language: string) {
   return `code.${extension}`;
 }
 
-export const CodeBlock = ({ language, codeString, isStreaming = false }: CodeBlockProps) => {
+const CodeBlockComponent = ({ language, codeString, isStreaming = false }: CodeBlockProps) => {
   const [copied, setCopied] = useState(false);
   const [wrapLines, setWrapLines] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -173,91 +175,87 @@ export const CodeBlock = ({ language, codeString, isStreaming = false }: CodeBlo
     window.URL.revokeObjectURL(url);
   }, [codeString, languageLabel]);
 
-  const toolbar = (
-    <div className="flex h-10 items-center justify-between border-b border-zinc-200/75 px-3 dark:border-white/[0.07] dark:bg-[hsl(var(--surface-subtle)/0.7)]">
-      <div className="flex min-w-0 select-none items-center gap-2">
-        <Code2 className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.8} />
-        <span className="truncate font-mono text-[11.5px] font-medium lowercase text-zinc-600 dark:text-zinc-300">
-          {languageLabel}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setWrapLines((current) => !current)}
-          className={cn(
-            ACTION_CLASS,
-            wrapLines &&
-              'bg-black/[0.055] text-zinc-900 dark:bg-white/[0.08] dark:text-zinc-100'
-          )}
-          aria-label={wrapLines ? 'Disable line wrapping' : 'Wrap long lines'}
-          aria-pressed={wrapLines}
-          title={wrapLines ? 'Disable line wrapping' : 'Wrap long lines'}
-        >
-          <WrapText className="h-3.5 w-3.5" />
-        </button>
-        {!isStreaming && (
-          <>
+  return (
+    <div data-not-typeset className="code-block my-6 font-mono text-[13px]">
+      <div className="overflow-hidden rounded-[10px] border border-zinc-200/90 bg-zinc-950 dark:border-white/[0.075] dark:bg-[hsl(var(--surface-panel))]">
+        <div className="flex h-11 items-center justify-between border-b border-zinc-800/80 bg-zinc-900/90 px-3.5 dark:border-white/[0.06] dark:bg-[hsl(var(--surface-subtle))]">
+          <div className="flex min-w-0 select-none items-center gap-2">
+            <Code2 className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.8} />
+            <span className="truncate text-[12px] font-medium text-zinc-300 dark:text-zinc-300">
+              {languageLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setWrapLines(!wrapLines)}
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
+                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+                wrapLines && 'bg-zinc-800 text-zinc-200 dark:bg-white/[0.08] dark:text-zinc-100',
+              )}
+              title={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
+              aria-label={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
+            >
+              <WrapText className="h-3.5 w-3.5" />
+            </button>
             <button
               type="button"
               onClick={handleDownloadClick}
-              className={ACTION_CLASS}
-              aria-label="Download code file"
-              title="Download code file"
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
+                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+              )}
+              title={`Download as ${getCodeFilename(languageLabel)}`}
+              aria-label={`Download as ${getCodeFilename(languageLabel)}`}
             >
               <Download className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={handleCopyClick}
-              className={ACTION_CLASS}
-              aria-label={copied ? 'Code copied' : 'Copy code'}
-              title={copied ? 'Copied' : 'Copy code'}
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-green-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
+                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+                copied && 'text-emerald-400 hover:text-emerald-300 dark:text-emerald-400',
               )}
+              title={copied ? 'Copied' : 'Copy code'}
+              aria-label={copied ? 'Copied' : 'Copy code'}
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-
-  return (
-    <div
-      data-not-typeset
-      className="my-6 overflow-hidden rounded-[10px] border border-zinc-200/90 bg-white dark:border-white/[0.09] dark:bg-[hsl(var(--surface-panel))]"
-    >
-      {toolbar}
-      <div className="bg-zinc-50/80 dark:bg-[hsl(var(--surface-panel))]">
+          </div>
+        </div>
         {isStreaming ? (
           <pre
             className={cn(
-              'custom-scrollbar m-0 p-4 font-mono text-[13px] leading-[1.65] text-zinc-800 sm:px-[18px] dark:text-zinc-200',
-              codeLayoutClass
+              codeLayoutClass,
+              'm-0 bg-transparent p-4 font-mono text-[13px] leading-[1.65] text-zinc-100 dark:text-zinc-100 custom-scrollbar',
             )}
-            style={{ fontFamily: 'var(--font-jetbrains-mono), monospace' }}
+            style={{
+              tabSize: 2,
+              fontFamily: 'var(--font-jetbrains-mono), monospace',
+            }}
             tabIndex={0}
             aria-label={`${languageLabel} code`}
           >
             <code>{codeString}</code>
           </pre>
         ) : (
-          <Highlight theme={codeTheme} code={codeString} language={languageLabel}>
+          <Highlight
+            theme={codeTheme}
+            code={codeString}
+            language={languageLabel}
+          >
             {({ className, style, tokens, getLineProps, getTokenProps }) => (
               <pre
                 className={cn(
                   className,
-                  'custom-scrollbar m-0 p-4 font-mono text-[13px] leading-[1.65] sm:px-[18px]',
-                  codeLayoutClass
+                  codeLayoutClass,
+                  'm-0 p-4 text-[13px] leading-[1.65] custom-scrollbar',
                 )}
                 style={{
                   ...style,
-                  margin: 0,
                   backgroundColor: 'transparent',
                   fontFamily: 'var(--font-jetbrains-mono), monospace',
                 }}
@@ -279,3 +277,9 @@ export const CodeBlock = ({ language, codeString, isStreaming = false }: CodeBlo
     </div>
   );
 };
+
+export const CodeBlock = memo(CodeBlockComponent, (prev, next) => (
+  prev.language === next.language &&
+  prev.codeString === next.codeString &&
+  prev.isStreaming === next.isStreaming
+));

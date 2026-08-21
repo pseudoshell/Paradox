@@ -1,84 +1,150 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type ChatSession } from '@/lib/db';
-import type { GroupedChats } from './types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+
+import { listCloudChats } from '@/lib/chats/client';
+import { groupChatsByDate } from '@/lib/chats/date-grouping';
+import type { GroupedChats, SidebarChatSession } from './types';
 
 const PAGE_SIZE = 20;
 
-function groupChatsByDate(chats: ChatSession[] | undefined): GroupedChats {
-  const groups: GroupedChats = {
-    Today: [],
-    Yesterday: [],
-    Earlier: [],
-  };
-  if (!chats) return groups;
-
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const startOfYesterday = new Date(startOfToday);
-  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
-
-  chats.forEach((chat) => {
-    const chatTime = chat.updatedAt || chat.createdAt;
-    if (chatTime >= startOfToday.getTime()) {
-      groups.Today.push(chat);
-    } else if (chatTime >= startOfYesterday.getTime()) {
-      groups.Yesterday.push(chat);
-    } else {
-      groups.Earlier.push(chat);
-    }
-  });
-
-  return groups;
-}
-
 export function useSidebarHistory() {
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const pathname = usePathname();
+  const [chats, setChats] = useState<SidebarChatSession[] | undefined>(undefined);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const totalChatCount = useLiveQuery(() => db.chats.count());
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const chats = useLiveQuery(
-    () => db.chats.toArray().then((items) => {
-      const sorted = items.sort((a, b) => {
-        const timeA = a.updatedAt ?? a.createdAt;
-        const timeB = b.updatedAt ?? b.createdAt;
-        return timeB - timeA;
+  const fetchInitialChats = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const page = await listCloudChats({
+        limit: PAGE_SIZE,
+        signal: controller.signal,
       });
 
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        return sorted
-          .filter((chat) => chat.title.toLowerCase().includes(query))
-          .slice(0, visibleLimit);
+      const mapped: SidebarChatSession[] = page.chats.map((chat) => ({
+        createdAt: chat.createdAt,
+        id: chat.id,
+        mode: chat.mode,
+        modelId: chat.modelId,
+        title: chat.title,
+        updatedAt: chat.updatedAt,
+      }));
+
+      setChats(mapped);
+      setNextCursor(page.nextCursor);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
       }
-
-      return sorted.slice(0, visibleLimit);
-    }),
-    [visibleLimit, searchQuery]
-  );
-
-  useEffect(() => {
-    setVisibleLimit(PAGE_SIZE);
-  }, [searchQuery]);
-
-  const groupedChats = useMemo(() => groupChatsByDate(chats), [chats]);
-  const hasChats = totalChatCount !== undefined && totalChatCount > 0;
-  const hasMore = chats ? chats.length === visibleLimit : false;
+      // On network/auth error, fallback to empty array to allow UI recovery
+      setChats([]);
+      setNextCursor(null);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!hasMore) return;
+    fetchInitialChats();
+  }, [fetchInitialChats, pathname]);
+
+  useEffect(() => {
+    const handleSync = () => {
+      fetchInitialChats();
+    };
+
+    const handleChatCreated = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        chatId: string;
+        title?: string;
+        mode?: string;
+        modelId?: string;
+      }>;
+      if (customEvent.detail?.chatId) {
+        setChats((prev) => {
+          if (!prev) return prev;
+          if (prev.some((c) => c.id === customEvent.detail.chatId)) return prev;
+          const newSession: SidebarChatSession = {
+            createdAt: new Date().toISOString(),
+            id: customEvent.detail.chatId,
+            mode: (customEvent.detail.mode as 'chat' | 'research' | 'search') || 'chat',
+            modelId: customEvent.detail.modelId || 'sonar',
+            title: customEvent.detail.title || 'New Chat',
+            updatedAt: new Date().toISOString(),
+          };
+          return [newSession, ...prev];
+        });
+      }
+      fetchInitialChats();
+    };
+
+    window.addEventListener('paradox:chat-created', handleChatCreated);
+    window.addEventListener('paradox:chat-deleted', handleSync);
+    window.addEventListener('paradox:chat-renamed', handleSync);
+    window.addEventListener('focus', handleSync);
+
+    return () => {
+      abortControllerRef.current?.abort();
+      window.removeEventListener('paradox:chat-created', handleChatCreated);
+      window.removeEventListener('paradox:chat-deleted', handleSync);
+      window.removeEventListener('paradox:chat-renamed', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
+  }, [fetchInitialChats]);
+
+
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || isLoadingMore) return;
+    setIsLoadingMore(true);
+
+    try {
+      const page = await listCloudChats({
+        cursor: nextCursor,
+        limit: PAGE_SIZE,
+      });
+
+      const newItems: SidebarChatSession[] = page.chats.map((chat) => ({
+        createdAt: chat.createdAt,
+        id: chat.id,
+        mode: chat.mode,
+        modelId: chat.modelId,
+        title: chat.title,
+        updatedAt: chat.updatedAt,
+      }));
+
+      setChats((prev) => {
+        if (!prev) return newItems;
+        const existingIds = new Set(prev.map((c) => c.id));
+        const filteredNew = newItems.filter((c) => !existingIds.has(c.id));
+        return [...prev, ...filteredNew];
+      });
+      setNextCursor(page.nextCursor);
+    } catch {
+      // Ignored for graceful degradation
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [nextCursor, isLoadingMore]);
+
+  const hasMore = Boolean(nextCursor);
+
+  useEffect(() => {
+    if (!hasMore || isLoadingMore) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          setVisibleLimit((previous) => previous + PAGE_SIZE);
+          loadMore();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     const currentSentinel = sentinelRef.current;
@@ -86,17 +152,46 @@ export function useSidebarHistory() {
     return () => {
       if (currentSentinel) observer.unobserve(currentSentinel);
     };
-  }, [hasMore]);
+  }, [hasMore, isLoadingMore, loadMore]);
+
+  const filteredChats = useMemo(() => {
+    if (!chats) return undefined;
+    if (!searchQuery.trim()) return chats;
+    const query = searchQuery.toLowerCase();
+    return chats.filter((chat) => chat.title.toLowerCase().includes(query));
+  }, [chats, searchQuery]);
+
+  const groupedChats = useMemo<GroupedChats>(
+    () => groupChatsByDate(filteredChats),
+    [filteredChats],
+  );
+
+  const totalChatCount = chats?.length ?? 0;
+  const hasChats = totalChatCount > 0;
+
+  const onLocalRename = useCallback((id: string, newTitle: string) => {
+    setChats((prev) =>
+      prev?.map((c) => (c.id === id ? { ...c, title: newTitle, updatedAt: new Date().toISOString() } : c)),
+    );
+  }, []);
+
+  const onLocalDelete = useCallback((id: string) => {
+    setChats((prev) => prev?.filter((c) => c.id !== id));
+  }, []);
 
   return {
-    chats,
+    chats: filteredChats,
     groupedChats,
-    totalChatCount,
     hasChats,
     hasMore,
+    isLoadingMore,
+    onLocalDelete,
+    onLocalRename,
+    refresh: fetchInitialChats,
     searchQuery,
-    setSearchQuery,
     sentinelRef,
+    setSearchQuery,
+    totalChatCount,
   };
 }
 

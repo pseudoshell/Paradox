@@ -18,7 +18,7 @@ export function IntegrationsToolbar({
   setActiveTab: (tab: 'skills' | 'connectors') => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  onNewConnector: () => void;
+  onNewConnector?: () => void;
 }) {
   const reduceMotion = Boolean(useReducedMotion());
 
@@ -65,13 +65,13 @@ export function IntegrationsToolbar({
             className="h-9 rounded-full border-zinc-200/80 bg-white/70 pl-9 pr-3 text-xs shadow-none focus-visible:border-zinc-300 focus-visible:ring-2 focus-visible:ring-zinc-200/70 dark:border-white/[0.08] dark:bg-white/[0.025] dark:focus-visible:border-white/[0.15] dark:focus-visible:ring-white/[0.06]"
           />
         </div>
-        <Button
+        {onNewConnector && <Button
           onClick={onNewConnector}
           className="h-9 shrink-0 cursor-pointer gap-1.5 rounded-full border-0 bg-zinc-900 px-4 text-xs font-medium text-white shadow-none transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           New Connector
-        </Button>
+        </Button>}
       </div>
     </div>
   );

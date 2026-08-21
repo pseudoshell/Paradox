@@ -5,6 +5,6 @@ export interface LibraryPageContentProps {
 }
 
 export interface LibraryDeleteTarget {
-  id: number;
+  id: number | string;
   name: string;
 }

@@ -2,17 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import { useCustomToast } from '@/components/ui/custom-toast';
-import { deleteChatSession, renameChatSession } from '@/hooks/use-chat-history';
-import type { ChatSession } from '@/lib/db';
+import { deleteCloudChat, renameCloudChat } from '@/lib/chats/client';
+import type { SidebarChatSession } from './types';
 
 export function useSidebarChatManagement({
   activeChatId,
   chats,
   onActiveChatDeleted,
+  onLocalDelete,
+  onLocalRename,
 }: {
   activeChatId: string | null;
-  chats: ChatSession[] | undefined;
+  chats: SidebarChatSession[] | undefined;
   onActiveChatDeleted: () => void;
+  onLocalDelete?: (id: string) => void;
+  onLocalRename?: (id: string, title: string) => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -35,43 +39,70 @@ export function useSidebarChatManagement({
 
   const confirmDelete = async () => {
     if (!deleteTargetId) return;
-
-    await deleteChatSession(deleteTargetId);
-    showToast({
-      message: 'Conversation deleted',
-      type: 'success',
-      mode: 'capsule',
-    });
-    if (activeChatId === deleteTargetId) {
-      onActiveChatDeleted();
-    }
+    const targetId = deleteTargetId;
     setDeleteTargetId(null);
+
+    // Optimistic removal
+    onLocalDelete?.(targetId);
+
+    try {
+      await deleteCloudChat(targetId);
+      showToast({
+        message: 'Conversation deleted',
+        mode: 'capsule',
+        type: 'success',
+      });
+      if (activeChatId === targetId) {
+        onActiveChatDeleted();
+      }
+    } catch {
+      showToast({
+        message: 'Failed to delete conversation',
+        mode: 'capsule',
+        type: 'error',
+      });
+    }
   };
 
   const confirmRename = async (newTitle: string) => {
-    if (!editingId) return;
-
-    await renameChatSession(editingId, newTitle);
-    showToast({
-      message: 'Conversation renamed',
-      type: 'success',
-      mode: 'capsule',
-    });
+    if (!editingId || !newTitle.trim()) return;
+    const targetId = editingId;
+    const trimmedTitle = newTitle.trim();
     setEditingId(null);
+
+    // Optimistic rename
+    onLocalRename?.(targetId, trimmedTitle);
+
+    try {
+      await renameCloudChat(targetId, trimmedTitle);
+      showToast({
+        message: 'Conversation renamed',
+        mode: 'capsule',
+        type: 'success',
+      });
+    } catch {
+      showToast({
+        message: 'Failed to rename conversation',
+        mode: 'capsule',
+        type: 'error',
+      });
+    }
   };
 
   return {
-    editingId,
-    editTitle,
-    deleteTargetId,
-    deleteTargetTitle,
-    startRename,
-    requestDelete,
-    confirmDelete,
-    confirmRename,
     closeDelete: () => setDeleteTargetId(null),
     closeRename: () => setEditingId(null),
+    confirmDelete,
+    confirmRename,
+    deleteTargetId,
+    deleteTargetTitle,
+    editingId,
+    editTitle,
+    requestDelete,
+    startRename,
   };
 }
 
-export type SidebarChatManagementController = ReturnType<typeof useSidebarChatManagement>;
+export type SidebarChatManagementController = ReturnType<
+  typeof useSidebarChatManagement
+>;

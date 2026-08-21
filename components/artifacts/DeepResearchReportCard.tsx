@@ -15,11 +15,12 @@ import { useRightWorkspaceActions } from '@/components/workspace/RightWorkspaceC
 interface Props {
   artifact: ParsedDeepResearchArtifact;
   chatId: string;
-  messageId: number;
-  sources: ArtifactSource[];
-  researchTime: number;
   isMessageStreaming: boolean;
+  messageId: number | string;
+  researchTime: number;
+  sources: ArtifactSource[];
 }
+
 
 export const DeepResearchReportCard = memo(function DeepResearchReportCard({
   artifact,
@@ -71,7 +72,7 @@ export const DeepResearchReportCard = memo(function DeepResearchReportCard({
       className="group my-5 flex w-full min-w-0 items-center gap-3 rounded-lg border border-foreground/[0.09] bg-foreground/[0.018] px-4 py-3.5 text-left transition-colors hover:bg-foreground/[0.035] active:bg-foreground/[0.05] disabled:cursor-default disabled:opacity-65 disabled:hover:bg-foreground/[0.018] dark:bg-white/[0.025] dark:hover:bg-white/[0.045] dark:disabled:hover:bg-white/[0.025]"
       aria-label={`${isStreaming ? 'Open report while it is being written' : 'Open report'}: ${artifact.title}`}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center text-foreground/65">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground">
         {isStreaming ? (
           <DotmSquare15
             size={23}
@@ -83,14 +84,14 @@ export const DeepResearchReportCard = memo(function DeepResearchReportCard({
             opacityPeak={1}
             animated
             ariaLabel="Writing research report"
-            className="text-zinc-600/90 dark:text-zinc-300/90"
+            className="text-zinc-600 dark:text-zinc-300"
           />
         ) : (
           <FileText className="h-[18px] w-[18px]" />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-foreground/90">
+        <p className="truncate text-[13px] font-medium text-foreground">
           {isUnavailable
             ? 'Report could not be completed'
             : isStreaming && !artifact.markdown
@@ -104,7 +105,7 @@ export const DeepResearchReportCard = memo(function DeepResearchReportCard({
         </p>
       </div>
       {!isUnavailable && (
-        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground/55 transition-colors group-hover:text-foreground/75" />
+        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
       )}
     </button>
   );

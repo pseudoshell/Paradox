@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
-import { MODELS_REGISTRY } from '@/lib/models';
+import { useCloudConnectors } from '@/hooks/use-cloud-connectors';
 import {
   buildComposerCommands,
   type ComposerCommandDefinition,
@@ -38,9 +36,9 @@ export function useChatInputController(props: ChatInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [isSearchCapsuleHovered, setIsSearchCapsuleHovered] = useState(false);
   const [isResearchCapsuleHovered, setIsResearchCapsuleHovered] = useState(false);
-  const mcpServers = useLiveQuery(() => db.mcpIntegrations.toArray());
+  const { integrations: mcpServers } = useCloudConnectors();
   const activeApps = useMemo(
-    () => (mcpServers ?? []).filter(server => server.isEnabled && server.status === 'connected'),
+    () => mcpServers.filter(server => server.isEnabled && server.status === 'connected'),
     [mcpServers],
   );
   const composerCommands = useMemo(
@@ -180,28 +178,9 @@ export function useChatInputController(props: ChatInputProps) {
 
   const isSendDisabled = useMemo(() => {
     if (!mounted) return false;
-    const activeModel = MODELS_REGISTRY.find(model => model.id === props.selectedModelId) || MODELS_REGISTRY[0];
-    const key = activeModel.provider === 'google'
-      ? props.geminiApiKey
-      : activeModel.provider === 'mistral'
-        ? props.mistralApiKey
-        : activeModel.provider === 'perplexity'
-          ? props.perplexityApiKey
-          : activeModel.provider === 'nvidia'
-            ? props.nvidiaApiKey
-            : activeModel.provider === 'inception'
-              ? props.inceptionApiKey
-              : props.zenmuxApiKey;
-    return !key || !(localMessage.trim() || props.selectedImages.length > 0 || props.selectedPDFs.length > 0);
-  }, [mounted, localMessage, props.geminiApiKey, props.inceptionApiKey, props.mistralApiKey, props.nvidiaApiKey, props.perplexityApiKey, props.selectedImages, props.selectedModelId, props.selectedPDFs, props.zenmuxApiKey]);
-  const isInputDisabled = mounted && (
-    !props.geminiApiKey
-    && !props.mistralApiKey
-    && !props.perplexityApiKey
-    && !props.zenmuxApiKey
-    && !props.nvidiaApiKey
-    && !props.inceptionApiKey
-  );
+    return !(localMessage.trim() || props.selectedImages.length > 0 || props.selectedPDFs.length > 0);
+  }, [mounted, localMessage, props.selectedImages.length, props.selectedPDFs.length]);
+  const isInputDisabled = false;
 
   const updateMessage = useCallback((value: string, nextCaretPosition: number) => {
     setLocalMessage(value);

@@ -18,7 +18,7 @@ export function SkillsGrid({
   if (tools.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200/20 bg-zinc-50/5 p-9 dark:border-zinc-800 dark:bg-zinc-950/10">
-        <Puzzle className="mb-3 h-9 w-9 text-muted-foreground/45" strokeWidth={1.5} />
+        <Puzzle className="mb-3 h-9 w-9 text-muted-foreground opacity-50" strokeWidth={1.5} />
         <p className="text-center text-xs font-medium text-muted-foreground">
           No active skills or tools found matching your search query.
         </p>

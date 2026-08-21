@@ -1,48 +1,136 @@
 import { db, type ChatSession, type ChatMessage } from '@/lib/db';
 import { artifactRepository } from '@/lib/artifacts/repository';
 import { remapArtifactReferences } from '@/lib/artifacts/reference';
+import {
+  appendCloudMessage,
+  branchCloudChat,
+  createCloudChat,
+  deleteCloudChat,
+  renameCloudChat,
+} from '@/lib/chats/client';
+import { MODELS_REGISTRY } from '@/lib/models';
 
-export const createChatSession = async (modelMode: string, title: string = 'New Chat'): Promise<string> => {
-  const id = crypto.randomUUID();
+
+
+
+export const createChatSession = async (
+  modelMode: string,
+  title: string = 'New Chat',
+): Promise<string> => {
+  let cloudChatId: string | null = null;
+  try {
+    const validMode =
+      modelMode === 'research' || modelMode === 'search' ? modelMode : 'chat';
+    const cloudChat = await createCloudChat({
+      mode: validMode,
+      modelId: modelMode || 'default',
+      title,
+    });
+    cloudChatId = cloudChat.id;
+  } catch (error) {
+    console.warn('Cloud createChat failed, fallback to local UUID:', error);
+  }
+
+  const id = cloudChatId || crypto.randomUUID();
   const now = Date.now();
   const session: ChatSession = {
-    id,
-    title,
     createdAt: now,
-    updatedAt: now,
+    id,
     modelMode,
+    title,
+    updatedAt: now,
   };
-  await db.chats.add(session);
+
+  try {
+    await db.chats.put(session);
+  } catch {
+    // Dexie write
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('paradox:chat-created', { detail: { chatId: id } }),
+    );
+  }
+
   return id;
 };
 
 export const deleteChatSession = async (chatId: string): Promise<void> => {
-  await db.chats.delete(chatId);
-  await db.messages.where('chatId').equals(chatId).delete();
-  await artifactRepository.deleteForChat(chatId);
-  
-  // Clean up library files and their payloads
-  const files = await db.library.where('chatId').equals(chatId).toArray();
-  for (const file of files) {
-    if (file.id !== undefined) {
-      await db.libraryPayloads.delete(file.id);
-    }
+  try {
+    await deleteCloudChat(chatId);
+  } catch (error) {
+    console.warn('Cloud deleteChat failed:', error);
   }
-  await db.library.where('chatId').equals(chatId).delete();
+
+  try {
+    await db.chats.delete(chatId);
+    await db.messages.where('chatId').equals(chatId).delete();
+    await artifactRepository.deleteForChat(chatId);
+
+    // Clean up library files and their payloads
+    const files = await db.library.where('chatId').equals(chatId).toArray();
+    for (const file of files) {
+      if (file.id !== undefined) {
+        await db.libraryPayloads.delete(file.id);
+      }
+    }
+    await db.library.where('chatId').equals(chatId).delete();
+  } catch {
+    // Dexie delete
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('paradox:chat-deleted', { detail: { chatId } }),
+    );
+  }
 };
 
-export const renameChatSession = async (chatId: string, newTitle: string): Promise<void> => {
-  await db.chats.update(chatId, { title: newTitle, updatedAt: Date.now() });
+export const renameChatSession = async (
+  chatId: string,
+  newTitle: string,
+): Promise<void> => {
+  try {
+    await renameCloudChat(chatId, newTitle);
+  } catch (error) {
+    console.warn('Cloud renameChat failed:', error);
+  }
+
+  try {
+    await db.chats.update(chatId, { title: newTitle, updatedAt: Date.now() });
+  } catch {
+    // Dexie update
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('paradox:chat-renamed', {
+        detail: { chatId, title: newTitle },
+      }),
+    );
+  }
 };
+
 
 export const addMessageToSession = async (
   chatId: string,
   role: 'user' | 'assistant',
   content: string,
   images?: string[],
-  pdfs?: { name: string; data: string }[]
+  pdfs?: { name: string; data: string }[],
+  options?: { skipCloudAppend?: boolean }
 ): Promise<number> => {
+  if (content && content.trim().length > 0 && !options?.skipCloudAppend) {
+    appendCloudMessage(chatId, { role, content }).catch((err) => {
+      console.warn('Cloud appendMessage failed, cached locally:', err);
+    });
+  }
+
+
+
   const msg: ChatMessage = {
+
     chatId,
     role,
     content,
@@ -52,6 +140,7 @@ export const addMessageToSession = async (
   };
   const messageId = await db.messages.add(msg);
   const numericId = messageId as number;
+
 
   // Simultaneously update the chat session's updatedAt timestamp
   await db.chats.update(chatId, { updatedAt: Date.now() });
@@ -118,11 +207,28 @@ export const updateMessageContentById = async (messageId: number, content: strin
 export const branchOffChat = async (
   sourceChatId: string,
   branchAtIndex: number,
-  modelMode: string
+  modelMode: string,
 ): Promise<string> => {
-  const newChatId = crypto.randomUUID();
+  const generatedId = crypto.randomUUID();
+  const validModelId = MODELS_REGISTRY.some(m => m.id === modelMode) ? modelMode : 'sonar';
+  let branchResult: { id: string; title: string; mode?: string; modelId?: string } | null = null;
+
+  try {
+    const branch = await branchCloudChat(sourceChatId, {
+      branchAtPosition: Math.max(0, branchAtIndex),
+      branchChatId: generatedId,
+      modelId: validModelId,
+    });
+    branchResult = branch;
+  } catch (error) {
+    console.error('Cloud branchChat failed:', error);
+    throw error;
+  }
+
+  const newChatId = branchResult?.id || generatedId;
 
   // 1. Read source messages in chronological order
+
   const sourceMessages = await db.messages
     .where('chatId')
     .equals(sourceChatId)
@@ -134,7 +240,7 @@ export const branchOffChat = async (
   // Fetch the parent chat session details
   const sourceChat = await db.chats.get(sourceChatId);
 
-  // 2. Create the branched session
+  // 2. Create the branched session in Dexie
   const now = Date.now();
   const session: ChatSession = {
     id: newChatId,
@@ -145,7 +251,11 @@ export const branchOffChat = async (
     branchedFromChatId: sourceChatId,
     branchedAtIndex: lastIndex,
   };
-  await db.chats.add(session);
+  try {
+    await db.chats.add(session);
+  } catch {
+    // Dexie add
+  }
 
   // 3. Deep-copy messages 0..lastIndex with fresh timestamps to preserve ordering
   const baseTime = Date.now();
@@ -154,6 +264,7 @@ export const branchOffChat = async (
 
   for (let i = 0; i <= lastIndex; i++) {
     const src = sourceMessages[i];
+    if (!src) continue;
     oldMessageIds.push(src.id!);
 
     const newMsg: ChatMessage = {
@@ -161,12 +272,17 @@ export const branchOffChat = async (
       role: src.role,
       content: src.content,
       images: src.images ? [...src.images] : undefined,
-      pdfs: src.pdfs ? src.pdfs.map(p => ({ ...p })) : undefined,
+      pdfs: src.pdfs ? src.pdfs.map((p) => ({ ...p })) : undefined,
       createdAt: baseTime + i, // incremental to preserve sort order
     };
-    const newMessageId = await db.messages.add(newMsg) as number;
-    messageIdMap.set(src.id!, newMessageId);
+    try {
+      const newMessageId = (await db.messages.add(newMsg)) as number;
+      messageIdMap.set(src.id!, newMessageId);
+    } catch {
+      // Dexie add
+    }
   }
+
 
   // 4. Copy associated library files and their payloads
   const sourceLibFiles = await db.library
@@ -220,5 +336,21 @@ export const branchOffChat = async (
     }
   }
 
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('paradox:chat-created', {
+        detail: {
+          chatId: newChatId,
+          modelId: validModelId,
+          title: branchResult?.title || (sourceChat ? `${sourceChat.title} (branch)` : 'Branch'),
+        },
+      }),
+    );
+  }
+
   return newChatId;
+
 };
+
+
+

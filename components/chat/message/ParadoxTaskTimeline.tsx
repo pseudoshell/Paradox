@@ -3,9 +3,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
-import { db } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
@@ -20,22 +18,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
   useEffect(() => {
     if (isStreaming) setIsCollapsed(false);
   }, [isStreaming]);
-  const integrations = useLiveQuery(() => db.mcpIntegrations.toArray()) || [];
-  const toolToIntegrationMap = useMemo(() => {
-    const map = new Map<string, any>();
-    for (const integration of integrations) {
-      if (!Array.isArray(integration.cachedTools)) continue;
-      for (const tool of integration.cachedTools) {
-        const cleanName = tool.name.replace(/:/g, '_');
-        map.set(cleanName.toLowerCase().replace(/[^a-z0-9]/g, ''), integration);
-        const prefix = `${integration.id.toLowerCase()}_`;
-        if (cleanName.startsWith(prefix)) {
-          map.set(cleanName.substring(prefix.length).toLowerCase().replace(/[^a-z0-9]/g, ''), integration);
-        }
-      }
-    }
-    return map;
-  }, [integrations]);
+  const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
       type: 'integration' | 'web' | 'read' | 'map' | 'other';

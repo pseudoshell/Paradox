@@ -35,7 +35,7 @@ export const getIntegrationFromToolName = (
   // 1. Dynamic database tool-to-integration lookup
   const dbMatch = toolToIntegrationMap.get(normalized);
   if (dbMatch) {
-    const key = dbMatch.id;
+    const key = dbMatch.catalogId || dbMatch.id;
     let name = dbMatch.name;
     if (key === 'yahoofinance') name = 'Yahoo Finance';
     else if (key === 'cryptocom') name = 'Crypto.com';

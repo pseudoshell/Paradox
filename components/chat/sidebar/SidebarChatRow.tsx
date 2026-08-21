@@ -11,10 +11,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { MOTION_EASE_OUT } from '@/lib/motion';
-import type { ChatSession } from '@/lib/db';
+import type { SidebarChatSession } from './types';
 
 interface SidebarChatRowProps {
-  chat: ChatSession;
+  chat: SidebarChatSession;
   isActive: boolean;
   highlighted: boolean;
   reduceMotion: boolean;
@@ -63,7 +63,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
               onPointerDown={(event) => event.stopPropagation()}
               className={cn(
                 "opacity-100 md:opacity-0 md:group-hover:opacity-100 data-[state=open]:opacity-100 transition-[opacity,background-color,color] duration-[var(--motion-duration-fast)]",
-                "flex h-6 w-6 items-center justify-center rounded-md text-foreground/38 hover:bg-foreground/[0.055] hover:text-foreground/75"
+                "flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.055] hover:text-foreground"
               )}
               title="More options"
             >
@@ -82,7 +82,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
               }}
               className="flex h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium text-foreground/78 transition-colors hover:bg-foreground/[0.05] focus:bg-foreground/[0.05]"
             >
-              <Edit3 className="h-4 w-4 text-foreground/52" strokeWidth={1.9} />
+              <Edit3 className="h-4 w-4 text-muted-foreground" strokeWidth={1.9} />
               <span>Rename</span>
             </DropdownMenuItem>
             <DropdownMenuItem

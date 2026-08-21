@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from 'react';
-import { RefreshCw, Wrench } from 'lucide-react';
-import type { MCPIntegration } from '@/lib/db';
+import { Activity, RefreshCw, Unplug, Wrench } from 'lucide-react';
+import type { CloudMcpIntegration } from '@/hooks/use-cloud-connectors';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -19,22 +19,28 @@ export function TemplateConnectorDialog({
   template,
   connection,
   isSyncing,
+  isDisconnecting,
+  isCheckingHealth,
   showAllTools,
   setShowAllTools,
   onClose,
   onSync,
+  onDisconnect,
+  onHealthCheck,
   onConnect,
-  onDelete,
 }: {
   template: ProviderTemplate | null;
-  connection?: MCPIntegration;
+  connection?: CloudMcpIntegration;
   isSyncing: boolean;
+  isDisconnecting: boolean;
+  isCheckingHealth: boolean;
   showAllTools: boolean;
   setShowAllTools: (show: boolean) => void;
   onClose: () => void;
   onSync: (id: string) => void;
+  onDisconnect: (id: string) => void;
+  onHealthCheck: (id: string) => void;
   onConnect: (template: ProviderTemplate) => void;
-  onDelete: (id: string) => void;
 }) {
   const retainedTemplate = useRef(template);
   const retainedConnection = useRef(connection);
@@ -71,9 +77,19 @@ export function TemplateConnectorDialog({
                   </span>
                 )}
                 {renderedConnection.status === 'connected' && (
-                  <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/[0.1] dark:text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Connected
+                  <span className={cn(
+                    'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium',
+                    renderedConnection.cloudStatus === 'degraded'
+                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/[0.1] dark:text-amber-400'
+                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/[0.1] dark:text-emerald-400',
+                  )}>
+                    <span className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      renderedConnection.cloudStatus === 'degraded'
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500',
+                    )} />
+                    {renderedConnection.cloudStatus === 'degraded' ? 'Degraded' : 'Connected'}
                   </span>
                 )}
               </div>
@@ -136,18 +152,18 @@ export function TemplateConnectorDialog({
         )}
         <IntegrationDialogFooter>
           {renderedTemplate && renderedConnection?.status === 'connected' ? (
-            <>
-              <Button variant="ghost" type="button" disabled={isSyncing} onClick={() => onSync(renderedConnection.id)} className="flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/[0.06] cursor-pointer">
-                <RefreshCw className={cn('h-3 w-3 shrink-0 text-zinc-500', isSyncing && 'animate-spin')} />
-                <span>Refresh Connection</span>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" type="button" disabled={isSyncing || isDisconnecting || isCheckingHealth} onClick={() => onHealthCheck(renderedConnection.id)} className="flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/[0.06] cursor-pointer">
+                <Activity className={cn('h-3 w-3 shrink-0 text-zinc-500', isCheckingHealth && 'animate-pulse')} />
+                <span>{isCheckingHealth ? 'Checking…' : 'Check Health'}</span>
               </Button>
-              <Button onClick={() => { onDelete(renderedConnection.id); onClose(); }} className="h-9 rounded-full bg-red-600 px-4 text-xs font-medium text-white shadow-none hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 cursor-pointer">Disconnect</Button>
-            </>
+              <Button variant="ghost" type="button" disabled={isSyncing || isDisconnecting || isCheckingHealth} onClick={() => onDisconnect(renderedConnection.id)} className="flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-300 cursor-pointer">
+                <Unplug className={cn('h-3 w-3 shrink-0', isDisconnecting && 'animate-pulse')} />
+                <span>{isDisconnecting ? 'Disconnecting…' : 'Disconnect'}</span>
+              </Button>
+            </div>
           ) : renderedTemplate && renderedConnection ? (
-            <>
-              <Button variant="ghost" onClick={() => { onDelete(renderedConnection.id); onClose(); }} className="h-9 rounded-full px-4 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/[0.1] dark:hover:text-red-300 cursor-pointer">Remove</Button>
-              <ConnectButton onClick={() => { onConnect(renderedTemplate); onClose(); }} />
-            </>
+            <ConnectButton onClick={() => { onConnect(renderedTemplate); onClose(); }} />
           ) : renderedTemplate ? (
             <>
               <Button variant="ghost" type="button" onClick={onClose} className="h-9 rounded-full px-4 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100 cursor-pointer">

@@ -1,4 +1,4 @@
-import { Key, Paintbrush } from 'lucide-react';
+import { Key, Paintbrush, ShieldCheck } from 'lucide-react';
 import { AI_FIELDS } from '../tabs/AIProvidersTab';
 import { SEARCH_FIELDS } from '../tabs/SearchScrapingTab';
 import type { SettingsTabDefinition } from './types';
@@ -14,6 +14,7 @@ function WebSearchIcon({ className }: { className?: string }) {
 
 export const SETTINGS_TABS: SettingsTabDefinition[] = [
   { id: 'appearance', label: 'Appearance', icon: Paintbrush, description: 'Theme and display preferences' },
+  { id: 'cloud-byok', label: 'Cloud BYOK', icon: ShieldCheck, description: 'Encrypted personal provider credentials' },
   { id: 'ai-providers', label: 'AI Providers', icon: Key, description: 'API keys for AI models' },
   { id: 'search-scraping', label: 'Search & Scrape', icon: WebSearchIcon, description: 'Web search and scraping keys' },
 ];

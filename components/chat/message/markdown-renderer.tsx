@@ -115,6 +115,9 @@ interface MessageMarkdownProps {
   messageIndex: number;
 }
 
+const REMARK_PLUGINS = [remarkGfm, remarkMath];
+const REHYPE_PLUGINS = [rehypeKatex];
+
 export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
   const context = useMemo(() => ({
     searchMap: props.searchMap,
@@ -157,8 +160,8 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
         return (
           <ReactMarkdown
             key={index}
-            remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[rehypeKatex]}
+            remarkPlugins={REMARK_PLUGINS}
+            rehypePlugins={REHYPE_PLUGINS}
             className="typeset typeset-chat max-w-none"
             components={markdownComponents}
           >

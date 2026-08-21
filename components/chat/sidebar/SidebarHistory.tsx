@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ChatSession } from '@/lib/db';
+import type { SidebarChatSession } from './types';
 import type { SidebarHistoryController } from './use-sidebar-history';
 import { SidebarChatRow } from './SidebarChatRow';
 
 interface SidebarHistoryProps {
   activeChatId: string | null;
   history: SidebarHistoryController;
-  onSelectChat: (chatId: string) => void;
-  onRenameChat: (id: string, title: string) => void;
   onDeleteChat: (id: string) => void;
+  onRenameChat: (id: string, title: string) => void;
+  onSelectChat: (chatId: string) => void;
 }
 
 export function SidebarHistory({
@@ -35,7 +35,7 @@ export function SidebarHistory({
     sentinelRef,
   } = history;
 
-  const renderChat = (chat: ChatSession) => (
+  const renderChat = (chat: SidebarChatSession) => (
     <SidebarChatRow
       key={chat.id}
       chat={chat}
@@ -71,12 +71,12 @@ export function SidebarHistory({
         <>
           <button
             onClick={() => setHistoryCollapsed((collapsed) => !collapsed)}
-            className="mt-0.5 flex h-8 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-[11.5px] font-semibold text-foreground/48 transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground/72"
+            className="mt-0.5 flex h-8 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-[11.5px] font-semibold text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
           >
             <span>History</span>
             <ChevronDown
               className={cn(
-                "h-3.5 w-3.5 text-foreground/34 transition-transform duration-200",
+                "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200",
                 historyCollapsed && "-rotate-90"
               )}
             />

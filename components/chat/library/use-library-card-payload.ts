@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { db, type LibraryFile } from '@/lib/db';
+import { db } from '@/lib/db';
+import type { LibraryFile } from '@/lib/library/ui-types';
 import { base64ToBlob } from './base64-to-blob';
+
+
 
 export function useLibraryCardPayload(file: LibraryFile) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);

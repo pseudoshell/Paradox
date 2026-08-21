@@ -80,7 +80,7 @@ export function AttachmentControls(props: Props) {
             disabled={props.isLoading}
           >
             <Plus
-              className="w-5 h-5 text-foreground/60 transition-transform duration-200"
+              className="w-5 h-5 text-muted-foreground transition-transform duration-200"
               style={{ transform: props.showMobileSheet ? 'rotate(45deg)' : 'none' }}
             />
           </Button>
@@ -99,7 +99,7 @@ export function AttachmentControls(props: Props) {
                   disabled={props.isLoading}
                 >
                   <Plus
-                    className="w-5 h-5 text-foreground/60 transition-transform duration-200"
+                    className="w-5 h-5 text-muted-foreground transition-transform duration-200"
                     style={{ transform: props.showDropdown ? 'rotate(45deg)' : 'none' }}
                   />
                 </Button>
@@ -121,10 +121,10 @@ export function AttachmentControls(props: Props) {
             className="absolute bottom-12 left-0 w-[200px] bg-popover border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5 select-none"
           >
             <div className="flex flex-col">
-              <MenuButton onClick={() => props.onAttach('image')} icon={<Image className="w-4 h-4 text-foreground/60 group-hover:text-foreground/80 transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
+              <MenuButton onClick={() => props.onAttach('image')} icon={<Image className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
                 Upload image
               </MenuButton>
-              <MenuButton onClick={() => props.onAttach('pdf')} icon={<FileText className="w-4 h-4 text-foreground/60 group-hover:text-foreground/80 transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
+              <MenuButton onClick={() => props.onAttach('pdf')} icon={<FileText className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
                 Upload document
               </MenuButton>
             </div>
@@ -141,7 +141,7 @@ export function AttachmentControls(props: Props) {
               )}
             >
               <div className="flex items-center gap-3">
-                <WebSearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.searchEnabled ? 'text-blue-500' : 'text-foreground/60 group-hover:text-foreground/80')} />
+                <WebSearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.searchEnabled ? 'text-blue-500' : 'text-muted-foreground group-hover:text-foreground')} />
                 <span className="transition-colors duration-150">Web search</span>
               </div>
               {props.searchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0 mr-1" />}
@@ -158,7 +158,7 @@ export function AttachmentControls(props: Props) {
               )}
             >
               <div className="flex items-center gap-3">
-                <DeepResearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.researchEnabled ? 'text-purple-500' : 'text-foreground/60 group-hover:text-foreground/80')} />
+                <DeepResearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.researchEnabled ? 'text-purple-500' : 'text-muted-foreground group-hover:text-foreground')} />
                 <span className="transition-colors duration-150">Deep research</span>
               </div>
               {props.researchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400 shrink-0 mr-1" />}
@@ -217,7 +217,7 @@ function AppsMenu(props: Props) {
         )}
       >
         <div className="flex items-center gap-3">
-          <Puzzle className="w-4 h-4 text-foreground/60 group-hover:text-foreground/80 transition-colors duration-150 shrink-0" strokeWidth={1.5} />
+          <Puzzle className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />
           <span className="transition-colors duration-150">Apps</span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -264,7 +264,7 @@ function AppsMenu(props: Props) {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {custom
-                          ? <AppIcon className="w-3.5 h-3.5 shrink-0 text-foreground/55 group-hover:text-foreground/75 transition-colors duration-150" strokeWidth={1.5} />
+                          ? <AppIcon className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-150" strokeWidth={1.5} />
                           : <AppIcon className="w-3.5 h-3.5 shrink-0" />}
                         <span className="truncate">{presentation.name}</span>
                       </div>
@@ -297,6 +297,7 @@ function AppsMenu(props: Props) {
 }
 
 function MenuButton({ onClick, icon, children }: { onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
+
   return (
     <button
       type="button"

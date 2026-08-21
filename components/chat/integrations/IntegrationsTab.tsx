@@ -1,12 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { ConnectorsGrid } from './ConnectorsGrid';
 import { CustomConnectorDialog } from './CustomConnectorDialog';
 import { IntegrationsToolbar } from './IntegrationsToolbar';
 import { SkillDetailDialog } from './SkillDetailDialog';
 import { SkillsGrid } from './SkillsGrid';
 import { TemplateConnectorDialog } from './TemplateConnectorDialog';
-import { useCustomConnectorForm } from './use-custom-connector-form';
 import { useIntegrationActions } from './use-integration-actions';
 import { useIntegrationsViewModel } from './use-integrations-view-model';
 
@@ -14,23 +14,10 @@ export { PROVIDER_LOGOS } from './provider-catalog';
 
 export function IntegrationsTab() {
   const view = useIntegrationsViewModel();
-  const actions = useIntegrationActions();
-
-  const dismissCustomDialog = () => {
-    view.setIsRegisteringCustom(false);
-    view.setShowAdvanced(false);
-  };
-  const form = useCustomConnectorForm({
-    triggerOAuthFlow: actions.triggerOAuthFlow,
-    syncTools: actions.syncTools,
-    closeDialog: dismissCustomDialog,
-  });
-  const closeAndResetCustomDialog = () => {
-    dismissCustomDialog();
-    form.resetCustomForm();
-  };
+  const actions = useIntegrationActions({ integrations: view.integrations });
+  const [customDialogOpen, setCustomDialogOpen] = useState(false);
   const activeConnection = view.activeTemplate
-    ? view.integrations.find(integration => integration.id === view.activeTemplate?.id)
+    ? view.integrations.find(integration => integration.catalogId === view.activeTemplate?.id)
     : undefined;
 
   return (
@@ -40,16 +27,31 @@ export function IntegrationsTab() {
         setActiveTab={view.setActiveSubTab}
         searchQuery={view.searchQuery}
         setSearchQuery={view.setSearchQuery}
-        onNewConnector={() => view.setIsRegisteringCustom(true)}
+        onNewConnector={view.activeSubTab === 'connectors'
+          ? () => setCustomDialogOpen(true)
+          : undefined}
       />
       <div className="no-scrollbar flex-1 overflow-y-auto pb-4 pr-0.5">
-        {view.activeSubTab === 'skills' ? (
+        {view.error ? (
+          <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/[0.06] p-4 text-xs text-red-700 dark:text-red-300">
+            <p>{view.error}</p>
+            <button type="button" onClick={() => void view.reload()} className="mt-2 font-medium underline underline-offset-2">
+              Try again
+            </button>
+          </div>
+        ) : view.loading ? (
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2" aria-label="Loading connectors">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="h-[70px] animate-pulse rounded-lg bg-zinc-100 dark:bg-white/[0.04]" />
+            ))}
+          </div>
+        ) : view.activeSubTab === 'skills' ? (
           <SkillsGrid tools={view.filteredTools} onSelect={view.setSelectedSkill} />
         ) : (
           <ConnectorsGrid
             integrations={view.integrations}
             templates={view.filteredTemplates}
-            customConnectors={view.filteredCustomConnectors}
+            customConnectors={view.customConnectors}
             onOpenTemplate={view.openTemplate}
             customTemplate={view.customTemplate}
           />
@@ -59,20 +61,24 @@ export function IntegrationsTab() {
         template={view.activeTemplate}
         connection={activeConnection}
         isSyncing={Boolean(activeConnection && actions.isSyncing[activeConnection.id])}
+        isDisconnecting={Boolean(
+          activeConnection && actions.isDisconnecting[activeConnection.id]
+        )}
+        isCheckingHealth={Boolean(
+          activeConnection && actions.isCheckingHealth[activeConnection.id]
+        )}
         showAllTools={view.showAllTools}
         setShowAllTools={view.setShowAllTools}
         onClose={() => view.setActiveTemplate(null)}
         onSync={actions.syncTools}
-        onConnect={template => actions.handleConnectOAuth(template.id, template.url)}
-        onDelete={actions.handleDeleteIntegration}
+        onDisconnect={actions.disconnect}
+        onHealthCheck={actions.checkHealth}
+        onConnect={template => actions.handleConnectOAuth(template.id)}
       />
       <CustomConnectorDialog
-        open={view.isRegisteringCustom}
-        showAdvanced={view.showAdvanced}
-        setShowAdvanced={view.setShowAdvanced}
-        form={form}
-        onDismiss={dismissCustomDialog}
-        onCloseAndReset={closeAndResetCustomDialog}
+        open={customDialogOpen}
+        onClose={() => setCustomDialogOpen(false)}
+        onRegister={actions.registerCustom}
       />
       <SkillDetailDialog skill={view.selectedSkill} onClose={() => view.setSelectedSkill(null)} />
     </div>

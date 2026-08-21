@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMobileBackDismiss } from '@/hooks/use-mobile-back-dismiss';
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 import type { MobileAttachView } from './types';
 
 export function useMobileAttachController({

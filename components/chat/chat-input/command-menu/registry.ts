@@ -1,4 +1,5 @@
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 
 export type ComposerMode = 'search' | 'research';

@@ -41,8 +41,9 @@ export function useLibraryActions(onSelectChat: (chatId: string) => void) {
     jumpToChat: onSelectChat,
     openLightbox: setActiveLightboxImage,
     closeLightbox: () => setActiveLightboxImage(null),
-    requestDelete: (id: number, name: string) => setDeleteTarget({ id, name }),
+    requestDelete: (id: number | string, name: string) => setDeleteTarget({ id, name }),
     closeDelete: () => setDeleteTarget(null),
+
     confirmDelete,
   };
 }

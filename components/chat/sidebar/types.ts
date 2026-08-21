@@ -1,24 +1,31 @@
-import type { ChatSession } from '@/lib/db';
+export interface SidebarChatSession {
+  createdAt: string | number;
+  id: string;
+  mode?: string;
+  modelId?: string;
+  title: string;
+  updatedAt?: string | number;
+}
 
 export interface SidebarProps {
   activeChatId: string | null;
-  onSelectChat: (chatId: string) => void;
-  onNewChat: () => void;
-  onActiveChatDeleted?: () => void;
   className?: string;
-  onCollapse?: () => void;
-  isSearchActive?: boolean;
-  onSearchClick?: () => void;
-  isLibraryActive?: boolean;
-  onLibraryClick?: () => void;
-  isSettingsActive?: boolean;
-  onSettingsClick?: () => void;
   isIntegrationsActive?: boolean;
+  isLibraryActive?: boolean;
+  isSearchActive?: boolean;
+  isSettingsActive?: boolean;
+  onActiveChatDeleted?: () => void;
+  onCollapse?: () => void;
   onIntegrationsClick?: () => void;
+  onLibraryClick?: () => void;
+  onNewChat: () => void;
+  onSearchClick?: () => void;
+  onSelectChat: (chatId: string) => void;
+  onSettingsClick?: () => void;
 }
 
 export interface GroupedChats {
-  Today: ChatSession[];
-  Yesterday: ChatSession[];
-  Earlier: ChatSession[];
+  Earlier: SidebarChatSession[];
+  Today: SidebarChatSession[];
+  Yesterday: SidebarChatSession[];
 }

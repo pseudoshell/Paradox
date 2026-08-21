@@ -2,7 +2,8 @@
 
 import { Plus, Puzzle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 import { AppToggleRow } from './MobileAttachControls';
 
 interface MobileAttachAppsViewProps {
@@ -34,7 +35,7 @@ export function MobileAttachAppsView({
       <div className="max-h-[332px] overflow-y-auto rounded-[22px] bg-foreground/[0.035] p-1 dark:bg-white/[0.035] sidebar-scroll">
         {activeApps.length === 0 ? (
           <div className="flex min-h-[148px] flex-col items-center justify-center px-6 text-center">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-foreground/[0.06] text-foreground/55 dark:bg-white/[0.06]">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-foreground/[0.06] text-muted-foreground dark:bg-white/[0.06]">
               <Puzzle className="h-5 w-5" strokeWidth={1.7} />
             </div>
             <div className="text-[15px] font-semibold text-foreground">No apps connected</div>

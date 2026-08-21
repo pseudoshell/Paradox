@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ResearchStep } from '@/lib/research/parser';
 import {
   collectUniqueResearchSources,
@@ -12,9 +12,21 @@ import {
 export function useResearchTimelineController(steps: ResearchStep[], isLoading: boolean) {
   const [showAllSources, setShowAllSources] = useState(false);
   const [manuallyExpanded, setManuallyExpanded] = useState<Record<string, boolean>>({});
+  const hasManuallyToggledTimelineRef = useRef(false);
   // Live research exposes its progress immediately. Completed research is
   // supporting history, so it stays compact until the user asks to inspect it.
-  const [isTimelineCollapsed, setIsTimelineCollapsed] = useState(() => !isLoading);
+  const [isTimelineCollapsed, setIsTimelineCollapsedState] = useState(() => !isLoading);
+
+  useEffect(() => {
+    if (!hasManuallyToggledTimelineRef.current) {
+      setIsTimelineCollapsedState(!isLoading);
+    }
+  }, [isLoading]);
+
+  const setIsTimelineCollapsed = (action: boolean | ((previous: boolean) => boolean)) => {
+    hasManuallyToggledTimelineRef.current = true;
+    setIsTimelineCollapsedState(action);
+  };
 
   const isResearchRunning = useMemo(
     () => isLoading && !steps.some(step => step.type === 'synthesis'),
@@ -22,6 +34,7 @@ export function useResearchTimelineController(steps: ResearchStep[], isLoading: 
   );
   const organizedSteps = useMemo(() => organizeResearchSteps(steps), [steps]);
   const latestActiveStepKey = useMemo(() => {
+    if (!isLoading) return undefined;
     let latestKey: string | undefined;
     let latestSequence = -1;
     organizedSteps.forEach((step, index) => {
@@ -33,7 +46,7 @@ export function useResearchTimelineController(steps: ResearchStep[], isLoading: 
       }
     });
     return latestKey;
-  }, [organizedSteps]);
+  }, [organizedSteps, isLoading]);
   const expandableStepsCount = useMemo(
     () => organizedSteps.filter(isExpandableResearchStep).length,
     [organizedSteps]

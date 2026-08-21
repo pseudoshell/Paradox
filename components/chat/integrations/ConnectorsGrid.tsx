@@ -1,13 +1,16 @@
 "use client";
 
 import { Puzzle } from 'lucide-react';
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 import { cn } from '@/lib/utils';
 import { ProviderLogo } from './ProviderLogo';
 import { PROVIDER_CATEGORIES, type ProviderTemplate } from './provider-catalog';
 
 const connectorRowClass =
   'group flex min-h-[70px] w-full cursor-pointer items-center gap-3.5 rounded-lg px-3 py-2.5 text-left transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-zinc-200/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/20 dark:hover:bg-white/[0.045]';
+
+type CatalogIntegration = MCPIntegration & { catalogId: string };
 
 export function ConnectorsGrid({
   integrations,
@@ -16,11 +19,11 @@ export function ConnectorsGrid({
   onOpenTemplate,
   customTemplate,
 }: {
-  integrations: MCPIntegration[];
+  integrations: CatalogIntegration[];
   templates: ProviderTemplate[];
-  customConnectors: MCPIntegration[];
+  customConnectors: CatalogIntegration[];
   onOpenTemplate: (template: ProviderTemplate) => void;
-  customTemplate: (integration: MCPIntegration) => ProviderTemplate;
+  customTemplate?: (integration: CatalogIntegration) => ProviderTemplate;
 }) {
   if (templates.length === 0 && customConnectors.length === 0) {
     return (
@@ -56,7 +59,9 @@ export function ConnectorsGrid({
             </div>
             <div className="grid grid-cols-1 gap-x-7 gap-y-0.5 md:grid-cols-2">
               {categoryTemplates.map(template => {
-                const connection = integrations.find(item => item.id === template.id);
+                const connection = integrations.find(
+                  item => item.catalogId === template.id,
+                );
                 const connected = connection?.status === 'connected';
                 const TemplateIcon = template.icon;
                 return (
@@ -90,7 +95,7 @@ export function ConnectorsGrid({
           </section>
         );
       })}
-      {customConnectors.length > 0 && (
+      {customConnectors.length > 0 && customTemplate && (
         <section aria-labelledby="custom-connectors-title">
           <div className="mb-2.5 flex items-baseline gap-2 px-1">
             <h2 id="custom-connectors-title" className="text-xs font-medium text-zinc-700 dark:text-zinc-300">

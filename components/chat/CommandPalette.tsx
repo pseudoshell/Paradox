@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+
 import { Search } from 'lucide-react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type ChatSession } from '@/lib/db';
+import { listCloudChats } from '@/lib/chats/client';
 import { cn } from '@/lib/utils';
 import { motion, useReducedMotion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
@@ -18,32 +18,61 @@ import {
   COMMAND_ACTIONS_BY_ID,
 } from '@/components/chat/command-palette/registry';
 
+export interface CommandPaletteChat {
+  createdAt: number;
+  id: string;
+  modelMode: string;
+  title: string;
+  updatedAt?: number;
+}
+
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenSettings: () => void;
   onNavigate: (href: string) => void;
+  onOpenSettings: () => void;
 }
 
 const EXIT_CLEANUP_FALLBACK_MS = 400;
-const EMPTY_CHATS: ChatSession[] = [];
 
-export function CommandPalette({ isOpen, onClose, onOpenSettings, onNavigate }: CommandPaletteProps) {
+export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: CommandPaletteProps) {
   const reduceMotion = useReducedMotion();
   const entranceReady = usePreparedEntrance(isOpen);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredChats, setFilteredChats] = useState<ChatSession[]>([]);
+  const [chats, setChats] = useState<CommandPaletteChat[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [filteredChats, setFilteredChats] = useState<CommandPaletteChat[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isMounted, setIsMounted] = useState(isOpen);
   const [isPointerNavigationEnabled, setIsPointerNavigationEnabled] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerNavigationEnabledRef = useRef(false);
-  const chats = useLiveQuery(
-    () => db.chats.orderBy('updatedAt').reverse().limit(50).toArray(),
-    [],
-  ) ?? EMPTY_CHATS;
-  const totalCount = useLiveQuery(() => db.chats.count(), []) ?? 0;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    listCloudChats({ limit: 50 })
+      .then((page) => {
+        if (!active) return;
+        const mapped = page.chats.map((c) => ({
+          createdAt: new Date(c.createdAt).getTime(),
+          id: c.id,
+          modelMode: c.modelId,
+          title: c.title,
+          updatedAt: new Date(c.updatedAt).getTime(),
+        }));
+        setChats(mapped);
+        setTotalCount(mapped.length);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -95,7 +124,7 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings, onNavigate }: 
     return () => clearTimeout(timer);
   }, [isOpen]);
 
-  // Update filteredChats dynamically (searches all threads in database when query is entered)
+  // Update filteredChats dynamically (searches loaded threads when query is entered)
   useEffect(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) {
@@ -103,26 +132,17 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings, onNavigate }: 
       return;
     }
 
-    let cancelled = false;
-
-    db.chats
-      .filter((c) => c.title.toLowerCase().includes(query))
-      .toArray()
-      .then((results) => {
-        if (cancelled) return;
-        const sorted = results.sort((a, b) => {
-          const timeA = a.updatedAt ?? a.createdAt;
-          const timeB = b.updatedAt ?? b.createdAt;
-          return timeB - timeA;
-        });
-        setFilteredChats(sorted);
-      })
-      .catch((err) => console.error('[CommandPalette Search Error]:', err));
-
-    return () => {
-      cancelled = true;
-    };
+    const filtered = chats.filter((c) =>
+      c.title.toLowerCase().includes(query),
+    );
+    const sorted = [...filtered].sort((a, b) => {
+      const timeA = a.updatedAt ?? a.createdAt;
+      const timeB = b.updatedAt ?? b.createdAt;
+      return timeB - timeA;
+    });
+    setFilteredChats(sorted);
   }, [searchQuery, chats]);
+
 
   // Flat list of items mapping visual structure for perfect arrow navigation
   const flatItems = useMemo(() => {

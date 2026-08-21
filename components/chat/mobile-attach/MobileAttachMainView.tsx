@@ -3,7 +3,8 @@
 import { ChevronRight, FileText, Image, Puzzle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DeepResearchIcon } from '@/components/chat/research-timeline/DeepResearchIcon';
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 import { ActionTile, OptionRow } from './MobileAttachControls';
 import { WebSearchIcon } from './WebSearchIcon';
 
@@ -73,7 +74,7 @@ export function MobileAttachMainView({
         className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-2xl px-2 text-left transition-colors active:bg-foreground/[0.05]"
       >
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center text-foreground/62">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground">
             <Puzzle className="h-4 w-4" strokeWidth={1.8} />
           </span>
           <span className="min-w-0">
@@ -85,7 +86,7 @@ export function MobileAttachMainView({
             </span>
           </span>
         </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-foreground/40" strokeWidth={1.8} />
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
       </button>
     </motion.div>
   );

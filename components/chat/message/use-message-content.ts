@@ -44,7 +44,11 @@ export function useMessageContent(content: string): ParsedMessageContent {
       const researchStream = parseResearchStream(mainContent);
       parsedSteps = researchStream.steps;
       mainContent = researchStream.cleanContent;
+      if (researchTime === 0 && parsedSteps.length > 0) {
+        researchTime = Math.max(5, Math.round(parsedSteps.length * 3.5));
+      }
     } else {
+
       const streamData = extractSearchData(content);
       searchLoadingQuery = streamData.searchLoadingQuery;
       parsedSearchData = streamData.searchData;

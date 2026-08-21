@@ -45,7 +45,7 @@ const MessageComponent = ({
     <AssistantMessage
       parsed={parsed}
       rawContent={message.content}
-      index={index}
+      index={message.position ?? index}
       isStreaming={isStreaming}
       isThinkingActive={isThinkingActive}
       onBranchOff={onBranchOff}
@@ -57,10 +57,11 @@ const MessageComponent = ({
 
 export const Message = memo(MessageComponent, (previous, next) => (
   previous.message.content === next.message.content
+  && previous.message.id === next.message.id
+  && previous.message.role === next.message.role
   && previous.index === next.index
   && previous.isStreaming === next.isStreaming
-  && previous.expandedThinking.includes(previous.index) === next.expandedThinking.includes(next.index)
-  && previous.onBranchOff === next.onBranchOff
+  && (previous.expandedThinking?.includes(previous.index) ?? false) === (next.expandedThinking?.includes(next.index) ?? false)
   && previous.chatId === next.chatId
   && (next.isStreaming ? previous.modelMode === next.modelMode : true)
 ));

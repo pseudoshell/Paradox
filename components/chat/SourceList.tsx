@@ -55,7 +55,7 @@ export function SourceList({ sources, onSourceClick }: SourceListProps) {
                   {index + 1}
                 </span>
               </div>
-              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-muted-foreground/75">
+              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
                 <span className="min-w-0 truncate">{domain}</span>
                 <ArrowUpRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
               </div>

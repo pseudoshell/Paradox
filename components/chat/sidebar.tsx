@@ -31,6 +31,8 @@ export function Sidebar({
     activeChatId,
     chats: history.chats,
     onActiveChatDeleted: onActiveChatDeleted ?? onNewChat,
+    onLocalDelete: history.onLocalDelete,
+    onLocalRename: history.onLocalRename,
   });
 
   return (

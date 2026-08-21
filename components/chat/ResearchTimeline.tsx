@@ -32,7 +32,7 @@ export const ResearchTimeline = memo(function ResearchTimeline({
         className="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left outline-none transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-foreground/[0.025] focus-visible:bg-foreground/[0.035]"
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <DeepResearchIcon className="h-[17px] w-[17px] shrink-0 text-foreground/70" />
+          <DeepResearchIcon className="h-[17px] w-[17px] shrink-0 text-muted-foreground" />
           <span className={cn(
             'truncate text-[13px] font-medium transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
             controller.isResearchRunning ? 'deep-research-shimmer' : 'text-foreground/85'
@@ -45,7 +45,7 @@ export const ResearchTimeline = memo(function ResearchTimeline({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground/75">
+        <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
           <span>{controller.uniqueSources.length} sources</span>
           <ChevronDown className={cn(
             'h-3.5 w-3.5 transition-transform duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
@@ -80,6 +80,23 @@ export const ResearchTimeline = memo(function ResearchTimeline({
                 <AnimatePresence initial={false}>
                   {timelineSteps.map((step, index) => {
                     const stepKey = getResearchStepKey(step, index);
+                    if (!isLoading) {
+                      return (
+                        <div key={stepKey}>
+                          <TimelineStepItem
+                            step={step}
+                            stepKey={stepKey}
+                            idx={index}
+                            totalSteps={timelineSteps.length}
+                            isExpanded={controller.isStepExpanded(step, index)}
+                            isStepLoading={false}
+                            isLoading={false}
+                            shouldShowLines={controller.shouldShowLines}
+                            toggleStep={controller.toggleStep}
+                          />
+                        </div>
+                      );
+                    }
                     return (
                       <motion.div
                         key={stepKey}

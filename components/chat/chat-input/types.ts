@@ -1,4 +1,5 @@
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 
 export interface ChatInputProps {
   message?: string;

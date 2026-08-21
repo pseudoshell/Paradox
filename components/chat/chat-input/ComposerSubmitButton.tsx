@@ -41,12 +41,12 @@ export function ComposerSubmitButton({
           className={cn(
             'h-9 w-9 rounded-full shrink-0 flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none',
             isSendDisabled
-              ? 'bg-zinc-200/50 dark:bg-zinc-800/40 text-muted-foreground/35 cursor-not-allowed'
+              ? 'bg-zinc-200/60 dark:bg-zinc-800/60 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'
               : 'bg-cyan-600 text-white hover:bg-cyan-700 dark:bg-cyan-500 dark:hover:bg-cyan-600 hover:scale-105 active:scale-[0.93] active:duration-75 shadow-sm shadow-cyan-500/10',
           )}
           title="Send message"
         >
-          <ArrowUp className="w-5 h-5 stroke-[2.5px]" />
+          <ArrowUp className="w-5 h-5 stroke-[2.25px]" />
         </Button>
       )}
     </div>

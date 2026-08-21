@@ -162,7 +162,7 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
       const src = Array.isArray(entry.src) ? (isDark ? entry.src[1] : entry.src[0]) : entry.src;
       return <img src={src} className={`${entry.cls || 'w-3.5 h-3.5'} object-contain`} alt="" />;
     }
-    return <Cpu className="w-3.5 h-3.5 text-muted-foreground/60" />;
+    return <Cpu className="w-3.5 h-3.5 text-muted-foreground" />;
   };
 
   const renderKeyInputList = (fields: KeyField[]) => (
@@ -187,9 +187,9 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
                 {hasValue ? (
                   <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">Configured</span>
                 ) : (
-                  <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground/60 bg-zinc-550/10 px-2.5 py-0.5 rounded-full border border-border/30">Not Set</span>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground bg-zinc-550/10 px-2.5 py-0.5 rounded-full border border-border/30">Not Set</span>
                 )}
-                <ChevronDown className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-250", isExpanded && "transform rotate-180")} />
+                <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform duration-250", isExpanded && "transform rotate-180")} />
               </div>
             </button>
             
@@ -216,7 +216,7 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
                       <button
                         type="button"
                         onClick={() => toggleVisibility(field.key)}
-                        className="ml-2 text-muted-foreground/60 hover:text-foreground transition-colors shrink-0"
+                        className="ml-2 text-muted-foreground hover:text-foreground transition-colors shrink-0"
                       >
                         {visibleFields[field.key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -230,7 +230,7 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
                           className="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-0.5"
                         >
                           <span>Get {field.label.replace(' API Key', '')} key</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
+                          <ExternalLink className="w-2.5 h-2.5 text-muted-foreground" />
                         </a>
                       </div>
                     )}
@@ -246,14 +246,12 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
 
   return (
     <div className="w-full max-w-[1200px] mx-auto px-6 sm:px-10 pt-20 sm:pt-24 flex flex-col h-full select-none">
-      {/* Title Header */}
       <div className="flex-shrink-0 mb-6 border-b border-border pb-4 flex items-center justify-between">
         <div>
           <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-foreground">Settings</h1>
           <p className="text-xs text-muted-foreground mt-1 hidden md:block">Configure your API credentials, search credentials, and theme preferences.</p>
         </div>
 
-        {/* Header Save Button */}
         <Button
           size="sm"
           onClick={handleSave}
@@ -263,9 +261,7 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
         </Button>
       </div>
 
-      {/* Main settings container */}
       <div className="flex-1 flex flex-col min-h-0 pb-6 overflow-hidden">
-        {/* Horizontal Tab Switcher on top */}
         <div className="flex-shrink-0 flex items-center p-1 bg-zinc-100/80 dark:bg-zinc-900/60 border border-border rounded-xl w-fit mb-6">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
@@ -286,15 +282,13 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
           })}
         </div>
 
-        {/* Settings details - Column container */}
         <div className="flex-1 flex flex-col min-h-0 relative">
-          {/* Scrollable content block */}
           <div className="flex-1 overflow-y-auto pr-1 no-scrollbar">
             <div className="space-y-6 pb-6">
               {activeTab === 'ai-providers' && (
                 <div className="space-y-4 animate-fade-in">
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground/60 tracking-wider uppercase px-0.5">
-                    <Key className="w-3.5 h-3.5 text-muted-foreground/70" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground tracking-wider uppercase px-0.5">
+                    <Key className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>AI API Provider Keys</span>
                   </div>
                   {renderKeyInputList(AI_FIELDS)}
@@ -303,8 +297,8 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
 
               {activeTab === 'search-scraping' && (
                 <div className="space-y-4 animate-fade-in">
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground/60 tracking-wider uppercase px-0.5">
-                    <Database className="w-3.5 h-3.5 text-muted-foreground/70" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground tracking-wider uppercase px-0.5">
+                    <Database className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>Search Extensions & Scrapers</span>
                   </div>
                   {renderKeyInputList(SEARCH_FIELDS)}
@@ -313,16 +307,15 @@ export function SettingsPageContent({ apiKeys, updateKey, onClose, defaultTab }:
 
               {activeTab === 'appearance' && (
                 <div className="space-y-4 animate-fade-in">
-                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground/60 tracking-wider uppercase px-0.5">
-                    <AppearanceIcon className="w-3.5 h-3.5 text-muted-foreground/70" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground tracking-wider uppercase px-0.5">
+                    <AppearanceIcon className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>Choose Appearance Preferences</span>
                   </div>
 
                   <div className="bg-zinc-50/40 dark:bg-zinc-950/45 border border-zinc-200/40 dark:border-zinc-850 rounded-2xl divide-y divide-zinc-200/20 dark:divide-zinc-800/45 overflow-hidden shadow-sm">
-                    {/* Dark Mode Toggle Row */}
                     <div className="flex items-center justify-between p-4 sm:p-5 bg-zinc-100/5 dark:bg-zinc-950/5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors duration-150">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 bg-zinc-200/40 dark:bg-zinc-900/60 text-muted-foreground/80 rounded-xl">
+                        <div className="p-2 bg-zinc-200/40 dark:bg-zinc-900/60 text-muted-foreground rounded-xl">
                           <Moon className="h-4.5 w-4.5 text-violet-500 dark:text-violet-400" />
                         </div>
                         <div className="flex flex-col">

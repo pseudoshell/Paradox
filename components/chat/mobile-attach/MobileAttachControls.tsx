@@ -6,7 +6,8 @@ import {
   getProviderPresentation,
   PROVIDER_LOGOS,
 } from '@/components/chat/integrations/provider-catalog';
-import type { MCPIntegration } from '@/lib/db';
+import type { MCPIntegration } from '@/lib/connectors/ui-types';
+
 
 export function SwitchPill({ checked }: { checked: boolean }) {
   return (

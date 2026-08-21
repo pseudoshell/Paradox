@@ -20,8 +20,9 @@ interface Props {
   isThinkingActive: boolean;
   onBranchOff?: (index: number) => void;
   chatId?: string | null;
-  messageId?: number;
+  messageId?: number | string;
 }
+
 
 export const AssistantMessage = memo(({
   parsed,

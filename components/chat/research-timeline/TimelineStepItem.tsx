@@ -33,6 +33,7 @@ export const TimelineStepItem = memo(({
         isStepLoading={isStepLoading}
         isCompleted={isCompleted}
         isFailed={step.status === 'failed'}
+        isLive={isLoading}
       />
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className={cn(

@@ -36,7 +36,7 @@ export function ComposerCommandIcon({
 
   return (
     <Puzzle
-      className={cn(className, 'text-foreground/58')}
+      className={cn(className, 'text-muted-foreground')}
       strokeWidth={1.7}
     />
   );

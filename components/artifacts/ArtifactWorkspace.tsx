@@ -101,7 +101,7 @@ export function ArtifactWorkspace({
             <button
               type="button"
               onClick={showSources}
-              className="liquid-glass-dock inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium tabular-nums text-foreground/60 transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.96] motion-reduce:transform-none"
+              className="liquid-glass-dock inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium tabular-nums text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.96] motion-reduce:transform-none"
               aria-label={`View ${sourceDescription}`}
               title={`View ${documentLabel} sources`}
             >
@@ -115,7 +115,7 @@ export function ArtifactWorkspace({
               onClick={copyDocument}
               aria-label={`Copy ${documentLabel}`}
               title={`Copy ${documentLabel}`}
-              className="inline-flex h-10 w-10 items-center justify-center text-foreground/60 transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.92] motion-reduce:transform-none"
+              className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.92] motion-reduce:transform-none"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
@@ -125,7 +125,7 @@ export function ArtifactWorkspace({
               onClick={() => downloadMarkdown(bundle.artifact.title, bundle.version.markdown)}
               aria-label={`Download ${documentLabel} as Markdown`}
               title="Download Markdown"
-              className="inline-flex h-10 w-10 items-center justify-center text-foreground/60 transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.92] motion-reduce:transform-none"
+              className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.92] motion-reduce:transform-none"
             >
               <Download className="h-4 w-4" />
             </button>

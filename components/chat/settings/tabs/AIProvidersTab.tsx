@@ -42,7 +42,7 @@ const logoMap: Record<string, { src: string | [string, string]; cls?: string }> 
 
 function ProviderLogo({ fieldKey, isDark }: { fieldKey: string; isDark: boolean }) {
   const entry = logoMap[fieldKey];
-  if (!entry) return <Cpu className="w-3.5 h-3.5 text-foreground/40" />;
+  if (!entry) return <Cpu className="w-3.5 h-3.5 text-muted-foreground" />;
   const src = Array.isArray(entry.src) ? (isDark ? entry.src[1] : entry.src[0]) : entry.src;
   return <img src={src} className={`${entry.cls || 'w-3.5 h-3.5'} object-contain`} alt="" />;
 }
@@ -59,8 +59,8 @@ export function AIProvidersTab({ apiKeys, inputKeys, setInputKeys }: Props) {
   return (
     <section>
       <div className="mb-4">
-        <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">Model provider keys</h3>
-        <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">Keys are stored locally in this browser and used only for your requests.</p>
+        <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">Legacy research keys</h3>
+        <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">Temporary browser-local keys used only by the current deep-research path. Normal chat uses Cloud BYOK or Paradox-managed credentials.</p>
       </div>
 
       <div className="overflow-hidden rounded-[14px] border border-zinc-200/70 bg-zinc-50/30 divide-y divide-zinc-200/60 dark:border-white/[0.08] dark:bg-white/[0.02] dark:divide-white/[0.06]">

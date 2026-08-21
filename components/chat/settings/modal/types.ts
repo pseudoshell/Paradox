@@ -1,12 +1,16 @@
 import type { ApiKeys } from '@/hooks/use-api-keys';
 
-export type SettingsTabId = 'appearance' | 'ai-providers' | 'search-scraping';
+export type SettingsTabId =
+  | 'appearance'
+  | 'cloud-byok'
+  | 'ai-providers'
+  | 'search-scraping';
 
 export interface SettingsTabDefinition {
+  description: string;
+  icon: React.ElementType;
   id: SettingsTabId;
   label: string;
-  icon: React.ElementType;
-  description: string;
 }
 
 export interface SettingsModalProps {

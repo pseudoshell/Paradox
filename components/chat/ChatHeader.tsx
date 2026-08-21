@@ -34,7 +34,8 @@ interface ChatHeaderProps {
 }
 
 const leftHeaderIconButtonClass =
-  'inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground/80 transition-[background-color,color,transform] duration-200 ease-out hover:bg-zinc-200/50 hover:text-foreground active:scale-[0.93] active:duration-75 motion-reduce:transform-none dark:hover:bg-white/5 md:h-10 md:w-10';
+  'inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 ease-out hover:bg-zinc-200/50 hover:text-foreground active:scale-[0.93] active:duration-75 motion-reduce:transform-none dark:hover:bg-white/5 md:h-10 md:w-10';
+
 
 export function ChatHeader({
   isSidebarCollapsed,
@@ -279,7 +280,7 @@ export function ChatHeader({
                 "h-9 w-9 md:h-10 md:w-10 rounded-full flex items-center justify-center hover:scale-105 active:scale-[0.93] active:duration-75 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none",
                 isSettingsActive
                   ? "bg-zinc-200/60 dark:bg-white/10 text-foreground"
-                  : "hover:bg-zinc-200/50 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground"
+                  : "hover:bg-zinc-200/50 dark:hover:bg-white/5 text-muted-foreground hover:text-foreground"
               )}
               onClick={() => {
                 setIsSettingsActive(!isSettingsActive);

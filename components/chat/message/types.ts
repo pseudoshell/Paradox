@@ -2,28 +2,19 @@ import type { ResearchStep } from '@/lib/research/parser';
 import type { ParsedDeepResearchArtifact } from '@/lib/artifacts/deep-research';
 
 export interface ChatMessageData {
-  id?: number;
-  role: 'user' | 'assistant';
   content: string;
+  id?: number | string;
   images?: string[];
-  pdfs?: { name: string; data: string }[];
+  pdfs?: { data: string; name: string }[];
+  position?: number;
+  role: 'assistant' | 'system' | 'tool' | 'user';
 }
 
-export interface MessageProps {
-  message: ChatMessageData;
-  index: number;
-  isStreaming: boolean;
-  expandedThinking: number[];
-  setExpandedThinking: (value: (previous: number[]) => number[]) => void;
-  modelMode?: string;
-  onBranchOff?: (index: number) => void;
-  chatId?: string | null;
-}
 
 export interface SearchResult {
+  content: string;
   title: string;
   url: string;
-  content: string;
 }
 
 export interface SearchData {
@@ -31,18 +22,29 @@ export interface SearchData {
   results: SearchResult[];
 }
 
+export interface MessageProps {
+  chatId?: string | null;
+  expandedThinking: number[];
+  index: number;
+  isStreaming: boolean;
+  message: ChatMessageData;
+  modelMode?: string;
+  onBranchOff?: (index: number) => void;
+  setExpandedThinking: (value: (previous: number[]) => number[]) => void;
+}
+
 export interface ParsedMessageContent {
-  thinking: string;
-  rawMainContent: string;
-  steps: ResearchStep[];
-  searchLoadingQuery: string | null;
-  searchData: SearchData | null;
-  toolSteps: string[];
-  mainContent: string;
-  researchTime: number;
   allSearchResults: SearchResult[];
-  searchMap: Map<string, { title: string; content: string }> | null;
-  processedContent: string;
   artifact: ParsedDeepResearchArtifact | null;
   artifactIds: string[];
+  mainContent: string;
+  processedContent: string;
+  rawMainContent: string;
+  researchTime: number;
+  searchData: SearchData | null;
+  searchLoadingQuery: string | null;
+  searchMap: Map<string, { content: string; title: string }> | null;
+  steps: ResearchStep[];
+  thinking: string;
+  toolSteps: string[];
 }

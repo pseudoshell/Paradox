@@ -28,7 +28,7 @@ export function LibraryGrid({ browser, actions }: LibraryGridProps) {
           exit={{ opacity: 0, y: 10 }}
           className="flex flex-col items-center justify-center py-28 gap-4 border border-dashed border-foreground/[0.06] rounded-2xl bg-foreground/[0.005] dark:bg-transparent"
         >
-          <FolderOpen className="w-8 h-8 text-foreground/20" strokeWidth={1.5} />
+          <FolderOpen className="w-8 h-8 text-muted-foreground opacity-30" strokeWidth={1.5} />
           <div className="text-center">
             <p className="text-[13px] font-medium text-foreground/50">No files found</p>
             <p className="text-[11.5px] text-foreground/30 mt-0.5">

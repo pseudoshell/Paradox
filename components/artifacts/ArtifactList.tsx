@@ -33,8 +33,8 @@ export function ArtifactList({ artifacts, activeArtifactId, isLoading = false, o
   if (artifacts.length === 0) {
     return (
       <div className="flex min-h-40 flex-col items-center justify-center px-8 py-10 text-center">
-        <FileText className="h-5 w-5 text-foreground/35" aria-hidden="true" />
-        <p className="mt-3 text-[13px] font-medium text-foreground/75">No artifacts yet</p>
+        <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        <p className="mt-3 text-[13px] font-medium text-foreground">No artifacts yet</p>
         <p className="mt-1 max-w-52 text-[11px] leading-4 text-muted-foreground">
           Documents and research reports created in this chat will appear here.
         </p>
@@ -56,12 +56,12 @@ export function ArtifactList({ artifacts, activeArtifactId, isLoading = false, o
             type="button"
             onClick={() => onSelect(artifact.id)}
             className={cn(
-              'group flex w-full min-w-0 items-start gap-3 rounded-lg border border-transparent px-3 py-3.5 text-left transition-[background-color,border-color] duration-150 hover:border-foreground/[0.055] hover:bg-foreground/[0.025] active:bg-foreground/[0.045]',
-              activeArtifactId === artifact.id && 'border-foreground/[0.065] bg-foreground/[0.04]',
+              'group flex w-full min-w-0 items-start gap-3 rounded-lg border border-transparent px-3 py-3.5 text-left transition-[background-color,border-color] duration-150 hover:border-border hover:bg-accent active:bg-accent',
+              activeArtifactId === artifact.id && 'border-border bg-accent',
             )}
             aria-current={activeArtifactId === artifact.id ? 'true' : undefined}
           >
-            <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-foreground/50">
+            <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground">
               {isStreaming ? (
                 <DotmSquare15
                   size={18}
@@ -73,12 +73,12 @@ export function ArtifactList({ artifacts, activeArtifactId, isLoading = false, o
                   opacityPeak={1}
                   animated
                   ariaLabel="Writing artifact document"
-                  className="text-zinc-600/90 dark:text-zinc-300/90"
+                  className="text-zinc-600 dark:text-zinc-300"
                 />
               ) : isPartial ? (
-                <AlertCircle className="h-[17px] w-[17px]" />
+                <AlertCircle className="h-4 w-4" />
               ) : (
-                <FileText className="h-[17px] w-[17px]" />
+                <FileText className="h-4 w-4" />
               )}
             </div>
             <div className="min-w-0 flex-1">

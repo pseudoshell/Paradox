@@ -36,7 +36,7 @@ export const ArtifactDocumentCard = memo(function ArtifactDocumentCard({ artifac
       className="group my-5 flex w-full min-w-0 items-center gap-3 rounded-lg border border-foreground/[0.09] bg-foreground/[0.018] px-4 py-3.5 text-left transition-colors hover:bg-foreground/[0.035] active:bg-foreground/[0.05] disabled:cursor-default disabled:opacity-65 disabled:hover:bg-foreground/[0.018] dark:bg-white/[0.025] dark:hover:bg-white/[0.045] dark:disabled:hover:bg-white/[0.025]"
       aria-label={`${isStreaming ? 'Open document while it is being written' : 'Open document'}: ${title}`}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center text-foreground/65">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground">
         {isStreaming ? (
           <DotmSquare15
             size={23}
@@ -48,7 +48,7 @@ export const ArtifactDocumentCard = memo(function ArtifactDocumentCard({ artifac
             opacityPeak={1}
             animated
             ariaLabel="Writing artifact document"
-            className="text-zinc-600/90 dark:text-zinc-300/90"
+            className="text-zinc-600 dark:text-zinc-300"
           />
         ) : isUnavailable ? (
           <AlertCircle className="h-[18px] w-[18px]" />
@@ -57,11 +57,11 @@ export const ArtifactDocumentCard = memo(function ArtifactDocumentCard({ artifac
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-foreground/90">{title}</p>
+        <p className="truncate text-[13px] font-medium text-foreground">{title}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">{statusLabel}</p>
       </div>
       {!isUnavailable && (
-        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground/55 transition-colors group-hover:text-foreground/75" />
+        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
       )}
     </button>
   );

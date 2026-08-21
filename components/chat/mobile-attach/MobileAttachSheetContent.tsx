@@ -43,7 +43,7 @@ export function MobileAttachSheetContent({
           <button
             type="button"
             onClick={backToMain}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/65 transition-colors active:bg-foreground/[0.06]"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors active:bg-foreground/[0.06]"
             aria-label="Back to actions"
           >
             <ChevronLeft className="h-5 w-5" strokeWidth={2} />

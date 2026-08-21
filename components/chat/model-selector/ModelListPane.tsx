@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Lock, Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getBrandLabel, ModelLogo } from './model-branding';
-import { getModelSubtitle, isModelUnavailable } from './model-utils';
+import { getModelSubtitle } from './model-utils';
 import type { GroupedModels, ModelProviderKeys } from './types';
 
 export function ModelListPane({
@@ -13,7 +13,7 @@ export function ModelListPane({
   activeBrands,
   groupedModels,
   selectedModelId,
-  providerKeys,
+  providerKeys: _providerKeys,
   onHoverModel,
   onSelectModel,
 }: {
@@ -67,12 +67,10 @@ export function ModelListPane({
                 </div>
                 {models.map(model => {
                   const isSelected = model.id === selectedModelId;
-                  const isDisabled = isModelUnavailable(model, providerKeys);
                   return (
                     <button
                       key={model.id}
                       type="button"
-                      disabled={isDisabled}
                       onMouseEnter={() => !isMobile && onHoverModel(model.id)}
                       onClick={() => onSelectModel(model.id)}
                       className={cn(
@@ -80,7 +78,6 @@ export function ModelListPane({
                         isSelected
                           ? 'bg-zinc-100 text-zinc-950 font-medium dark:bg-zinc-900/80 dark:text-zinc-50'
                           : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/30 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200',
-                        isDisabled && 'opacity-40 cursor-not-allowed hover:bg-transparent'
                       )}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -91,11 +88,7 @@ export function ModelListPane({
                         </div>
                       </div>
                       <div className="flex items-center shrink-0 ml-2">
-                        {isDisabled ? (
-                          <Lock className="w-3 h-3 text-zinc-400 dark:text-zinc-600" />
-                        ) : (
-                          isSelected && <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-50 shrink-0" />
-                        )}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-50 shrink-0" />}
                       </div>
                     </button>
                   );
