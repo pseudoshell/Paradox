@@ -29,10 +29,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       <AuthNotice error={params.error} />
       <form action={signUpAction} className="space-y-2.5">
         <EmailField />
-        <PasswordField
-          autoComplete="new-password"
-          hint="8–128 characters"
-        />
+        <PasswordField autoComplete="new-password" />
         <PasswordField
           autoComplete="new-password"
           label="Confirm password"
@@ -43,7 +40,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>
       </form>
-      <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">
+      <p className="mt-4 text-left text-[11px] leading-5 text-muted-foreground">
         By continuing, you agree to use Paradox responsibly during the private alpha.
       </p>
     </AuthShell>

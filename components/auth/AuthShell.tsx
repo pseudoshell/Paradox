@@ -18,18 +18,17 @@ export function AuthShell({
     <div className="mx-auto w-full max-w-[300px]">
       <Link
         href="/"
-        className="mb-12 flex items-center gap-2 text-foreground"
+        className="mb-10 flex items-center text-foreground"
         aria-label="Paradox home"
       >
         <Image
           src="/chaticons/paradox-original.png"
-          alt=""
-          width={26}
-          height={26}
-          className="h-[26px] w-[26px] rounded-[8px]"
+          alt="Paradox"
+          width={30}
+          height={30}
+          className="h-[30px] w-[30px] rounded-[9px]"
           priority
         />
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">Paradox</span>
       </Link>
 
       <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-foreground">
@@ -44,7 +43,7 @@ export function AuthShell({
       <div className="mt-7">{children}</div>
 
       {footer ? (
-        <div className="mt-6 text-[13px] text-muted-foreground">
+        <div className="mt-6 text-center text-[13px] text-muted-foreground">
           {footer}
         </div>
       ) : null}
