@@ -1,0 +1,171 @@
+'use server';
+
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { completeProductAuthSession } from './callback.server';
+import {
+  passwordUpdateSchema,
+  readStringField,
+  recoveryRequestSchema,
+  signInSchema,
+  signUpSchema,
+} from './form-validation';
+import { resolveSafeReturnPath } from './http';
+import { requireVerifiedIdentity } from './identity';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+function authPath(path: string, key: string, value: string): string {
+  const search = new URLSearchParams({ [key]: value });
+  return `${path}?${search.toString()}`;
+}
+
+async function getRequestOrigin(): Promise<string> {
+  const requestHeaders = await headers();
+  const origin = requestHeaders.get('origin');
+  const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
+
+  if (!origin || !host) {
+    throw new Error('Unable to establish the request origin.');
+  }
+
+  const parsed = new URL(origin);
+  if (parsed.host !== host || (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost')) {
+    throw new Error('Unable to establish the request origin.');
+  }
+
+  return parsed.origin;
+}
+
+export async function signInAction(formData: FormData): Promise<never> {
+  const parsed = signInSchema.safeParse({
+    email: readStringField(formData, 'email'),
+    password: readStringField(formData, 'password'),
+  });
+
+  if (!parsed.success) {
+    redirect(authPath('/login', 'error', 'invalid_input'));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+
+  if (error) {
+    redirect(authPath('/login', 'error', 'invalid_credentials'));
+  }
+
+  try {
+    await completeProductAuthSession(supabase);
+  } catch {
+    await supabase.auth.signOut({ scope: 'local' });
+    redirect(authPath('/login', 'error', 'workspace_unavailable'));
+  }
+
+  redirect(resolveSafeReturnPath(readStringField(formData, 'next')));
+}
+
+export async function signUpAction(formData: FormData): Promise<never> {
+  const parsed = signUpSchema.safeParse({
+    email: readStringField(formData, 'email'),
+    password: readStringField(formData, 'password'),
+    passwordConfirmation: readStringField(formData, 'password_confirmation'),
+  });
+
+  if (!parsed.success) {
+    redirect(authPath('/signup', 'error', 'invalid_input'));
+  }
+
+  let origin: string;
+  try {
+    origin = await getRequestOrigin();
+  } catch {
+    redirect(authPath('/signup', 'error', 'temporarily_unavailable'));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${origin}/auth/product/callback?next=/chat`,
+    },
+  });
+
+  if (error) {
+    redirect(authPath('/signup', 'error', 'temporarily_unavailable'));
+  }
+
+  if (data.session) {
+    try {
+      await completeProductAuthSession(supabase);
+      redirect('/chat');
+    } catch {
+      await supabase.auth.signOut({ scope: 'local' });
+      redirect(authPath('/signup', 'error', 'workspace_unavailable'));
+    }
+  }
+
+  redirect('/signup/check-email');
+}
+
+export async function requestPasswordResetAction(
+  formData: FormData,
+): Promise<never> {
+  const parsed = recoveryRequestSchema.safeParse({
+    email: readStringField(formData, 'email'),
+  });
+
+  if (!parsed.success) {
+    redirect(authPath('/forgot-password', 'error', 'invalid_input'));
+  }
+
+  let origin: string;
+  try {
+    origin = await getRequestOrigin();
+  } catch {
+    redirect(authPath('/forgot-password', 'error', 'temporarily_unavailable'));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/product/callback?next=/reset-password`,
+  });
+
+  // Deliberately identical for existing and unknown accounts.
+  redirect('/forgot-password/check-email');
+}
+
+export async function updatePasswordAction(formData: FormData): Promise<never> {
+  const parsed = passwordUpdateSchema.safeParse({
+    password: readStringField(formData, 'password'),
+    passwordConfirmation: readStringField(formData, 'password_confirmation'),
+  });
+
+  if (!parsed.success) {
+    redirect(authPath('/reset-password', 'error', 'invalid_input'));
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  try {
+    await requireVerifiedIdentity(supabase.auth);
+  } catch {
+    redirect(authPath('/forgot-password', 'error', 'session_expired'));
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    redirect(authPath('/reset-password', 'error', 'temporarily_unavailable'));
+  }
+
+  await supabase.auth.signOut();
+  redirect(authPath('/login', 'status', 'password_updated'));
+}
+
+export async function logoutAction(): Promise<never> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut({ scope: 'local' });
+  redirect('/login');
+}
