@@ -1,4 +1,13 @@
 import type { NextConfig } from 'next';
+import { validateVercelFileMaintenanceEnvironment } from './lib/files/maintenance-env';
+import { validateVercelAdminEnvironment } from './lib/supabase/admin-env';
+import { validateVercelCloudEnvironment } from './lib/supabase/env';
+
+// Vercel must fail during configuration—not at the first user request—when its
+// cloud identity boundary is absent or accidentally contains an elevated key.
+validateVercelCloudEnvironment();
+validateVercelAdminEnvironment();
+validateVercelFileMaintenanceEnvironment();
 
 const nextConfig: NextConfig = {
   // Enable new features from Next.js 15.3

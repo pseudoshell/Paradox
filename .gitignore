@@ -234,5 +234,10 @@ dist
 # Wormhole execution pack
 /wormhole/
 
+# Trigger.dev local build cache and runtime files
+.trigger/
 
+# AI Agent workspace skills & local config
+.agents/
+AGENTS.md
 
