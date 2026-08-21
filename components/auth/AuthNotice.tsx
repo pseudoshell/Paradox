@@ -32,8 +32,8 @@ export function AuthNotice({
       role={error ? 'alert' : 'status'}
       className={
         error
-          ? 'mb-5 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-3.5 py-3 text-sm leading-5 text-red-700 dark:text-red-300'
-          : 'mb-5 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-3 text-sm leading-5 text-emerald-700 dark:text-emerald-300'
+          ? 'mb-4 rounded-[8px] border border-red-500/20 bg-red-500/[0.07] px-3 py-2.5 text-[12px] leading-5 text-red-700 dark:text-red-300'
+          : 'mb-4 rounded-[8px] border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-2.5 text-[12px] leading-5 text-emerald-700 dark:text-emerald-300'
       }
     >
       {message}

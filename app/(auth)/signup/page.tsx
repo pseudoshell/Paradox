@@ -27,7 +27,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       }
     >
       <AuthNotice error={params.error} />
-      <form action={signUpAction} className="space-y-3">
+      <form action={signUpAction} className="space-y-2.5">
         <EmailField />
         <PasswordField
           autoComplete="new-password"
@@ -38,9 +38,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           label="Confirm password"
           name="password_confirmation"
         />
-        <Button type="submit" className="mt-1 h-11 w-full gap-2 rounded-[12px] text-[15px]">
+        <Button type="submit" className="mt-3 h-10 w-full gap-1.5 rounded-[8px] text-[13px] font-medium">
           Create account
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3.5 w-3.5" />
         </Button>
       </form>
       <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">

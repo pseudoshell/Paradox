@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const AUTH_INPUT_CLASS =
-  'h-11 rounded-[12px] border-foreground/[0.09] bg-foreground/[0.04] pl-10 text-[15px] '
-  + 'focus-visible:ring-2 focus-visible:ring-foreground/[0.14] dark:border-white/[0.08] dark:bg-white/[0.03]';
+  'h-10 rounded-[8px] border-foreground/[0.08] bg-foreground/[0.03] pl-9 text-[13px] '
+  + 'placeholder:text-muted-foreground/70 '
+  + 'focus-visible:ring-2 focus-visible:ring-foreground/[0.12] dark:border-white/[0.06] dark:bg-white/[0.02]';
 
 function FieldIcon({ children }: { children: React.ReactNode }) {
   return (
-    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
       {children}
     </span>
   );
@@ -21,7 +22,7 @@ export function EmailField() {
   return (
     <div className="relative">
       <Label htmlFor="email" className="sr-only">Email address</Label>
-      <FieldIcon><Mail className="h-4 w-4" /></FieldIcon>
+      <FieldIcon><Mail className="h-[15px] w-[15px]" /></FieldIcon>
       <Input
         id="email"
         name="email"
@@ -54,7 +55,7 @@ export function PasswordField({
     <div>
       <div className="relative">
         <Label htmlFor={name} className="sr-only">{label}</Label>
-        <FieldIcon><Lock className="h-4 w-4" /></FieldIcon>
+        <FieldIcon><Lock className="h-[15px] w-[15px]" /></FieldIcon>
         <Input
           id={name}
           name={name}
@@ -63,7 +64,7 @@ export function PasswordField({
           minLength={autoComplete === 'new-password' ? 8 : 1}
           maxLength={128}
           placeholder={label}
-          className={`${AUTH_INPUT_CLASS} pr-10`}
+          className={`${AUTH_INPUT_CLASS} pr-9`}
           required
         />
         <button
@@ -72,13 +73,13 @@ export function PasswordField({
           onMouseDown={event => event.preventDefault()}
           tabIndex={-1}
           aria-label={visible ? 'Hide password' : 'Show password'}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
         >
-          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {visible ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
         </button>
       </div>
       {hint ? (
-        <p className="mt-1.5 pl-1 text-[11px] text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );

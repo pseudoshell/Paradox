@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 interface AuthShellProps {
   children?: React.ReactNode;
-  description: string;
+  description?: string;
   footer?: React.ReactNode;
   title: string;
 }
@@ -15,47 +15,39 @@ export function AuthShell({
   title,
 }: AuthShellProps) {
   return (
-    <div className="mx-auto w-full max-w-[400px]">
+    <div className="mx-auto w-full max-w-[300px]">
       <Link
         href="/"
-        className="mx-auto mb-14 flex w-fit items-center gap-2.5 text-foreground"
+        className="mb-12 flex items-center gap-2 text-foreground"
         aria-label="Paradox home"
       >
         <Image
           src="/chaticons/paradox-original.png"
           alt=""
-          width={32}
-          height={32}
-          className="h-8 w-8 rounded-[10px]"
+          width={26}
+          height={26}
+          className="h-[26px] w-[26px] rounded-[8px]"
           priority
         />
-        <span className="text-[17px] font-semibold tracking-[-0.025em]">Paradox</span>
+        <span className="text-[15px] font-semibold tracking-[-0.02em]">Paradox</span>
       </Link>
 
-      <section>
-        <div className="mb-8">
-          <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">
-            {title}
-          </h1>
-          {description ? (
-            <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
-              {description}
-            </p>
-          ) : null}
+      <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-foreground">
+        {title}
+      </h1>
+      {description ? (
+        <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
+
+      <div className="mt-7">{children}</div>
+
+      {footer ? (
+        <div className="mt-6 text-[13px] text-muted-foreground">
+          {footer}
         </div>
-
-        {children}
-
-        {footer ? (
-          <div className="mt-7 text-center text-sm text-muted-foreground">
-            {footer}
-          </div>
-        ) : null}
-      </section>
-
-      <p className="mt-12 text-center text-xs leading-5 text-muted-foreground/80">
-        Your account keeps chats and generated work available across devices.
-      </p>
+      ) : null}
     </div>
   );
 }

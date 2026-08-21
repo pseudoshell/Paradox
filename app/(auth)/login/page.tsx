@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       }
     >
       <AuthNotice error={params.error} status={params.status} />
-      <form action={signInAction} className="space-y-3">
+      <form action={signInAction} className="space-y-2.5">
         <input type="hidden" name="next" value={next} />
         <EmailField />
         <PasswordField autoComplete="current-password" />
@@ -45,9 +45,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" className="mt-1 h-11 w-full gap-2 rounded-[12px] text-[15px]">
+        <Button type="submit" className="mt-3 h-10 w-full gap-1.5 rounded-[8px] text-[13px] font-medium">
           Sign in
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3.5 w-3.5" />
         </Button>
       </form>
     </AuthShell>
