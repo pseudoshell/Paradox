@@ -15,10 +15,10 @@ export function AuthShell({
   title,
 }: AuthShellProps) {
   return (
-    <div className="w-full max-w-[420px]">
+    <div className="mx-auto w-full max-w-[400px]">
       <Link
         href="/"
-        className="mx-auto mb-8 flex w-fit items-center gap-2.5 text-foreground"
+        className="mx-auto mb-14 flex w-fit items-center gap-2.5 text-foreground"
         aria-label="Paradox home"
       >
         <Image
@@ -32,26 +32,28 @@ export function AuthShell({
         <span className="text-[17px] font-semibold tracking-[-0.025em]">Paradox</span>
       </Link>
 
-      <section className="rounded-[24px] border border-foreground/[0.08] bg-background/90 p-6 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:p-8">
-        <div className="mb-7">
-          <h1 className="text-2xl font-semibold tracking-[-0.035em] text-foreground">
+      <section>
+        <div className="mb-8">
+          <h1 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">
             {title}
           </h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {description}
-          </p>
+          {description ? (
+            <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
         </div>
 
         {children}
 
         {footer ? (
-          <div className="mt-6 border-t border-foreground/[0.07] pt-5 text-center text-sm text-muted-foreground">
+          <div className="mt-7 text-center text-sm text-muted-foreground">
             {footer}
           </div>
         ) : null}
       </section>
 
-      <p className="mt-6 text-center text-xs leading-5 text-muted-foreground/80">
+      <p className="mt-12 text-center text-xs leading-5 text-muted-foreground/80">
         Your account keeps chats and generated work available across devices.
       </p>
     </div>

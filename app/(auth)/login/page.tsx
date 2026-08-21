@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -32,22 +33,21 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       }
     >
       <AuthNotice error={params.error} status={params.status} />
-      <form action={signInAction} className="space-y-4">
+      <form action={signInAction} className="space-y-3">
         <input type="hidden" name="next" value={next} />
         <EmailField />
-        <div>
-          <PasswordField autoComplete="current-password" />
-          <div className="mt-2 text-right">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              Forgot password?
-            </Link>
-          </div>
+        <PasswordField autoComplete="current-password" />
+        <div className="text-right">
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            Forgot password?
+          </Link>
         </div>
-        <Button type="submit" className="h-11 w-full rounded-xl">
+        <Button type="submit" className="mt-1 h-11 w-full gap-2 rounded-[12px] text-[15px]">
           Sign in
+          <ArrowRight className="h-4 w-4" />
         </Button>
       </form>
     </AuthShell>
