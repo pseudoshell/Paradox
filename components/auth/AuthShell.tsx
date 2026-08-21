@@ -18,15 +18,15 @@ export function AuthShell({
     <div className="mx-auto w-full max-w-[300px]">
       <Link
         href="/"
-        className="mb-10 flex items-center text-foreground"
+        className="mb-5 flex items-center text-foreground"
         aria-label="Paradox home"
       >
         <Image
           src="/chaticons/paradox-original.png"
           alt="Paradox"
-          width={30}
-          height={30}
-          className="h-[30px] w-[30px] rounded-[9px]"
+          width={34}
+          height={34}
+          className="h-[34px] w-[34px] rounded-[10px]"
           priority
         />
       </Link>
