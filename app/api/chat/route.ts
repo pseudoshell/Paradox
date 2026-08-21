@@ -147,7 +147,6 @@ export async function POST(req: Request) {
       connectorInstallationIds,
       modelConfig,
       searchEnabled: requestHeaders.searchEnabled,
-      searchKeys: requestHeaders.searchKeys,
     });
     const finalSystemPrompt = buildChatSystemPrompt({
       systemPrompt,

@@ -4,12 +4,10 @@ import { useEffect, useState } from 'react';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { LibraryPageContent } from '@/components/chat/LibraryPageContent';
 import { useRouter } from 'next/navigation';
-import { useApiKeys } from '@/hooks/use-api-keys';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
 
 export default function LibraryPage() {
   const router = useRouter();
-  const { keys: apiKeys } = useApiKeys();
   const {
     isSidebarCollapsed,
     setIsSidebarCollapsed,
@@ -43,7 +41,6 @@ export default function LibraryPage() {
         selectedModelId="sonar"
         setSelectedModelId={() => {}}
         isLoading={false}
-        apiKeys={apiKeys}
         mounted={mounted}
       />
 

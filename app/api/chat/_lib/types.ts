@@ -36,12 +36,10 @@ export interface SearchKeys {
 
 export interface ChatRequestHeaders {
   providerKeys: ProviderKeys;
-  searchKeys: SearchKeys;
   searchEnabled: boolean;
 }
 
 export interface SearchRequestHeaders {
-  searchKeys: SearchKeys;
   searchEnabled: boolean;
 }
 

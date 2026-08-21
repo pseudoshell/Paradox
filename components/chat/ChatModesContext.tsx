@@ -14,6 +14,33 @@ import {
 const SEARCH_STORAGE_KEY = 'search-enabled';
 const RESEARCH_STORAGE_KEY = 'research-enabled';
 
+/**
+ * Retired browser-local provider keys (model + search). Credentials now live
+ * exclusively in the server-side vault or platform environment; stale copies
+ * are wiped from storage on boot.
+ */
+const LEGACY_PROVIDER_KEY_STORAGE_ENTRIES = [
+  'gemini-api-key',
+  'perplexity-api-key',
+  'mistral-api-key',
+  'inception-api-key',
+  'zenmux-api-key',
+  'nvidia-api-key',
+  'tavily-api-key',
+  'exa-api-key',
+  'firecrawl-api-key',
+] as const;
+
+function purgeLegacyProviderKeys(): void {
+  for (const storageKey of LEGACY_PROVIDER_KEY_STORAGE_ENTRIES) {
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // Storage unavailable; nothing to purge.
+    }
+  }
+}
+
 interface ChatModesContextValue {
   searchEnabled: boolean;
   researchEnabled: boolean;
@@ -32,6 +59,7 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
   const researchEnabledRef = useRef(false);
 
   useEffect(() => {
+    purgeLegacyProviderKeys();
     const storedResearch = localStorage.getItem(RESEARCH_STORAGE_KEY) === 'true';
     const storedSearch = !storedResearch && localStorage.getItem(SEARCH_STORAGE_KEY) === 'true';
 

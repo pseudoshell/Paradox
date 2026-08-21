@@ -2,7 +2,6 @@
 
 import { ArrowUp } from 'lucide-react';
 import { motion } from 'framer-motion';
-import type { ApiKeys } from '@/hooks/use-api-keys';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { cn } from '@/lib/utils';
 import { motionTransitions } from '@/lib/motion';
@@ -12,7 +11,6 @@ export interface ChatComposerControls {
   handleSubmit: (text: string) => void;
   onStop: () => void;
   isLoading: boolean;
-  apiKeys: ApiKeys;
   selectedModelId: string;
   onSelectModel: (modelId: string) => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;

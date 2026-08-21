@@ -4,8 +4,9 @@ import { injectArtifactRequestContext } from '../_lib/artifact-context';
 import { MODELS_REGISTRY } from '@/lib/models';
 import {
   createProviderModel,
-  readChatRequestHeaders,
+  readSearchRequestHeaders,
 } from '../_lib/providers';
+import { resolvePlatformSearchKeys } from '../_lib/tools';
 import {
   credentialErrorResponse,
   providerKeysForResolvedCredential,
@@ -40,13 +41,8 @@ export async function POST(req: Request) {
       });
     }
 
-    const requestHeaders = readChatRequestHeaders(req);
-    const searchKeys = {
-      tavilyKey: requestHeaders.searchKeys.tavilyKey || process.env.TAVILY_API_KEY,
-      exaKey: requestHeaders.searchKeys.exaKey || process.env.EXA_API_KEY,
-      firecrawlKey:
-        requestHeaders.searchKeys.firecrawlKey || process.env.FIRECRAWL_API_KEY,
-    };
+    const requestHeaders = readSearchRequestHeaders(req);
+    const searchKeys = resolvePlatformSearchKeys();
 
     let aiModel: ReturnType<typeof createProviderModel>;
     try {

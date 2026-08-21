@@ -87,9 +87,6 @@ export function MobileSettingsContent({ controller }: { controller: SettingsModa
                 </h3>
                 <SettingsTabContent
                   activeTab={controller.mobileView}
-                  apiKeys={controller.apiKeys}
-                  inputKeys={controller.inputKeys}
-                  setInputKeys={controller.setInputKeys}
                 />
               </div>
               {controller.mobileView !== 'cloud-byok' && (

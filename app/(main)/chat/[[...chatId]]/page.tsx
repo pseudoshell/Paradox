@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
-import { useApiKeys } from '@/hooks/use-api-keys';
 import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { cn } from '@/lib/utils';
 import { ActiveChatComposer, type ChatComposerControls } from './_components/chat-page-composer';
@@ -36,7 +35,6 @@ export default function ChatPage() {
     isSettingsActive,
     setIsSettingsActive,
   } = useSidebarContext();
-  const { keys: apiKeys } = useApiKeys();
   const { bottomOffset: keyboardOffset } = useVisualViewport();
   const [mounted, setMounted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +81,6 @@ export default function ChatPage() {
     triggerTitleGeneration,
   } = useChatStreaming({
     chatId,
-    apiKeys,
     searchEnabledRef,
     researchEnabledRef,
     selectedMcpIdsRef,
@@ -161,7 +158,6 @@ export default function ChatPage() {
     chatId,
     messages,
     streamingMessage,
-    apiKeys,
     selectedModelId,
     setSelectedModelId,
     selectedImages,
@@ -200,7 +196,6 @@ export default function ChatPage() {
     handleSubmit,
     onStop: handleStop,
     isLoading,
-    apiKeys,
     selectedModelId,
     onSelectModel: setSelectedModelId,
     handleFileUpload,
@@ -240,7 +235,6 @@ export default function ChatPage() {
         selectedModelId={selectedModelId}
         setSelectedModelId={setSelectedModelId}
         isLoading={isLoading}
-        apiKeys={apiKeys}
         mounted={mounted}
       />
       <div

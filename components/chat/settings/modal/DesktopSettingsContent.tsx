@@ -74,9 +74,6 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
               >
                 <SettingsTabContent
                   activeTab={controller.activeTab}
-                  apiKeys={controller.apiKeys}
-                  inputKeys={controller.inputKeys}
-                  setInputKeys={controller.setInputKeys}
                 />
               </motion.div>
             </AnimatePresence>

@@ -22,7 +22,7 @@ export interface ChatInputProps {
   researchEnabled?: boolean;
   onToggleResearch?: (enabled: boolean) => void;
   onExpandedChange?: (expanded: boolean) => void;
-  onOpenSettingsTab?: (tab: 'search-scraping' | 'appearance' | 'integrations') => void;
+  onOpenSettingsTab?: (tab: 'appearance' | 'integrations') => void;
   selectedMcpIds?: string[];
   onToggleMcpId?: (id: string) => void;
 }

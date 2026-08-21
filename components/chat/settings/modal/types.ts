@@ -1,9 +1,6 @@
-import type { ApiKeys } from '@/hooks/use-api-keys';
-
 export type SettingsTabId =
   | 'appearance'
-  | 'cloud-byok'
-  | 'search-scraping';
+  | 'cloud-byok';
 
 export interface SettingsTabDefinition {
   description: string;
@@ -16,5 +13,3 @@ export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-export type SettingsInputKeys = Record<keyof ApiKeys, string>;

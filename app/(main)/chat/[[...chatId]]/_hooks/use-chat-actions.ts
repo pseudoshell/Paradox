@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCustomToast } from '@/components/ui/custom-toast';
-import type { ApiKeys } from '@/hooks/use-api-keys';
 import { addMessageToSession, branchOffChat, createChatSession } from '@/hooks/use-chat-history';
 import type { ChatMessage, ChatPdfAttachment } from '../_lib/types';
 
@@ -12,7 +11,6 @@ interface Options {
   chatId: string | null;
   messages: ChatMessage[];
   streamingMessage: ChatMessage | null;
-  apiKeys: ApiKeys;
   selectedModelId: string;
   setSelectedModelId: Dispatch<SetStateAction<string>>;
   selectedImages: string[];

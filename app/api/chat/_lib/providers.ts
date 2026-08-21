@@ -31,11 +31,6 @@ export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
 
 export function readSearchRequestHeaders(req: Request): SearchRequestHeaders {
   return {
-    searchKeys: {
-      tavilyKey: req.headers.get('x-api-key-tavily'),
-      exaKey: req.headers.get('x-api-key-exa'),
-      firecrawlKey: req.headers.get('x-api-key-firecrawl'),
-    },
     searchEnabled: req.headers.get('x-search-enabled') === 'true',
   };
 }

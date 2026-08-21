@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { streamChatContent } from '@/lib/chat-client';
 import { db } from '@/lib/db';
-import type { ApiKeys } from '@/hooks/use-api-keys';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { pruneChatHistory } from '@/utils/chat-context';
 import { createDeepResearchArtifactProjector } from '@/lib/artifacts/deep-research-stream';
@@ -29,7 +28,6 @@ import type { ChatMessage } from '../_lib/types';
 
 interface UseChatStreamingOptions {
   chatId: string | null;
-  apiKeys: ApiKeys;
   searchEnabledRef: MutableRefObject<boolean>;
   researchEnabledRef: MutableRefObject<boolean>;
   selectedMcpIdsRef: MutableRefObject<string[]>;
@@ -38,13 +36,8 @@ interface UseChatStreamingOptions {
   setError: Dispatch<SetStateAction<string | null>>;
 }
 
-function getStoredKey(keys: ApiKeys, name: keyof ApiKeys, storageKey: string) {
-  return keys[name] || localStorage.getItem(storageKey);
-}
-
 export function useChatStreaming({
   chatId,
-  apiKeys,
   searchEnabledRef,
   researchEnabledRef,
   selectedMcpIdsRef,
@@ -61,11 +54,6 @@ export function useChatStreaming({
   const isLoadingRef = useRef(isLoading);
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
-  const apiKeysRef = useRef(apiKeys);
-
-  useEffect(() => {
-    apiKeysRef.current = apiKeys;
-  }, [apiKeys]);
 
   const setIsLoadingState = useCallback((value: boolean) => {
     setIsLoading(value);
@@ -142,12 +130,6 @@ export function useChatStreaming({
     userMsg: ChatMessage,
     assistantMessageId: number,
   ) => {
-    const currentKeys = apiKeysRef.current;
-    const keys = {
-      exaApiKey: getStoredKey(currentKeys, 'exaApiKey', 'exa-api-key'),
-      firecrawlApiKey: getStoredKey(currentKeys, 'firecrawlApiKey', 'firecrawl-api-key'),
-      tavilyApiKey: getStoredKey(currentKeys, 'tavilyApiKey', 'tavily-api-key'),
-    };
     const isSearch = searchEnabledRef.current || localStorage.getItem('search-enabled') === 'true';
     const isResearch = researchEnabledRef.current || localStorage.getItem('research-enabled') === 'true';
 
@@ -365,7 +347,6 @@ export function useChatStreaming({
             await streamChatContent(
               payload,
               modelId,
-              keys,
               modelCredentialPreference,
               isSearch,
               isResearch,
@@ -403,7 +384,6 @@ export function useChatStreaming({
         await streamChatContent(
           payload,
           modelId,
-          keys,
           modelCredentialPreference,
           isSearch,
           isResearch,

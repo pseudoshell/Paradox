@@ -16,6 +16,7 @@ import {
   MAX_BOUND_CONNECTOR_TOOLS,
   parseSelectedConnectorIds,
 } from '@/lib/connectors/chat-tool-binding';
+import { getPlatformCredentialStore } from '@/lib/credentials/platform-credentials.server';
 import {
   createBrowsePageTool,
   createMapWebsiteTool,
@@ -28,7 +29,6 @@ interface BuildChatToolsOptions {
   connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
   searchEnabled: boolean;
-  searchKeys: SearchKeys;
 }
 
 interface ChatToolsResult {
@@ -50,11 +50,18 @@ function cleanMcpToolOutput(value: any): any {
   return value;
 }
 
-function resolveSearchKeys(searchKeys: SearchKeys): SearchKeys {
+/**
+ * Search-provider keys resolve from deployment-held platform credentials —
+ * the same source of truth as the research pipeline. Browser-supplied keys
+ * are never trusted.
+ */
+export function resolvePlatformSearchKeys(): SearchKeys {
+  const store = getPlatformCredentialStore();
+  const availability = store.availability().search;
   return {
-    tavilyKey: searchKeys.tavilyKey || process.env.TAVILY_API_KEY,
-    exaKey: searchKeys.exaKey || process.env.EXA_API_KEY,
-    firecrawlKey: searchKeys.firecrawlKey || process.env.FIRECRAWL_API_KEY,
+    tavilyKey: availability.tavily ? store.resolveSearchProvider('tavily') : null,
+    exaKey: availability.exa ? store.resolveSearchProvider('exa') : null,
+    firecrawlKey: availability.firecrawl ? store.resolveSearchProvider('firecrawl') : null,
   };
 }
 
@@ -125,9 +132,8 @@ export async function buildChatTools({
   connectorInstallationIds,
   modelConfig,
   searchEnabled,
-  searchKeys,
 }: BuildChatToolsOptions): Promise<ChatToolsResult> {
-  const resolvedSearchKeys = resolveSearchKeys(searchKeys);
+  const resolvedSearchKeys = resolvePlatformSearchKeys();
   const canUseSearchTools =
     modelConfig.provider !== 'perplexity'
     && hasAnySearchKey(resolvedSearchKeys)

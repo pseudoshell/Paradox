@@ -1,18 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ApiKeys } from '@/hooks/use-api-keys';
-import { useApiKeys } from '@/hooks/use-api-keys';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { useMobileBackDismiss } from '@/hooks/use-mobile-back-dismiss';
-import { SETTINGS_FIELDS } from './settings-modal-config';
-import type { SettingsInputKeys, SettingsTabId } from './types';
-
-const EMPTY_INPUT_KEYS: SettingsInputKeys = {
-  tavilyApiKey: '',
-  exaApiKey: '',
-  firecrawlApiKey: '',
-};
+import type { SettingsTabId } from './types';
 
 export function useSettingsModalController({
   isOpen,
@@ -23,14 +14,12 @@ export function useSettingsModalController({
   isMobile: boolean;
   onClose: () => void;
 }) {
-  const { keys: apiKeys, updateKey } = useApiKeys();
   const { showToast } = useCustomToast();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const mobileViewRef = useRef<SettingsTabId | null>(null);
   const mobileViewHistoryEntryRef = useRef<string | null>(null);
   const [activeTab, setActiveTab] = useState<SettingsTabId>('appearance');
   const [mobileView, setMobileView] = useState<SettingsTabId | null>(null);
-  const [inputKeys, setInputKeys] = useState<SettingsInputKeys>(EMPTY_INPUT_KEYS);
 
   useEffect(() => {
     mobileViewRef.current = mobileView;
@@ -40,11 +29,6 @@ export function useSettingsModalController({
     if (isOpen) {
       mobileViewRef.current = null;
       mobileViewHistoryEntryRef.current = null;
-      setInputKeys({
-        tavilyApiKey: apiKeys.tavilyApiKey || '',
-        exaApiKey: apiKeys.exaApiKey || '',
-        firecrawlApiKey: apiKeys.firecrawlApiKey || '',
-      });
       setActiveTab('appearance');
       setMobileView(null);
     }
@@ -111,16 +95,6 @@ export function useSettingsModalController({
   }, [isOpen, onClose, runAfterHistoryDismiss]);
 
   const save = useCallback(() => {
-    SETTINGS_FIELDS.forEach(({ key, storageKey }) => {
-      const value = (inputKeys[key] || '').trim();
-      if (value) {
-        localStorage.setItem(storageKey, value);
-        updateKey(key, value);
-      } else {
-        localStorage.removeItem(storageKey);
-        updateKey(key, null);
-      }
-    });
     showToast({
       title: 'Settings Saved',
       message: 'Your settings have been saved successfully.',
@@ -128,17 +102,14 @@ export function useSettingsModalController({
       mode: 'capsule',
     });
     runAfterHistoryDismiss(onClose);
-  }, [inputKeys, onClose, runAfterHistoryDismiss, showToast, updateKey]);
+  }, [onClose, runAfterHistoryDismiss, showToast]);
 
   return {
-    apiKeys: apiKeys as ApiKeys,
     contentRef,
     activeTab,
     setActiveTab,
     mobileView,
     setMobileView,
-    inputKeys,
-    setInputKeys,
     save,
     close,
     closeMobileView,

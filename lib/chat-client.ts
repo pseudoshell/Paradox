@@ -18,17 +18,6 @@ export interface ChatMessage {
   pdfs?: { name: string; data: string }[];
 }
 
-/**
- * Search-provider keys supplied by the user. Model-provider credentials are
- * resolved server-side from the encrypted vault and are never sent by the
- * client.
- */
-export interface StreamKeys {
-  tavilyApiKey?: string | null;
-  exaApiKey?: string | null;
-  firecrawlApiKey?: string | null;
-}
-
 // How long a single reader.read() call can stall before we treat the
 // connection as silently dropped (common on iOS Safari when the tab is
 // backgrounded or the screen locks mid-stream).
@@ -37,7 +26,6 @@ const READ_TIMEOUT_MS = 90_000; // 90 seconds
 export const streamChatContent = async (
   messages: any[],
   model: string,
-  keys: StreamKeys,
   modelCredentialPreference: ModelCredentialPreference,
   searchEnabled: boolean,
   researchEnabled: boolean,
@@ -55,9 +43,6 @@ export const streamChatContent = async (
     headers: {
       'Content-Type': 'application/json',
       ...buildModelCredentialHeaders(modelCredentialPreference),
-      'x-api-key-tavily': keys.tavilyApiKey || '',
-      'x-api-key-exa': keys.exaApiKey || '',
-      'x-api-key-firecrawl': keys.firecrawlApiKey || '',
       'x-search-enabled': searchEnabled ? 'true' : 'false',
       // Tell any intermediate proxy/CDN not to buffer this response
       'Accept': 'text/event-stream, text/plain',

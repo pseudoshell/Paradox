@@ -5,7 +5,6 @@ import { ModelSelector } from '@/components/chat/ModelSelector';
 import { SettingsModal } from '@/components/chat/settings/SettingsModal';
 import { Settings, ChevronLeft, ChevronsLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ApiKeys } from '@/hooks/use-api-keys';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
 import { useRouter, usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -27,7 +26,6 @@ interface ChatHeaderProps {
   selectedModelId: string;
   setSelectedModelId: (modelId: string) => void;
   isLoading: boolean;
-  apiKeys: ApiKeys;
   mounted: boolean;
   /** When true, hides the centre model-selector pill (e.g. on non-chat pages like /apps) */
   hideModelSelector?: boolean;
@@ -51,7 +49,6 @@ export function ChatHeader({
   selectedModelId,
   setSelectedModelId,
   isLoading,
-  apiKeys,
   mounted,
   hideModelSelector = false,
 }: ChatHeaderProps) {
