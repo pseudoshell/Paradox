@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const AUTH_INPUT_CLASS =
-  'h-10 rounded-[8px] border-foreground/[0.08] bg-foreground/[0.03] pl-9 text-[13px] '
-  + 'placeholder:text-muted-foreground/70 '
-  + 'focus-visible:ring-2 focus-visible:ring-foreground/[0.12] dark:border-white/[0.06] dark:bg-white/[0.02]';
+  'h-10 rounded-[8px] border-zinc-200 bg-zinc-100 pl-9 text-[13px] '
+  + 'placeholder:text-zinc-500 '
+  + 'focus-visible:ring-2 focus-visible:ring-foreground/[0.12] '
+  + 'dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50 dark:placeholder:text-zinc-500';
 
 function FieldIcon({ children }: { children: React.ReactNode }) {
   return (
