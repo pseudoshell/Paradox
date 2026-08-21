@@ -199,10 +199,6 @@ export const addMessageToSession = async (
   return numericId;
 };
 
-export const updateMessageContentById = async (messageId: number, content: string): Promise<void> => {
-  await db.messages.update(messageId, { content });
-};
-
 /**
  * Branch off a new chat from an existing conversation at a specific message index.
  * Deep-copies messages from index 0 through branchAtIndex (inclusive) plus their

@@ -241,3 +241,6 @@ dist
 .agents/
 AGENTS.md
 
+
+# Scaffolder/generator local config (untracked; kept on disk for tooling)
+.paradox-config/

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { streamChatContent } from '@/lib/chat-client';
 import { db } from '@/lib/db';
-import { updateMessageContentById } from '@/hooks/use-chat-history';
 import type { ApiKeys } from '@/hooks/use-api-keys';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { pruneChatHistory } from '@/utils/chat-context';
@@ -465,7 +464,6 @@ export function useChatStreaming({
         }
       }
 
-      await updateMessageContentById(assistantMessageId, finalContent);
       await db.chats.update(chatId, { updatedAt: Date.now() });
 
 
@@ -494,7 +492,6 @@ export function useChatStreaming({
         });
         if (stoppedArtifact) {
           await persistArtifact(stoppedArtifact);
-          await updateMessageContentById(assistantMessageId, stoppedContent);
           setMessages(previous => [...previous, {
             id: assistantMessageId,
             role: 'assistant',
@@ -537,7 +534,6 @@ export function useChatStreaming({
           content: accumulatedContent,
         }]);
         setStreamingMessage(null);
-        await updateMessageContentById(assistantMessageId, accumulatedContent);
         await db.chats.update(chatId, { updatedAt: Date.now() });
       } else {
         setStreamingMessage(null);
