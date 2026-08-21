@@ -3,7 +3,6 @@ import type { ApiKeys } from '@/hooks/use-api-keys';
 export type SettingsTabId =
   | 'appearance'
   | 'cloud-byok'
-  | 'ai-providers'
   | 'search-scraping';
 
 export interface SettingsTabDefinition {

@@ -4,7 +4,7 @@ import { Check, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getBrandLabel, ModelLogo } from './model-branding';
 import { getModelSubtitle } from './model-utils';
-import type { GroupedModels, ModelProviderKeys } from './types';
+import type { GroupedModels } from './types';
 
 export function ModelListPane({
   isMobile,
@@ -13,7 +13,6 @@ export function ModelListPane({
   activeBrands,
   groupedModels,
   selectedModelId,
-  providerKeys: _providerKeys,
   onHoverModel,
   onSelectModel,
 }: {
@@ -23,7 +22,6 @@ export function ModelListPane({
   activeBrands: readonly string[];
   groupedModels: GroupedModels;
   selectedModelId: string;
-  providerKeys: ModelProviderKeys;
   onHoverModel: (modelId: string) => void;
   onSelectModel: (modelId: string) => void;
 }) {

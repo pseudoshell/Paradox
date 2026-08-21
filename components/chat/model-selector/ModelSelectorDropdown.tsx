@@ -8,19 +8,17 @@ import { ModelBrandNavigation } from './ModelBrandNavigation';
 import { ModelDetailsPane } from './ModelDetailsPane';
 import { ModelListPane } from './ModelListPane';
 import type { ModelSelectorController } from './use-model-selector-controller';
-import type { ModelProviderKeys, ModelSelectorAlign } from './types';
+import type { ModelSelectorAlign } from './types';
 
 export function ModelSelectorDropdown({
   controller,
   align,
   selectedModelId,
-  providerKeys,
   onSelectModel,
 }: {
   controller: ModelSelectorController;
   align: ModelSelectorAlign;
   selectedModelId: string;
-  providerKeys: ModelProviderKeys;
   onSelectModel: (modelId: string) => void;
 }) {
   const selectModel = (modelId: string) => {
@@ -69,7 +67,6 @@ export function ModelSelectorDropdown({
           activeBrands={controller.activeBrands}
           groupedModels={controller.groupedModels}
           selectedModelId={selectedModelId}
-          providerKeys={providerKeys}
           onHoverModel={controller.setHoveredModelId}
           onSelectModel={selectModel}
         />

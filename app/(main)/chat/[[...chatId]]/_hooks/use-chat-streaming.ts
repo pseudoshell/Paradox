@@ -147,13 +147,7 @@ export function useChatStreaming({
     const keys = {
       exaApiKey: getStoredKey(currentKeys, 'exaApiKey', 'exa-api-key'),
       firecrawlApiKey: getStoredKey(currentKeys, 'firecrawlApiKey', 'firecrawl-api-key'),
-      geminiApiKey: getStoredKey(currentKeys, 'geminiApiKey', 'gemini-api-key'),
-      inceptionApiKey: getStoredKey(currentKeys, 'inceptionApiKey', 'inception-api-key'),
-      mistralApiKey: getStoredKey(currentKeys, 'mistralApiKey', 'mistral-api-key'),
-      nvidiaApiKey: getStoredKey(currentKeys, 'nvidiaApiKey', 'nvidia-api-key'),
-      perplexityApiKey: getStoredKey(currentKeys, 'perplexityApiKey', 'perplexity-api-key'),
       tavilyApiKey: getStoredKey(currentKeys, 'tavilyApiKey', 'tavily-api-key'),
-      zenmuxApiKey: getStoredKey(currentKeys, 'zenmuxApiKey', 'zenmux-api-key'),
     };
     const isSearch = searchEnabledRef.current || localStorage.getItem('search-enabled') === 'true';
     const isResearch = researchEnabledRef.current || localStorage.getItem('research-enabled') === 'true';
@@ -162,23 +156,6 @@ export function useChatStreaming({
     const modelCredentialPreference: ModelCredentialPreference = getModelCredentialPreference(
       activeModel.provider,
     );
-    const key = activeModel.provider === 'google'
-      ? keys.geminiApiKey
-      : activeModel.provider === 'mistral'
-        ? keys.mistralApiKey
-        : activeModel.provider === 'perplexity'
-          ? keys.perplexityApiKey
-          : activeModel.provider === 'nvidia'
-            ? keys.nvidiaApiKey
-            : activeModel.provider === 'inception'
-              ? keys.inceptionApiKey
-              : keys.zenmuxApiKey;
-
-    if (isResearch && modelCredentialPreference.source === 'byok' && !key) {
-      setError(`Please set your API key in the settings to use ${activeModel.name}`);
-      setIsLoadingState(false);
-      return;
-    }
 
     const controller = new AbortController();
     abortControllerRef.current = controller;

@@ -7,7 +7,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { ApiKeys } from '@/hooks/use-api-keys';
-import type { KeyField } from './AIProvidersTab';
+
+interface KeyField {
+  key: keyof ApiKeys;
+  storageKey: string;
+  label: string;
+  placeholder: string;
+  href?: string;
+}
 
 const SEARCH_FIELDS: KeyField[] = [
   { key: 'tavilyApiKey',    storageKey: 'tavily-api-key',    label: 'Tavily',     placeholder: 'Enter Tavily API key',    href: 'https://tavily.com/' },

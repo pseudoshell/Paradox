@@ -13,5 +13,5 @@ export interface ChatMessage {
   status?: string;
 }
 
-export type SettingsTab = 'ai-providers' | 'search-scraping' | 'appearance';
+export type SettingsTab = 'search-scraping' | 'appearance';
 export type OpenSettingsTab = SettingsTab | 'integrations';

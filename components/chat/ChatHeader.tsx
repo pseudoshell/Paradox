@@ -250,12 +250,6 @@ export function ChatHeader({
                 selectedModelId={selectedModelId}
                 onSelectModel={setSelectedModelId}
                 isLoading={isLoading}
-                geminiApiKey={apiKeys.geminiApiKey}
-                mistralApiKey={apiKeys.mistralApiKey}
-                perplexityApiKey={apiKeys.perplexityApiKey}
-                zenmuxApiKey={apiKeys.zenmuxApiKey}
-                nvidiaApiKey={apiKeys.nvidiaApiKey}
-                inceptionApiKey={apiKeys.inceptionApiKey}
                 minimal={true}
                 align="top"
               />

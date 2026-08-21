@@ -6,6 +6,11 @@ import {
   createProviderModel,
   readChatRequestHeaders,
 } from '../_lib/providers';
+import {
+  credentialErrorResponse,
+  providerKeysForResolvedCredential,
+  resolveRequestModelCredential,
+} from '../_lib/model-credentials.server';
 import { formatResearchMessages } from './_lib/messages';
 import {
   buildPlannerProviderOptions,
@@ -45,8 +50,20 @@ export async function POST(req: Request) {
 
     let aiModel: ReturnType<typeof createProviderModel>;
     try {
-      aiModel = createProviderModel(modelConfig, requestHeaders.providerKeys, 'research');
+      // Provider credentials resolve from the platform/vault boundary — raw
+      // client key headers are never trusted.
+      const credential = await resolveRequestModelCredential(
+        req,
+        modelConfig.provider,
+      );
+      aiModel = createProviderModel(
+        modelConfig,
+        providerKeysForResolvedCredential(modelConfig.provider, credential.apiKey),
+        'research',
+      );
     } catch (error: unknown) {
+      const credentialResponse = credentialErrorResponse(error);
+      if (credentialResponse) return credentialResponse;
       const msg = error instanceof Error ? error.message : 'Invalid provider configuration';
       return new Response(JSON.stringify({ error: msg }), { status: 400 });
     }

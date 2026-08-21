@@ -9,12 +9,6 @@ import { SETTINGS_FIELDS } from './settings-modal-config';
 import type { SettingsInputKeys, SettingsTabId } from './types';
 
 const EMPTY_INPUT_KEYS: SettingsInputKeys = {
-  geminiApiKey: '',
-  perplexityApiKey: '',
-  mistralApiKey: '',
-  inceptionApiKey: '',
-  zenmuxApiKey: '',
-  nvidiaApiKey: '',
   tavilyApiKey: '',
   exaApiKey: '',
   firecrawlApiKey: '',
@@ -47,12 +41,6 @@ export function useSettingsModalController({
       mobileViewRef.current = null;
       mobileViewHistoryEntryRef.current = null;
       setInputKeys({
-        geminiApiKey: apiKeys.geminiApiKey || '',
-        perplexityApiKey: apiKeys.perplexityApiKey || '',
-        mistralApiKey: apiKeys.mistralApiKey || '',
-        inceptionApiKey: apiKeys.inceptionApiKey || '',
-        zenmuxApiKey: apiKeys.zenmuxApiKey || '',
-        nvidiaApiKey: apiKeys.nvidiaApiKey || '',
         tavilyApiKey: apiKeys.tavilyApiKey || '',
         exaApiKey: apiKeys.exaApiKey || '',
         firecrawlApiKey: apiKeys.firecrawlApiKey || '',

@@ -37,12 +37,6 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       handleSubmit={controls.handleSubmit}
       onStop={controls.onStop}
       isLoading={controls.isLoading}
-      geminiApiKey={controls.apiKeys.geminiApiKey}
-      mistralApiKey={controls.apiKeys.mistralApiKey}
-      perplexityApiKey={controls.apiKeys.perplexityApiKey}
-      zenmuxApiKey={controls.apiKeys.zenmuxApiKey}
-      nvidiaApiKey={controls.apiKeys.nvidiaApiKey}
-      inceptionApiKey={controls.apiKeys.inceptionApiKey}
       selectedModelId={controls.selectedModelId}
       onSelectModel={controls.onSelectModel}
       handleFileUpload={controls.handleFileUpload}

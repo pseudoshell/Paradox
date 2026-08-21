@@ -18,13 +18,12 @@ export interface ChatMessage {
   pdfs?: { name: string; data: string }[];
 }
 
+/**
+ * Search-provider keys supplied by the user. Model-provider credentials are
+ * resolved server-side from the encrypted vault and are never sent by the
+ * client.
+ */
 export interface StreamKeys {
-  geminiApiKey?: string | null;
-  mistralApiKey?: string | null;
-  perplexityApiKey?: string | null;
-  zenmuxApiKey?: string | null;
-  inceptionApiKey?: string | null;
-  nvidiaApiKey?: string | null;
   tavilyApiKey?: string | null;
   exaApiKey?: string | null;
   firecrawlApiKey?: string | null;
@@ -55,16 +54,7 @@ export const streamChatContent = async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(researchEnabled
-        ? {
-            'x-api-key-gemini': keys.geminiApiKey || '',
-            'x-api-key-mistral': keys.mistralApiKey || '',
-            'x-api-key-perplexity': keys.perplexityApiKey || '',
-            'x-api-key-zenmux': keys.zenmuxApiKey || '',
-            'x-api-key-inception': keys.inceptionApiKey || '',
-            'x-api-key-nvidia': keys.nvidiaApiKey || '',
-          }
-        : buildModelCredentialHeaders(modelCredentialPreference)),
+      ...buildModelCredentialHeaders(modelCredentialPreference),
       'x-api-key-tavily': keys.tavilyApiKey || '',
       'x-api-key-exa': keys.exaApiKey || '',
       'x-api-key-firecrawl': keys.firecrawlApiKey || '',
