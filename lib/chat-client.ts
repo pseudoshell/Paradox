@@ -5,6 +5,11 @@ import {
 } from '@/lib/streaming/chat-stream-protocol';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
+import type { CloudChatExecutionReference } from '@/lib/chats/execution-contract';
+import {
+  buildModelCredentialHeaders,
+  type ModelCredentialPreference,
+} from '@/lib/credentials/model-credential-preferences';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -34,13 +39,15 @@ export const streamChatContent = async (
   messages: any[],
   model: string,
   keys: StreamKeys,
+  modelCredentialPreference: ModelCredentialPreference,
   searchEnabled: boolean,
   researchEnabled: boolean,
   onToken: (token: string) => void,
-  mcpServers?: any[],
+  connectorInstallationIds?: string[],
   signal?: AbortSignal,
   onArtifactEvent?: (event: ArtifactStreamEvent) => void,
   artifactContext?: readonly ArtifactRequestDocument[],
+  cloudExecution?: CloudChatExecutionReference,
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
 
@@ -48,12 +55,16 @@ export const streamChatContent = async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-api-key-gemini': keys.geminiApiKey || '',
-      'x-api-key-mistral': keys.mistralApiKey || '',
-      'x-api-key-perplexity': keys.perplexityApiKey || '',
-      'x-api-key-zenmux': keys.zenmuxApiKey || '',
-      'x-api-key-inception': keys.inceptionApiKey || '',
-      'x-api-key-nvidia': keys.nvidiaApiKey || '',
+      ...(researchEnabled
+        ? {
+            'x-api-key-gemini': keys.geminiApiKey || '',
+            'x-api-key-mistral': keys.mistralApiKey || '',
+            'x-api-key-perplexity': keys.perplexityApiKey || '',
+            'x-api-key-zenmux': keys.zenmuxApiKey || '',
+            'x-api-key-inception': keys.inceptionApiKey || '',
+            'x-api-key-nvidia': keys.nvidiaApiKey || '',
+          }
+        : buildModelCredentialHeaders(modelCredentialPreference)),
       'x-api-key-tavily': keys.tavilyApiKey || '',
       'x-api-key-exa': keys.exaApiKey || '',
       'x-api-key-firecrawl': keys.firecrawlApiKey || '',
@@ -70,8 +81,9 @@ export const streamChatContent = async (
         toolCalls: msg.toolCalls
       })),
       model,
-      mcpServers,
+      connectorInstallationIds,
       ...(artifactContext?.length ? { artifactContext } : {}),
+      ...(cloudExecution ? { cloudExecution } : {}),
     }),
     // keepalive: true allows the request to outlive page navigation on some
     // browsers, but more importantly it signals to the browser not to treat
@@ -83,7 +95,9 @@ export const streamChatContent = async (
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || `API error: ${response.statusText}`);
+    throw new Error(
+      errorData.error || errorData.message || `API error: ${response.statusText}`,
+    );
   }
 
   const protocol = response.headers.get('X-Paradox-Stream-Protocol');
