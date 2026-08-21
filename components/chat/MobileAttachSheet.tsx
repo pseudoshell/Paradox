@@ -17,6 +17,8 @@ export function MobileAttachSheet({
   onToggleSearch,
   researchEnabled,
   onToggleResearch,
+  connectorActionsEnabled,
+  onToggleConnectorActions,
   activeApps,
   selectedMcpIds,
   onToggleMcpId,
@@ -74,6 +76,8 @@ export function MobileAttachSheet({
                   onToggleSearch={onToggleSearch}
                   researchEnabled={researchEnabled}
                   onToggleResearch={onToggleResearch}
+                  connectorActionsEnabled={connectorActionsEnabled}
+                  onToggleConnectorActions={onToggleConnectorActions}
                   activeApps={activeApps}
                   selectedMcpIds={selectedMcpIds}
                   onToggleMcpId={onToggleMcpId}

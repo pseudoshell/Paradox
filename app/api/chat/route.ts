@@ -57,7 +57,11 @@ export async function POST(req: Request) {
     } =
       (await req.json()) as ChatRequestBody;
     cloudExecutionRequested = Boolean(cloudExecution);
-    const requestHeaders = readSearchRequestHeaders(req);
+    const requestHeaders = {
+      ...readSearchRequestHeaders(req),
+      connectorActionsEnabled:
+        req.headers.get('x-paradox-connector-actions') === 'true',
+    };
     if ((connectorInstallationIds?.length ?? 0) > 0) {
       requireChatSameOrigin(req);
     }
@@ -144,6 +148,7 @@ export async function POST(req: Request) {
       canCreateArtifacts,
     } = await buildChatTools({
       allowArtifactCreation: !execution,
+      allowStateChangingConnectorActions: requestHeaders.connectorActionsEnabled,
       connectorInstallationIds,
       modelConfig,
       searchEnabled: requestHeaders.searchEnabled,

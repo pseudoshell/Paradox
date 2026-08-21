@@ -47,6 +47,7 @@ export const streamChatContent = async (
   onArtifactEvent?: (event: ArtifactStreamEvent) => void,
   artifactContext?: readonly ArtifactRequestDocument[],
   cloudExecution?: CloudChatExecutionReference,
+  allowStateChangingConnectorActions?: boolean,
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
 
@@ -55,6 +56,8 @@ export const streamChatContent = async (
     headers: {
       'Content-Type': 'application/json',
       ...buildModelCredentialHeaders(modelCredentialPreference),
+      'x-paradox-connector-actions':
+        allowStateChangingConnectorActions === true ? 'true' : 'false',
       'x-api-key-tavily': keys.tavilyApiKey || '',
       'x-api-key-exa': keys.exaApiKey || '',
       'x-api-key-firecrawl': keys.firecrawlApiKey || '',

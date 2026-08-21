@@ -17,6 +17,8 @@ interface CreateProviderModelOptions {
 export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
   const searchHeaders = readSearchRequestHeaders(req);
   return {
+    connectorActionsEnabled:
+      req.headers.get('x-paradox-connector-actions') === 'true',
     providerKeys: {
       geminiKey: req.headers.get('x-api-key-gemini'),
       mistralKey: req.headers.get('x-api-key-mistral'),

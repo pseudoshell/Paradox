@@ -35,6 +35,7 @@ export interface SearchKeys {
 }
 
 export interface ChatRequestHeaders {
+  connectorActionsEnabled: boolean;
   providerKeys: ProviderKeys;
   searchKeys: SearchKeys;
   searchEnabled: boolean;

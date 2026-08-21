@@ -16,6 +16,7 @@ import {
   MAX_BOUND_CONNECTOR_TOOLS,
   parseSelectedConnectorIds,
 } from '@/lib/connectors/chat-tool-binding';
+import { classifyConnectorToolRisk } from '@/lib/connectors/tool-risk';
 import {
   createBrowsePageTool,
   createMapWebsiteTool,
@@ -25,11 +26,19 @@ import type { SearchKeys } from './types';
 
 interface BuildChatToolsOptions {
   allowArtifactCreation?: boolean;
+  allowStateChangingConnectorActions?: boolean;
   connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
   searchEnabled: boolean;
   searchKeys: SearchKeys;
 }
+
+const STATE_CHANGING_ACTION_REFUSAL = {
+  blocked: 'confirmation-required' as const,
+  reason:
+    'State-changing app actions are disabled for this conversation. '
+    + 'Tell the user to enable "App actions" in the composer if they want this action performed.',
+};
 
 interface ChatToolsResult {
   tools: Record<string, any>;
@@ -70,6 +79,7 @@ async function bindMcpTools(
   tools: Record<string, any>,
   rawInstallationIds: string[] | undefined,
   modelConfig: ModelConfig,
+  allowStateChangingActions: boolean,
 ): Promise<void> {
   if (!modelSupportsCustomTools(modelConfig) || !rawInstallationIds?.length) return;
   let installationIds: ProductId[];
@@ -103,18 +113,27 @@ async function bindMcpTools(
         toolIndex,
         connectorTool.name,
       );
+      const isStateChanging = classifyConnectorToolRisk(
+        connectorTool.name,
+        connectorTool.description,
+      ) === 'state-changing';
+
+      // Prompt-injection boundary: the model chooses when to call connector
+      // tools, so state-changing tools require explicit per-turn user consent.
       tools[modelToolName] = {
         description: connectorTool.description
           || `Use the connected app tool ${connectorTool.name}.`,
         inputSchema: jsonSchema(connectorTool.inputSchema),
-        execute: async (args: Record<string, unknown>) => cleanMcpToolOutput(
-          (await connectorMcpExecutionService.execute({
-            arguments: args,
-            installationId,
-            schemaHash: connectorTool.schemaHash,
-            toolName: connectorTool.name,
-          })).result,
-        ),
+        execute: isStateChanging && !allowStateChangingActions
+          ? async () => STATE_CHANGING_ACTION_REFUSAL
+          : async (args: Record<string, unknown>) => cleanMcpToolOutput(
+            (await connectorMcpExecutionService.execute({
+              arguments: args,
+              installationId,
+              schemaHash: connectorTool.schemaHash,
+              toolName: connectorTool.name,
+            })).result,
+          ),
       };
     }
   }
@@ -122,6 +141,7 @@ async function bindMcpTools(
 
 export async function buildChatTools({
   allowArtifactCreation = true,
+  allowStateChangingConnectorActions = false,
   connectorInstallationIds,
   modelConfig,
   searchEnabled,
@@ -142,7 +162,7 @@ export async function buildChatTools({
     tools.mapWebsite = createMapWebsiteTool(resolvedSearchKeys);
   }
   if (canCreateArtifacts) tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
-  await bindMcpTools(tools, connectorInstallationIds, modelConfig);
+  await bindMcpTools(tools, connectorInstallationIds, modelConfig, allowStateChangingConnectorActions);
 
   return {
     tools,

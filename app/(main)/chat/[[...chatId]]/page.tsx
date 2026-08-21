@@ -55,10 +55,12 @@ export default function ChatPage() {
   const {
     searchEnabled,
     researchEnabled,
+    connectorActionsEnabled,
     searchEnabledRef,
     researchEnabledRef,
     handleToggleSearch,
     handleToggleResearch,
+    handleToggleConnectorActions,
   } = useChatModes();
   const {
     selectedMcpIds,
@@ -213,6 +215,8 @@ export default function ChatPage() {
     onToggleSearch: handleToggleSearch,
     researchEnabled,
     onToggleResearch: handleToggleResearch,
+    connectorActionsEnabled,
+    onToggleConnectorActions: handleToggleConnectorActions,
     onExpandedChange: setIsInputExpanded,
     onOpenSettingsTab: handleOpenSettingsTab,
     selectedMcpIds,
