@@ -68,7 +68,7 @@ export function AppearanceTab() {
               checked={isDark}
               onCheckedChange={handleThemeToggle}
               aria-label="Dark mode"
-              className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-700"
+              className="data-[state=checked]:bg-emerald-600 data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-700 [&>span]:bg-white [&>span]:shadow"
             />
           </div>
         </div>
