@@ -21,8 +21,6 @@ export interface ChatInputProps {
   onToggleSearch?: (enabled: boolean) => void;
   researchEnabled?: boolean;
   onToggleResearch?: (enabled: boolean) => void;
-  connectorActionsEnabled?: boolean;
-  onToggleConnectorActions?: (enabled: boolean) => void;
   onExpandedChange?: (expanded: boolean) => void;
   onOpenSettingsTab?: (tab: 'search-scraping' | 'appearance' | 'integrations') => void;
   selectedMcpIds?: string[];

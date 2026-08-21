@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ref } from 'react';
-import { FileText, Image, Plus, Puzzle, Zap } from 'lucide-react';
+import { FileText, Image, Plus, Puzzle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -47,12 +47,10 @@ interface Props {
   selectedMcpIds: string[];
   searchEnabled: boolean;
   researchEnabled: boolean;
-  connectorActionsEnabled?: boolean;
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onAttach: (type: 'image' | 'pdf' | 'all') => void;
   onToggleSearch?: (enabled: boolean) => void;
   onToggleResearch?: (enabled: boolean) => void;
-  onToggleConnectorActions?: (enabled: boolean) => void;
   onToggleMcpId: (id: string) => void;
   onManageConnectors: () => void;
 }
@@ -165,23 +163,6 @@ export function AttachmentControls(props: Props) {
               </div>
               {props.researchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400 shrink-0 mr-1" />}
             </button>
-            <button
-              type="button"
-              onClick={() => { props.onToggleConnectorActions?.(!props.connectorActionsEnabled); props.setShowDropdown(false); }}
-              onMouseDown={event => event.preventDefault()}
-              className={cn(
-                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
-                props.connectorActionsEnabled
-                  ? 'bg-emerald-500/10 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15'
-                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <Zap className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.connectorActionsEnabled ? 'text-emerald-500' : 'text-muted-foreground group-hover:text-foreground')} />
-                <span className="transition-colors duration-150">App actions</span>
-              </div>
-              {props.connectorActionsEnabled && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0 mr-1" />}
-            </button>
             <Divider />
             <AppsMenu {...props} />
           </motion.div>
@@ -196,8 +177,6 @@ export function AttachmentControls(props: Props) {
         onToggleSearch={props.onToggleSearch}
         researchEnabled={props.researchEnabled}
         onToggleResearch={props.onToggleResearch}
-        connectorActionsEnabled={props.connectorActionsEnabled ?? false}
-        onToggleConnectorActions={props.onToggleConnectorActions}
         activeApps={props.activeApps}
         selectedMcpIds={props.selectedMcpIds}
         onToggleMcpId={props.onToggleMcpId}

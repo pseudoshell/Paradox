@@ -21,8 +21,6 @@ export function MobileAttachSheetContent({
   onToggleSearch,
   researchEnabled,
   onToggleResearch,
-  connectorActionsEnabled,
-  onToggleConnectorActions,
   activeApps,
   selectedMcpIds,
   onToggleMcpId,
@@ -75,8 +73,6 @@ export function MobileAttachSheetContent({
               onToggleSearch={onToggleSearch}
               researchEnabled={researchEnabled}
               onToggleResearch={onToggleResearch}
-              connectorActionsEnabled={connectorActionsEnabled}
-              onToggleConnectorActions={onToggleConnectorActions}
               activeApps={activeApps}
               selectedAppsCount={selectedAppsCount}
               onOpenApps={() => setView('apps')}

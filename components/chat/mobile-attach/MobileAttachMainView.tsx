@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, FileText, Image, Puzzle, Zap } from 'lucide-react';
+import { ChevronRight, FileText, Image, Puzzle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DeepResearchIcon } from '@/components/chat/research-timeline/DeepResearchIcon';
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
@@ -15,8 +15,6 @@ interface MobileAttachMainViewProps {
   onToggleSearch?: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch?: (enabled: boolean) => void;
-  connectorActionsEnabled: boolean;
-  onToggleConnectorActions?: (enabled: boolean) => void;
   activeApps: MCPIntegration[];
   selectedAppsCount: number;
   onOpenApps: () => void;
@@ -29,8 +27,6 @@ export function MobileAttachMainView({
   onToggleSearch,
   researchEnabled,
   onToggleResearch,
-  connectorActionsEnabled,
-  onToggleConnectorActions,
   activeApps,
   selectedAppsCount,
   onOpenApps,
@@ -69,12 +65,6 @@ export function MobileAttachMainView({
           label="Deep research"
           checked={researchEnabled}
           onClick={() => onToggleResearch?.(!researchEnabled)}
-        />
-        <OptionRow
-          icon={<Zap className="h-4 w-4" strokeWidth={1.8} />}
-          label="App actions"
-          checked={connectorActionsEnabled}
-          onClick={() => onToggleConnectorActions?.(!connectorActionsEnabled)}
         />
       </div>
 

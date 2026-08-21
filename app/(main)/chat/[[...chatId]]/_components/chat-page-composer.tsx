@@ -25,8 +25,6 @@ export interface ChatComposerControls {
   onToggleSearch: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch: (enabled: boolean) => void;
-  connectorActionsEnabled: boolean;
-  onToggleConnectorActions: (enabled: boolean) => void;
   onExpandedChange: (expanded: boolean) => void;
   onOpenSettingsTab: (tab: OpenSettingsTab) => void;
   selectedMcpIds: string[];
@@ -53,8 +51,6 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       onToggleSearch={controls.onToggleSearch}
       researchEnabled={controls.researchEnabled}
       onToggleResearch={controls.onToggleResearch}
-      connectorActionsEnabled={controls.connectorActionsEnabled}
-      onToggleConnectorActions={controls.onToggleConnectorActions}
       onExpandedChange={controls.onExpandedChange}
       onOpenSettingsTab={controls.onOpenSettingsTab}
       selectedMcpIds={controls.selectedMcpIds}

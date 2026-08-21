@@ -36,7 +36,6 @@ export function useChatInputController(props: ChatInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [isSearchCapsuleHovered, setIsSearchCapsuleHovered] = useState(false);
   const [isResearchCapsuleHovered, setIsResearchCapsuleHovered] = useState(false);
-  const [isConnectorActionsCapsuleHovered, setIsConnectorActionsCapsuleHovered] = useState(false);
   const { integrations: mcpServers } = useCloudConnectors();
   const activeApps = useMemo(
     () => mcpServers.filter(server => server.isEnabled && server.status === 'connected'),
@@ -332,8 +331,6 @@ export function useChatInputController(props: ChatInputProps) {
     setIsSearchCapsuleHovered,
     isResearchCapsuleHovered,
     setIsResearchCapsuleHovered,
-    isConnectorActionsCapsuleHovered,
-    setIsConnectorActionsCapsuleHovered,
     isSendDisabled,
     isInputDisabled,
     submit,

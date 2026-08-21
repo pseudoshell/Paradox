@@ -17,7 +17,6 @@ export const ChatInput = ({
   shouldFocus = false,
   searchEnabled = false,
   researchEnabled = false,
-  connectorActionsEnabled = false,
   selectedMcpIds = [],
   onToggleMcpId = () => {},
   ...rest
@@ -28,7 +27,6 @@ export const ChatInput = ({
     shouldFocus,
     searchEnabled,
     researchEnabled,
-    connectorActionsEnabled,
     selectedMcpIds,
     onToggleMcpId,
   };
@@ -96,28 +94,22 @@ export const ChatInput = ({
                     selectedMcpIds={selectedMcpIds}
                     searchEnabled={searchEnabled}
                     researchEnabled={researchEnabled}
-                    connectorActionsEnabled={connectorActionsEnabled}
                     onFileUpload={props.handleFileUpload}
                     onAttach={controller.attach}
                     onToggleSearch={props.onToggleSearch}
                     onToggleResearch={props.onToggleResearch}
-                    onToggleConnectorActions={props.onToggleConnectorActions}
                     onToggleMcpId={onToggleMcpId}
                     onManageConnectors={() => props.onOpenSettingsTab?.('integrations')}
                   />
                   <ModeCapsules
                     searchEnabled={searchEnabled}
                     researchEnabled={researchEnabled}
-                    connectorActionsEnabled={connectorActionsEnabled}
                     searchHovered={controller.isSearchCapsuleHovered}
                     researchHovered={controller.isResearchCapsuleHovered}
-                    connectorActionsHovered={controller.isConnectorActionsCapsuleHovered}
                     setSearchHovered={controller.setIsSearchCapsuleHovered}
                     setResearchHovered={controller.setIsResearchCapsuleHovered}
-                    setConnectorActionsHovered={controller.setIsConnectorActionsCapsuleHovered}
                     toggleSearch={props.onToggleSearch}
                     toggleResearch={props.onToggleResearch}
-                    toggleConnectorActions={props.onToggleConnectorActions}
                   />
                 </div>
                 <ComposerTextarea

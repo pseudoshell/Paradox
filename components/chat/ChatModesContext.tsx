@@ -13,17 +13,14 @@ import {
 
 const SEARCH_STORAGE_KEY = 'search-enabled';
 const RESEARCH_STORAGE_KEY = 'research-enabled';
-const CONNECTOR_ACTIONS_STORAGE_KEY = 'connector-actions-enabled';
 
 interface ChatModesContextValue {
   searchEnabled: boolean;
   researchEnabled: boolean;
-  connectorActionsEnabled: boolean;
   searchEnabledRef: { current: boolean };
   researchEnabledRef: { current: boolean };
   handleToggleSearch: (enabled: boolean) => void;
   handleToggleResearch: (enabled: boolean) => void;
-  handleToggleConnectorActions: (enabled: boolean) => void;
 }
 
 const ChatModesContext = createContext<ChatModesContextValue | null>(null);
@@ -31,19 +28,15 @@ const ChatModesContext = createContext<ChatModesContextValue | null>(null);
 export function ChatModesProvider({ children }: { children: ReactNode }) {
   const [searchEnabled, setSearchEnabled] = useState(false);
   const [researchEnabled, setResearchEnabled] = useState(false);
-  const [connectorActionsEnabled, setConnectorActionsEnabled] = useState(false);
   const searchEnabledRef = useRef(false);
   const researchEnabledRef = useRef(false);
 
   useEffect(() => {
     const storedResearch = localStorage.getItem(RESEARCH_STORAGE_KEY) === 'true';
     const storedSearch = !storedResearch && localStorage.getItem(SEARCH_STORAGE_KEY) === 'true';
-    const storedConnectorActions =
-      localStorage.getItem(CONNECTOR_ACTIONS_STORAGE_KEY) === 'true';
 
     setSearchEnabled(storedSearch);
     setResearchEnabled(storedResearch);
-    setConnectorActionsEnabled(storedConnectorActions);
     searchEnabledRef.current = storedSearch;
     researchEnabledRef.current = storedResearch;
   }, []);
@@ -72,27 +65,18 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const handleToggleConnectorActions = useCallback((enabled: boolean) => {
-    setConnectorActionsEnabled(enabled);
-    localStorage.setItem(CONNECTOR_ACTIONS_STORAGE_KEY, String(enabled));
-  }, []);
-
   const value = useMemo<ChatModesContextValue>(() => ({
     searchEnabled,
     researchEnabled,
-    connectorActionsEnabled,
     searchEnabledRef,
     researchEnabledRef,
     handleToggleSearch,
     handleToggleResearch,
-    handleToggleConnectorActions,
   }), [
     searchEnabled,
     researchEnabled,
-    connectorActionsEnabled,
     handleToggleSearch,
     handleToggleResearch,
-    handleToggleConnectorActions,
   ]);
 
   return (

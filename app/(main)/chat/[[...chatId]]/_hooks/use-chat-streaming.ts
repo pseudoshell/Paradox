@@ -151,10 +151,6 @@ export function useChatStreaming({
     };
     const isSearch = searchEnabledRef.current || localStorage.getItem('search-enabled') === 'true';
     const isResearch = researchEnabledRef.current || localStorage.getItem('research-enabled') === 'true';
-    // Single source of truth is the persisted preference; the ref mirrors are
-    // owned by ChatModesContext and read here only as a fast path.
-    const allowConnectorActions =
-      localStorage.getItem('connector-actions-enabled') === 'true';
 
     const activeModel = MODELS_REGISTRY.find(model => model.id === modelId) || MODELS_REGISTRY[0];
     const modelCredentialPreference: ModelCredentialPreference = getModelCredentialPreference(
@@ -399,8 +395,6 @@ export function useChatStreaming({
                 scheduleFlush();
               },
               artifactContext,
-              undefined,
-              allowConnectorActions,
             );
           } else {
             throw researchErr;
@@ -439,8 +433,6 @@ export function useChatStreaming({
             scheduleFlush();
           },
           artifactContext,
-          undefined,
-          allowConnectorActions,
         );
       }
 

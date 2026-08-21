@@ -12,8 +12,6 @@ export interface MobileAttachSheetProps {
   onToggleSearch?: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch?: (enabled: boolean) => void;
-  connectorActionsEnabled: boolean;
-  onToggleConnectorActions?: (enabled: boolean) => void;
   activeApps: MCPIntegration[];
   selectedMcpIds: string[];
   onToggleMcpId: (id: string) => void;
