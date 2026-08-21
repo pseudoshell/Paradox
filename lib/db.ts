@@ -51,9 +51,6 @@ export interface MCPIntegration {
   url: string;            // Remote SSE host URL (e.g., 'https://mcp.github.com/mcp')
   connectionMode: 'auto' | 'direct' | 'proxy'; // Connection strategy
   authType: 'none' | 'apiKey' | 'oauth';
-  accessToken?: string;   // Token stored locally in browser
-  refreshToken?: string;  // Refresh token for silent auth updates
-  expiresAt?: number;     // Token expiration timestamp (epoch ms)
   isEnabled: boolean;
   status: IntegrationStatus; // Connection health tracker
   cachedTools: Array<{    // Populated during the Discovery lifecycle
@@ -154,6 +151,21 @@ export class ParadoxDatabase extends Dexie {
       mcpIntegrations: 'id, name, url, isEnabled',
       artifacts: 'id, chatId, messageId, kind, status, updatedAt',
       artifactVersions: 'id, artifactId, [artifactId+version], createdAt'
+    });
+    this.version(9).stores({
+      chats: 'id, title, createdAt, updatedAt, modelMode, branchedFromChatId',
+      messages: '++id, chatId, role, createdAt',
+      favicons: 'domain, createdAt',
+      library: '++id, chatId, type, createdAt',
+      libraryPayloads: 'fileId',
+      mcpIntegrations: 'id, name, url, isEnabled',
+      artifacts: 'id, chatId, messageId, kind, status, updatedAt',
+      artifactVersions: 'id, artifactId, [artifactId+version], createdAt'
+    }).upgrade(async tx => {
+      // Purge legacy credential material from IndexedDB. Connector secrets are
+      // envelope-encrypted server-side since the cloud cutover; local rows are
+      // stale and must never retain OAuth/API-key tokens.
+      await tx.table('mcpIntegrations').clear();
     });
   }
 }

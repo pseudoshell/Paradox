@@ -13,7 +13,6 @@ export interface MCPToolInfo {
 }
 
 export interface MCPIntegration {
-  accessToken?: string;
   authType: 'apiKey' | 'none' | 'oauth';
   cachedTools: MCPToolInfo[];
   connectionMode: 'auto' | 'direct' | 'proxy';
@@ -23,7 +22,6 @@ export interface MCPIntegration {
   isEnabled: boolean;
   lastToolSync?: number;
   name: string;
-  refreshToken?: string;
   scope?: string;
   status: IntegrationStatus;
   url: string;
