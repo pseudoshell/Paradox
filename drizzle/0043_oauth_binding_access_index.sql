@@ -1,0 +1,2 @@
+CREATE INDEX connector_oauth_bindings_access_credential_idx
+  ON private.connector_oauth_bindings(workspace_id, access_credential_id);

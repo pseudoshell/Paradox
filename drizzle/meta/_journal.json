@@ -1,0 +1,370 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1785434619414,
+      "tag": "0000_initial_cloud_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785434919871,
+      "tag": "0001_foundation_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785437081125,
+      "tag": "0002_actor_workspace_bootstrap",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1785437737438,
+      "tag": "0003_bootstrap_rpc_conflict_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1785443177538,
+      "tag": "0004_credential_vault",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1785444603677,
+      "tag": "0005_credential_provider_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1785664754221,
+      "tag": "0006_chat_message_repository",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1785665995780,
+      "tag": "0007_atomic_chat_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1785668789123,
+      "tag": "0008_run_event_repository",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1785751200000,
+      "tag": "0009_artifact_repository",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1785754800000,
+      "tag": "0010_artifact_repository_function_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1785758400000,
+      "tag": "0011_file_metadata_repository",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1785762000000,
+      "tag": "0012_connector_repository",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1785763800000,
+      "tag": "0013_connector_catalog_fk_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1785781200000,
+      "tag": "0014_chat_lifecycle_mutations",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1785784800000,
+      "tag": "0015_chat_lifecycle_file_tombstone_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1785786600000,
+      "tag": "0016_chat_lifecycle_file_state_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1785792000000,
+      "tag": "0017_chat_branching",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1785793800000,
+      "tag": "0018_chat_branch_retry_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1785802800000,
+      "tag": "0019_chat_execution_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1785810000000,
+      "tag": "0020_recent_message_pagination",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1785822000000,
+      "tag": "0021_private_file_upload_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1785832200000,
+      "tag": "0022_file_upload_finalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1785841200000,
+      "tag": "0023_file_object_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1785848400000,
+      "tag": "0024_workspace_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1785848700000,
+      "tag": "0025_workspace_library_fk_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1785850200000,
+      "tag": "0026_w07_direct_read_revocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1786110000000,
+      "tag": "0027_security_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1786255800000,
+      "tag": "0028_security_rate_limits_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1786256100000,
+      "tag": "0029_security_audit_actor_fk_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1786256400000,
+      "tag": "0030_security_audit_actor_fk_delete_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1786260000000,
+      "tag": "0031_research_workflow_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1786260600000,
+      "tag": "0032_research_workflow_claim_null_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1786261200000,
+      "tag": "0033_research_execution_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1786261800000,
+      "tag": "0034_research_checkpoint",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1786262400000,
+      "tag": "0035_research_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1786263000000,
+      "tag": "0036_research_submission_event_privilege_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1786263600000,
+      "tag": "0037_research_first_attempt_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1786264200000,
+      "tag": "0038_connector_configuration_secret_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1786264800000,
+      "tag": "0039_connector_oauth_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1786265400000,
+      "tag": "0040_connector_oauth_fk_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1786266000000,
+      "tag": "0041_oauth_authorization_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1786266600000,
+      "tag": "0042_oauth_token_finalization",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1786267200000,
+      "tag": "0043_oauth_binding_access_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1786351200000,
+      "tag": "0044_oauth_refresh_serialization",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1786351800000,
+      "tag": "0045_connector_tool_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1786355400000,
+      "tag": "0046_connector_catalog_seed",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1786359000000,
+      "tag": "0047_public_connector_transport",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1786360200000,
+      "tag": "0048_connector_disconnect",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1786360800000,
+      "tag": "0049_connector_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1786362233000,
+      "tag": "0050_custom_connector_registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1786362480000,
+      "tag": "0051_custom_connector_owner_fk_index",
+      "breakpoints": true
+    }
+  ]
+}
