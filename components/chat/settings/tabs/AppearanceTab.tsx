@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { Check, Moon } from 'lucide-react';
 import { useAnswerFont } from '@/components/answer-font-provider';
+import { Switch } from '@/components/ui/switch';
 import type { AnswerFont } from '@/lib/answer-font';
 import { cn } from '@/lib/utils';
 
@@ -30,17 +31,15 @@ const ANSWER_FONT_OPTIONS: Array<{
 export function AppearanceTab() {
   const { resolvedTheme, setTheme } = useTheme();
   const { answerFont, setAnswerFont } = useAnswerFont();
-  const [localDark, setLocalDark] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setLocalDark(resolvedTheme === 'dark');
-  }, [resolvedTheme]);
+  useEffect(() => setMounted(true), []);
 
-  const handleThemeToggle = (newVal: boolean) => {
-    setLocalDark(newVal);
-    setTimeout(() => {
-      setTheme(newVal ? 'dark' : 'light');
-    }, 150);
+  // Direct next-themes switch: no local mirror state or deferred setTheme.
+  const isDark = mounted && resolvedTheme === 'dark';
+
+  const handleThemeToggle = () => {
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
   return (
@@ -65,24 +64,12 @@ export function AppearanceTab() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleThemeToggle(!localDark)}
-              aria-checked={localDark}
-              role="switch"
+            <Switch
+              checked={isDark}
+              onCheckedChange={handleThemeToggle}
               aria-label="Dark mode"
-              className={cn(
-                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-0 transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                localDark ? 'bg-zinc-900 dark:bg-zinc-200' : 'bg-zinc-300 dark:bg-zinc-700'
-              )}
-            >
-              <span
-                className={cn(
-                  'pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out',
-                  localDark ? 'translate-x-5' : 'translate-x-0'
-                )}
-              />
-            </button>
+              className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-700"
+            />
           </div>
         </div>
       </div>

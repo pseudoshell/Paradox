@@ -13,6 +13,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCloudCredentials } from '@/hooks/use-cloud-credentials';
 import { cn } from '@/lib/utils';
 import {
@@ -183,18 +190,22 @@ export function CloudByokTab() {
           <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
             Provider
           </span>
-          <select
+          <Select
             value={providerId}
-            onChange={(event) => setProviderId(event.target.value)}
+            onValueChange={setProviderId}
             disabled={isPending}
-            className="h-10 w-full rounded-[10px] border border-zinc-200/80 bg-white px-3 text-xs text-zinc-800 outline-none transition-colors focus:border-zinc-400 disabled:opacity-50 dark:border-white/[0.09] dark:bg-black/20 dark:text-zinc-200 dark:focus:border-white/20"
           >
-            {PROVIDERS.map((provider) => (
-              <option key={provider.provider} value={provider.provider}>
-                {provider.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="h-10 w-full rounded-[10px] text-xs">
+              <SelectValue placeholder="Select provider" />
+            </SelectTrigger>
+            <SelectContent className="text-xs">
+              {PROVIDERS.map((provider) => (
+                <SelectItem key={provider.provider} value={provider.provider}>
+                  {provider.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
 
         <label className="block space-y-1.5">
@@ -369,29 +380,33 @@ function ModelCredentialSourceRow({
   };
 
   return (
-    <label className="flex items-center justify-between gap-4 bg-white px-4 py-3 dark:bg-white/[0.015]">
+    <div className="flex items-center justify-between gap-4 bg-white px-4 py-3 dark:bg-white/[0.015]">
       <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
         {provider.label}
       </span>
-      <select
+      <Select
         value={selectedValue}
-        onChange={(event) => handleChange(event.target.value)}
+        onValueChange={handleChange}
         disabled={disabled}
-        className="h-8 min-w-[190px] max-w-[240px] rounded-[9px] border border-zinc-200/80 bg-white px-2 text-[10px] text-zinc-700 outline-none focus:border-zinc-400 disabled:opacity-50 dark:border-white/[0.09] dark:bg-black/20 dark:text-zinc-300"
       >
-        <option value="platform">Paradox managed</option>
-        {matchingCredentials.map((credential) => (
-          <option key={credential.id} value={`byok:${credential.id}`}>
-            Personal · {credential.label}
-          </option>
-        ))}
-        {!selectedCredentialAvailable && preference.source === 'byok' && (
-          <option value={selectedValue} disabled>
-            Personal key unavailable
-          </option>
-        )}
-      </select>
-    </label>
+        <SelectTrigger className="h-8 w-[190px] rounded-[9px] border-zinc-200/80 bg-white text-[10px] dark:border-white/[0.09] dark:bg-black/20 dark:text-zinc-300">
+          <SelectValue placeholder="Paradox managed" />
+        </SelectTrigger>
+        <SelectContent className="text-[11px]">
+          <SelectItem value="platform">Paradox managed</SelectItem>
+          {matchingCredentials.map((credential) => (
+            <SelectItem key={credential.id} value={`byok:${credential.id}`}>
+              Personal · {credential.label}
+            </SelectItem>
+          ))}
+          {!selectedCredentialAvailable && preference.source === 'byok' && (
+            <SelectItem value={selectedValue} disabled>
+              Personal key unavailable
+            </SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
