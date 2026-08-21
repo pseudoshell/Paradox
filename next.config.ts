@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
+import { buildContentSecurityPolicy } from './lib/http/content-security-policy';
 import { validateVercelFileMaintenanceEnvironment } from './lib/files/maintenance-env';
 import { validateVercelAdminEnvironment } from './lib/supabase/admin-env';
-import { validateVercelCloudEnvironment } from './lib/supabase/env';
+import { getPublicSupabaseEnvironment, validateVercelCloudEnvironment } from './lib/supabase/env';
 
 // Vercel must fail during configuration—not at the first user request—when its
 // cloud identity boundary is absent or accidentally contains an elevated key.
@@ -45,7 +46,10 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; img-src 'self' blob: data: https:; font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com; connect-src 'self' https: wss: ws:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none';"
+            value: buildContentSecurityPolicy({
+              environment: process.env.NODE_ENV,
+              supabaseUrl: getPublicSupabaseEnvironment().url,
+            })
           },
           {
             key: 'X-Content-Type-Options',
