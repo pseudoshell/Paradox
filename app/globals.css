@@ -237,9 +237,19 @@ html[data-answer-font='serif'] body {
   * {
     @apply border-border;
   }
-  
+
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Chromium autofill forces its own background/text colors; keep the
+     input's own colors visible on dark surfaces. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: inherit;
+    caret-color: inherit;
+    transition: background-color 9999s ease-out 0s;
   }
 }
 
