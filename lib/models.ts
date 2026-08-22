@@ -644,6 +644,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Reasoning', 'Agentic', 'Tool Use', 'Long Context']
   },
   {
+    id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    name: 'Nemotron 3.5 Lightning 30B',
+    provider: 'nvidia',
+    description: "NVIDIA's lightning-fast 30B MoE reasoning model with a configurable thinking budget for low-latency, high-throughput workloads.",
+    contextWindow: '128k tokens',
+    maxOutputTokens: '16k tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Reasoning', 'Fast', 'Agentic']
+  },
+  {
     id: 'openai/gpt-oss-20b',
     name: 'GPT OSS 20B',
     provider: 'nvidia',

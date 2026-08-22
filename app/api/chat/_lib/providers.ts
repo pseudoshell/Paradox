@@ -134,7 +134,12 @@ export function buildProviderOptions(
       model.includes('medium-3.5');
 
     let extraBody: Record<string, any> = {};
-    if (model === 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning') {
+    if (model === 'nvidia/nemotron-3.5-lightning-30b-a3b') {
+      extraBody = {
+        reasoning_budget: 16384,
+        chat_template_kwargs: { enable_thinking: true },
+      };
+    } else if (model === 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning') {
       extraBody = {
         reasoning_budget: 16384,
         chat_template_kwargs: { enable_thinking: true },
