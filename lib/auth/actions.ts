@@ -55,7 +55,16 @@ export async function signInAction(formData: FormData): Promise<never> {
 
   try {
     await completeProductAuthSession(supabase);
-  } catch {
+  } catch (error) {
+    // Never swallow a Next.js redirect thrown by downstream code.
+    if (
+      error &&
+      typeof error === 'object' &&
+      'digest' in error &&
+      String((error as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')
+    ) {
+      throw error;
+    }
     await supabase.auth.signOut({ scope: 'local' });
     redirect(authPath('/login', 'error', 'workspace_unavailable'));
   }
@@ -95,12 +104,17 @@ export async function signUpAction(formData: FormData): Promise<never> {
   }
 
   if (data.session) {
+    let workspaceReady = false;
     try {
       await completeProductAuthSession(supabase);
-      redirect('/chat');
+      workspaceReady = true;
     } catch {
       await supabase.auth.signOut({ scope: 'local' });
       redirect(authPath('/signup', 'error', 'workspace_unavailable'));
+    }
+    if (workspaceReady) {
+      // redirect() must run outside try/catch — it throws internally.
+      redirect('/chat');
     }
   }
 

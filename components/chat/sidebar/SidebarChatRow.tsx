@@ -42,6 +42,9 @@ function formatRowTimestamp(value: string | number | undefined): string | null {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+// Hidden for now; the formatted timestamp is kept ready for a future surface.
+const SHOW_ROW_TIMESTAMPS = false;
+
 export const SidebarChatRow = memo(function SidebarChatRow({
   chat,
   isActive,
@@ -76,7 +79,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
       <span className="relative z-10 min-w-0 flex-1 truncate pr-2">{chat.title}</span>
 
       <div className="relative z-10 flex flex-shrink-0 items-center gap-1">
-        {timestamp && !isActive ? (
+        {SHOW_ROW_TIMESTAMPS && timestamp && !isActive ? (
           <span className="text-[11px] tabular-nums text-muted-foreground/80 transition-opacity duration-[var(--motion-duration-fast)] md:group-hover:hidden">
             {timestamp}
           </span>
