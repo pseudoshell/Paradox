@@ -90,7 +90,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-[var(--motion-duration-fast)] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100",
+                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-[var(--motion-duration-fast)] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:opacity-100",
                 isActive || highlighted
                   ? "opacity-100"
                   : "md:opacity-0 md:group-hover:opacity-100"
