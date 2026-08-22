@@ -24,6 +24,24 @@ interface SidebarChatRowProps {
   onDeleteChat: (id: string) => void;
 }
 
+function formatRowTimestamp(value: string | number | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  if (sameDay) {
+    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) {
+    return 'Yesterday';
+  }
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
 export const SidebarChatRow = memo(function SidebarChatRow({
   chat,
   isActive,
@@ -34,40 +52,49 @@ export const SidebarChatRow = memo(function SidebarChatRow({
   onRenameChat,
   onDeleteChat,
 }: SidebarChatRowProps) {
+  const timestamp = formatRowTimestamp(chat.updatedAt ?? chat.createdAt);
+
   return (
     <div
       onClick={() => onSelectChat(chat.id)}
       onMouseEnter={() => onHighlight(chat.id)}
       className={cn(
-        "group relative flex h-[34px] w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-2.5 text-[12.5px] transition-[background-color,color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]",
+        "group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-3 text-[13px] transition-[background-color,color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]",
         isActive
-          ? "bg-foreground/[0.065] font-medium text-foreground"
-          : "text-foreground/60 hover:text-foreground/86"
+          ? "bg-foreground/[0.07] font-medium text-foreground"
+          : "text-foreground/70 hover:bg-foreground/[0.035] hover:text-foreground"
       )}
     >
       {highlighted && (
         <motion.span
           layoutId="sidebar-history-highlight"
-          className="pointer-events-none absolute inset-0 rounded-lg bg-foreground/[0.035]"
+          className="pointer-events-none absolute inset-0 rounded-[10px] bg-foreground/[0.04]"
           transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE_OUT }}
         />
       )}
 
-      <span className="relative z-10 min-w-0 flex-1 truncate pr-1">{chat.title}</span>
+      <span className="relative z-10 min-w-0 flex-1 truncate pr-2">{chat.title}</span>
 
-      <div className="relative z-10 flex flex-shrink-0 items-center">
+      <div className="relative z-10 flex flex-shrink-0 items-center gap-1">
+        {timestamp && !isActive ? (
+          <span className="text-[11px] tabular-nums text-muted-foreground/80 transition-opacity duration-[var(--motion-duration-fast)] md:group-hover:hidden">
+            {timestamp}
+          </span>
+        ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
               className={cn(
-                "opacity-100 md:opacity-0 md:group-hover:opacity-100 data-[state=open]:opacity-100 transition-[opacity,background-color,color] duration-[var(--motion-duration-fast)]",
-                "flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.055] hover:text-foreground"
+                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-[var(--motion-duration-fast)] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100",
+                isActive || highlighted
+                  ? "opacity-100"
+                  : "md:opacity-0 md:group-hover:opacity-100"
               )}
               title="More options"
             >
-              <MoreVertical className="w-3.5 h-3.5" />
+              <MoreVertical className="h-4 w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

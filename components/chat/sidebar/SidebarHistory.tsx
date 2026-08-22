@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/utils';
 import type { SidebarChatSession } from './types';
 import type { SidebarHistoryController } from './use-sidebar-history';
@@ -51,27 +52,30 @@ export function SidebarHistory({
 
   return (
     <div
-      className="sidebar-scroll flex-1 select-none overflow-y-auto px-3 pb-24 pt-1"
+      className="sidebar-scroll flex-1 select-none overflow-y-auto px-3 pb-24 pt-2"
       onMouseLeave={() => setHighlightedChatId(null)}
       onScroll={() => setHighlightedChatId(null)}
     >
       {chats === undefined ? (
         <div className="flex items-center justify-center py-16">
-          <div className="h-3 w-3 animate-spin rounded-full border border-foreground/25 border-t-transparent" />
+          <Spinner className="!h-5 !w-5" />
         </div>
       ) : totalChatCount === 0 ? (
         <div className="px-6 py-16 text-center">
-          <p className="text-[12px] text-foreground/38">No conversations yet</p>
+          <p className="text-[12.5px] text-foreground/40">No conversations yet</p>
+          <p className="mt-1 text-[11.5px] text-muted-foreground/70">
+            Start a chat and it will show up here.
+          </p>
         </div>
       ) : chats.length === 0 ? (
-        <div className="px-6 py-16 text-center text-[12px] text-foreground/38">
+        <div className="px-4 py-16 text-center text-[12.5px] text-foreground/40">
           No results for &quot;{searchQuery}&quot;
         </div>
       ) : (
         <>
           <button
             onClick={() => setHistoryCollapsed((collapsed) => !collapsed)}
-            className="mt-0.5 flex h-8 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-[11.5px] font-semibold text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
+            className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
           >
             <span>History</span>
             <ChevronDown
@@ -83,33 +87,33 @@ export function SidebarHistory({
           </button>
 
           {!historyCollapsed && (
-            <div className="space-y-1">
+            <div>
               {groupedChats.Today.length > 0 && (
-                <section className="mb-1" aria-labelledby="sidebar-history-today">
-                  <p id="sidebar-history-today" className="mb-0.5 mt-1 px-2.5 py-1 text-[10.5px] font-medium text-foreground/34">Today</p>
-                  {groupedChats.Today.map(renderChat)}
+                <section aria-labelledby="sidebar-history-today">
+                  <p id="sidebar-history-today" className="mb-1 mt-1 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Today</p>
+                  <div className="space-y-0.5">{groupedChats.Today.map(renderChat)}</div>
                 </section>
               )}
 
               {groupedChats.Yesterday.length > 0 && (
-                <section className="mb-1" aria-labelledby="sidebar-history-yesterday">
-                  <p id="sidebar-history-yesterday" className="mb-0.5 mt-2 px-2.5 py-1 text-[10.5px] font-medium text-foreground/34">Yesterday</p>
-                  {groupedChats.Yesterday.map(renderChat)}
+                <section aria-labelledby="sidebar-history-yesterday">
+                  <p id="sidebar-history-yesterday" className="mb-1 mt-4 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Yesterday</p>
+                  <div className="space-y-0.5">{groupedChats.Yesterday.map(renderChat)}</div>
                 </section>
               )}
 
               {groupedChats.Earlier.length > 0 && (
-                <section className="mb-1" aria-labelledby="sidebar-history-earlier">
-                  <p id="sidebar-history-earlier" className="mb-0.5 mt-2 px-2.5 py-1 text-[10.5px] font-medium text-foreground/34">Earlier</p>
-                  {groupedChats.Earlier.map(renderChat)}
+                <section aria-labelledby="sidebar-history-earlier">
+                  <p id="sidebar-history-earlier" className="mb-1 mt-4 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Earlier</p>
+                  <div className="space-y-0.5">{groupedChats.Earlier.map(renderChat)}</div>
                 </section>
               )}
             </div>
           )}
 
           {hasMore && (
-            <div ref={sentinelRef} className="mt-1 flex h-5 items-center justify-center">
-              <div className="h-2.5 w-2.5 animate-spin rounded-full border border-foreground/25 border-t-transparent" />
+            <div ref={sentinelRef} className="mt-3 flex h-6 items-center justify-center">
+              <Spinner className="!h-4 !w-4" />
             </div>
           )}
         </>
