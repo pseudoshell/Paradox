@@ -44,9 +44,9 @@ export function useSidebarHistory() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      // On network/auth error, fallback to empty array to allow UI recovery
-      setChats([]);
-      setNextCursor(null);
+      // Transient failures (expired access token racing its refresh, network
+      // blips after idle) must never wipe visible history. Keep the last known
+      // list; the next successful sync reconciles it.
     }
   }, []);
 
