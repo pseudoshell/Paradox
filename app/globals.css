@@ -242,6 +242,15 @@ html[data-answer-font='serif'] body {
     @apply bg-background text-foreground;
   }
 
+  /* Replace the browser-default cyan :focus-visible outline (visible on icon
+     buttons and dialog close triggers when Radix returns focus after close)
+     with a subtle, theme-aware ring. Components that define their own
+     focus-visible styles continue to override this. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--foreground) / 0.22);
+    outline-offset: 2px;
+  }
+
   /* Chromium autofill forces its own background/text colors; keep the
      input's own colors visible on dark surfaces. */
   input:-webkit-autofill,
