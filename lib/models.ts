@@ -644,6 +644,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Reasoning', 'Agentic', 'Tool Use', 'Long Context']
   },
   {
+    id: 'thinkingmachines/inkling',
+    name: 'Inkling',
+    provider: 'nvidia',
+    description: "Thinking Machines' reasoning model served on NVIDIA Build.",
+    contextWindow: '128k tokens',
+    maxOutputTokens: '8k tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Reasoning', 'Thinking']
+  },
+  {
     id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     name: 'Nemotron 3.5 Lightning 30B',
     provider: 'nvidia',
