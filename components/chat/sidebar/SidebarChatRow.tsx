@@ -102,17 +102,17 @@ export const SidebarChatRow = memo(function SidebarChatRow({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            sideOffset={6}
-            className="w-40 rounded-xl border border-foreground/[0.08] bg-popover/98 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.12)] backdrop-blur-md dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+            sideOffset={4}
+            className="w-[164px] rounded-[12px] border border-foreground/[0.07] bg-popover/95 p-1 shadow-[0_4px_16px_rgba(0,0,0,0.14),0_16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl outline-none dark:border-white/[0.08] dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
           >
             <DropdownMenuItem
               onClick={(event) => {
                 event.stopPropagation();
                 onRenameChat(chat.id, chat.title);
               }}
-              className="flex h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium text-foreground/78 transition-colors hover:bg-foreground/[0.05] focus:bg-foreground/[0.05]"
+              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[12.5px] text-foreground/80 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus:bg-foreground/[0.05] focus:text-foreground"
             >
-              <Edit3 className="h-4 w-4 text-muted-foreground" strokeWidth={1.9} />
+              <Edit3 className="h-[15px] w-[15px] text-muted-foreground" strokeWidth={1.8} />
               <span>Rename</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -120,9 +120,9 @@ export const SidebarChatRow = memo(function SidebarChatRow({
                 event.stopPropagation();
                 onDeleteChat(chat.id);
               }}
-              className="flex h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium text-red-500 transition-colors hover:bg-red-500/[0.08] focus:bg-red-500/[0.08] focus:text-red-500"
+              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[12.5px] text-red-500/90 transition-colors duration-150 hover:bg-red-500/[0.09] hover:text-red-500 focus:bg-red-500/[0.09] focus:text-red-500"
             >
-              <Trash2 className="h-4 w-4" strokeWidth={1.9} />
+              <Trash2 className="h-[15px] w-[15px]" strokeWidth={1.8} />
               <span>Delete</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
