@@ -109,6 +109,7 @@ export function createChatStreamResponse({
 
       let hasThinkingStarted = false;
       let isReasoningDeltaActive = false;
+      let sawReasoningDelta = false;
       let gotSearchResults = false;
       let gotTextAfterSearch = false;
       let lastSearchResultData: SearchResultData | null = null;
@@ -127,6 +128,7 @@ export function createChatStreamResponse({
           console.log(`[CHAT] Part type: ${part.type}`);
           if (part.type === 'reasoning-delta') {
             console.log(`[CHAT reasoning-delta] text: "${part.text}"`);
+            sawReasoningDelta = true;
             if (!hasThinkingStarted) {
               emit('<think>');
               hasThinkingStarted = true;
@@ -324,6 +326,27 @@ export function createChatStreamResponse({
               } catch {}
             }
             if (rawData && typeof rawData === 'object') {
+              // Some OpenAI-compatible providers (e.g. NVIDIA Nemotron) stream
+              // reasoning as a separate reasoning_content field instead of
+              // inline <think> tags or SDK-level reasoning deltas. Harvest it
+              // from the raw chunks unless the SDK is already surfacing it.
+              const rawDelta = Array.isArray((rawData as any).choices)
+                ? (rawData as any).choices[0]?.delta
+                : undefined;
+              const reasoningContent = rawDelta?.reasoning_content;
+              if (
+                typeof reasoningContent === 'string'
+                && reasoningContent.length > 0
+                && !sawReasoningDelta
+              ) {
+                if (!hasThinkingStarted) {
+                  emit('<think>');
+                  hasThinkingStarted = true;
+                  isReasoningDeltaActive = true;
+                }
+                emit(reasoningContent);
+              }
+
               const citations = findCitations(rawData);
               citations?.forEach((url) => {
                 const normalizedUrl = normalizeExternalSourceUrl(url);
