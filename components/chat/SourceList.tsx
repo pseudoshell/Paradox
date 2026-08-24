@@ -43,13 +43,13 @@ export function SourceList({ sources, onSourceClick }: SourceListProps) {
             onClick={onSourceClick}
             className="group flex min-w-0 w-full flex-col overflow-hidden py-4 no-underline transition-opacity [content-visibility:auto] [contain-intrinsic-size:0_104px] active:opacity-70"
           >
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
               <FaviconImage domain={domain} className="h-4 w-4 shrink-0 rounded-sm" />
-              <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground [overflow-wrap:anywhere]">
+              <span className="min-w-0 truncate text-[11px] font-medium text-muted-foreground [overflow-wrap:anywhere]">
                 {domain}
               </span>
               <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-60" />
-              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/55">
+              <span className="ml-auto shrink-0 pl-2 text-[10px] tabular-nums text-muted-foreground/55">
                 {index + 1}
               </span>
             </div>
