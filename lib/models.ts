@@ -215,30 +215,60 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Deep Research', 'Reasoning', 'Reports']
   },
   {
-    id: 'anthropic/claude-haiku-4-5',
-    name: 'Claude Haiku 4.5',
+    id: 'anthropic/claude-fable-5',
+    name: 'Claude Fable 5',
     provider: 'perplexity',
-    description: "Anthropic's fastest model with near-frontier intelligence, built for low-latency coding, computer use, and high-volume agent workflows.",
-    contextWindow: '200k tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$1.00 / 1M', output: '$5.00 / 1M' },
-    tags: ['Fast', 'Coding', 'Cost-Effective']
+    description: "Anthropic's most capable frontier model for the hardest reasoning, long-horizon agentic work, and premium knowledge-work tasks, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$10.00 / 1M', output: '$50.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
   },
   {
-    id: 'anthropic/claude-opus-4-5',
-    name: 'Claude Opus 4.5',
+    id: 'anthropic/claude-opus-5',
+    name: 'Claude Opus 5',
     provider: 'perplexity',
-    description: "Anthropic's advanced model for coding, agents, computer use, deep research, and professional document workflows.",
-    contextWindow: '200k tokens',
-    maxOutputTokens: '64k tokens',
+    description: "Anthropic's next-generation Opus model for complex agentic coding, enterprise work, and advanced reasoning, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
     pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Computer Use']
+    tags: ['Reasoning', 'Coding', 'Agentic']
   },
   {
-    id: 'anthropic/claude-opus-4-6',
-    name: 'Claude Opus 4.6',
+    id: 'anthropic/claude-sonnet-5',
+    name: 'Claude Sonnet 5',
     provider: 'perplexity',
-    description: "Anthropic's highly capable model for complex agentic tasks, long-horizon work, coding, and adaptive reasoning.",
+    description: "Anthropic's most agentic Sonnet model, offering frontier intelligence at scale for coding, tools, enterprise workflows, and knowledge work.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$2.00 / 1M', output: '$10.00 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Agentic']
+  },
+  {
+    id: 'anthropic/claude-sonnet-4-6',
+    name: 'Claude Sonnet 4.6',
+    provider: 'perplexity',
+    description: "Anthropic's balanced model combining speed and intelligence for coding, agentic search, tool use, and everyday professional work.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Agentic']
+  },
+  {
+    id: 'anthropic/claude-sonnet-4-5',
+    name: 'Claude Sonnet 4.5',
+    provider: 'perplexity',
+    description: "Anthropic's balanced model for everyday coding, analysis, content, and agent workflows, combining strong intelligence with fast performance.",
+    contextWindow: '200k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Agentic']
+  },
+  {
+    id: 'anthropic/claude-opus-4-8',
+    name: 'Claude Opus 4.8',
+    provider: 'perplexity',
+    description: "Anthropic's most capable Opus-tier model for complex agentic coding, enterprise work, advanced reasoning, and autonomous workflows.",
     contextWindow: '1M tokens',
     maxOutputTokens: '128k tokens',
     pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
@@ -255,44 +285,34 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Reasoning', 'Agentic', 'Vision']
   },
   {
-    id: 'anthropic/claude-opus-4-8',
-    name: 'Claude Opus 4.8',
+    id: 'anthropic/claude-opus-4-6',
+    name: 'Claude Opus 4.6',
     provider: 'perplexity',
-    description: "Anthropic's most capable Opus-tier model for complex agentic coding, enterprise work, advanced reasoning, and autonomous workflows.",
+    description: "Anthropic's highly capable model for complex agentic tasks, long-horizon work, coding, and adaptive reasoning.",
     contextWindow: '1M tokens',
     maxOutputTokens: '128k tokens',
     pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
     tags: ['Reasoning', 'Coding', 'Agentic']
   },
   {
-    id: 'anthropic/claude-sonnet-4-5',
-    name: 'Claude Sonnet 4.5',
+    id: 'anthropic/claude-opus-4-5',
+    name: 'Claude Opus 4.5',
     provider: 'perplexity',
-    description: "Anthropic's balanced model for everyday coding, analysis, content, and agent workflows, combining strong intelligence with fast performance.",
+    description: "Anthropic's advanced model for coding, agents, computer use, deep research, and professional document workflows.",
     contextWindow: '200k tokens',
     maxOutputTokens: '64k tokens',
-    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
+    pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Computer Use']
   },
   {
-    id: 'anthropic/claude-sonnet-4-6',
-    name: 'Claude Sonnet 4.6',
+    id: 'anthropic/claude-haiku-4-5',
+    name: 'Claude Haiku 4.5',
     provider: 'perplexity',
-    description: "Anthropic's balanced model combining speed and intelligence for coding, agentic search, tool use, and everyday professional work.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '128k tokens',
-    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
-  },
-  {
-    id: 'anthropic/claude-sonnet-5',
-    name: 'Claude Sonnet 5',
-    provider: 'perplexity',
-    description: "Anthropic's most agentic Sonnet model, offering frontier intelligence at scale for coding, tools, enterprise workflows, and knowledge work.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '128k tokens',
-    pricing: { input: '$2.00 / 1M', output: '$10.00 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
+    description: "Anthropic's fastest model with near-frontier intelligence, built for low-latency coding, computer use, and high-volume agent workflows.",
+    contextWindow: '200k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$1.00 / 1M', output: '$5.00 / 1M' },
+    tags: ['Fast', 'Coding', 'Cost-Effective']
   },
   {
     id: 'xai/grok-4.5',
@@ -579,26 +599,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '256k tokens',
     maxOutputTokens: '128k tokens',
     pricing: { input: '$2.00 / 1M', output: '$6.00 / 1M' },
-    tags: ['Reasoning', 'Agentic', 'Frontier']
-  },
-  {
-    id: 'perplexity/deepseek-v4-flash-0731',
-    name: 'DeepSeek V4 Flash',
-    provider: 'perplexity',
-    description: "DeepSeek's ultra-low-cost V4 Flash model for high-volume reasoning and coding, accessed via Perplexity Agent API.",
-    contextWindow: '128k tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.13 / 1M', output: '$0.26 / 1M' },
-    tags: ['Fast', 'Reasoning', 'Cost-Effective']
-  },
-  {
-    id: 'perplexity/kimi-k3',
-    name: 'Kimi K3',
-    provider: 'perplexity',
-    description: "Moonshot AI's Kimi K3 frontier model for reasoning and agentic workflows, accessed via Perplexity Agent API.",
-    contextWindow: '256k tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
     tags: ['Reasoning', 'Agentic', 'Frontier']
   },
   // --- INCEPTION LABS PROVIDER ---
