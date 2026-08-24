@@ -380,34 +380,44 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Coding', 'Reasoning', 'Agentic', 'Multimodal']
   },
   {
-    id: 'google/gemini-3-flash-preview',
-    name: 'Gemini 3 Flash (Preview)',
+    id: 'google/gemini-3.7-flash',
+    name: 'Gemini 3.7 Flash',
     provider: 'perplexity',
-    description: "Google's fast multimodal preview model for agentic coding, reasoning, and computer-use workflows, accessed via Perplexity Agent API.",
+    description: "Google's newest Gemini 3.7 Flash balancing reasoning quality and cost for everyday agentic workloads, accessed via Perplexity Agent API.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.50 / 1M', output: '$3.00 / 1M' },
-    tags: ['Fast', 'Multimodal', 'Agentic', 'Preview']
+    pricing: { input: '$0.375 / 1M', output: '$1.875 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Cost-Effective']
   },
   {
-    id: 'google/gemini-3.1-flash-lite',
-    name: 'Gemini 3.1 Flash Lite',
+    id: 'google/gemini-3.6-flash',
+    name: 'Gemini 3.6 Flash',
     provider: 'perplexity',
-    description: "Google's low-latency multimodal model for high-volume agentic workloads, extraction, and translation, accessed via Perplexity Agent API.",
+    description: "Google's Gemini 3.6 Flash for fast, multimodal agentic workflows, accessed via Perplexity Agent API.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.25 / 1M', output: '$1.50 / 1M' },
-    tags: ['Fast', 'Cost-Effective', 'Multimodal', 'High Throughput']
+    pricing: { input: '$1.50 / 1M', output: '$7.50 / 1M' },
+    tags: ['Fast', 'Multimodal', 'Agentic']
   },
   {
-    id: 'google/gemini-3.1-flash-lite-preview',
-    name: 'Gemini 3.1 Flash Lite (Preview)',
+    id: 'google/gemini-3.5-flash',
+    name: 'Gemini 3.5 Flash',
     provider: 'perplexity',
-    description: "Google's earlier Flash-Lite preview, superseded by the stable Gemini 3.1 Flash-Lite release and retained for Agent API compatibility.",
+    description: "Google's frontier multimodal model for coding, long-horizon reasoning, subagents, and computer-use workflows, accessed via Perplexity Agent API.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.25 / 1M', output: '$1.50 / 1M' },
-    tags: ['Fast', 'Multimodal', 'Legacy', 'Preview']
+    pricing: { input: '$1.50 / 1M', output: '$9.00 / 1M' },
+    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding']
+  },
+  {
+    id: 'google/gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash Lite',
+    provider: 'perplexity',
+    description: "Google's cost-efficient Gemini 3.5 Flash Lite for high-volume agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.30 / 1M', output: '$2.50 / 1M' },
+    tags: ['Fast', 'Cost-Effective', 'Multimodal']
   },
   {
     id: 'google/gemini-3.1-pro-preview',
@@ -420,14 +430,34 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Reasoning', 'Multimodal', 'Agentic', 'Preview']
   },
   {
-    id: 'google/gemini-3.5-flash',
-    name: 'Gemini 3.5 Flash',
+    id: 'google/gemini-3.1-flash-lite-preview',
+    name: 'Gemini 3.1 Flash Lite (Preview)',
     provider: 'perplexity',
-    description: "Google's frontier multimodal model for coding, long-horizon reasoning, subagents, and computer-use workflows, accessed via Perplexity Agent API.",
+    description: "Google's earlier Flash-Lite preview, superseded by the stable Gemini 3.1 Flash-Lite release and retained for Agent API compatibility.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
-    pricing: { input: '$1.50 / 1M', output: '$9.00 / 1M' },
-    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding']
+    pricing: { input: '$0.25 / 1M', output: '$1.50 / 1M' },
+    tags: ['Fast', 'Multimodal', 'Legacy', 'Preview']
+  },
+  {
+    id: 'google/gemini-3.1-flash-lite',
+    name: 'Gemini 3.1 Flash Lite',
+    provider: 'perplexity',
+    description: "Google's low-latency multimodal model for high-volume agentic workloads, extraction, and translation, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.25 / 1M', output: '$1.50 / 1M' },
+    tags: ['Fast', 'Cost-Effective', 'Multimodal', 'High Throughput']
+  },
+  {
+    id: 'google/gemini-3-flash-preview',
+    name: 'Gemini 3 Flash (Preview)',
+    provider: 'perplexity',
+    description: "Google's fast multimodal preview model for agentic coding, reasoning, and computer-use workflows, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.50 / 1M', output: '$3.00 / 1M' },
+    tags: ['Fast', 'Multimodal', 'Agentic', 'Preview']
   },
   {
     id: 'openai/gpt-5.6-sol',
@@ -540,36 +570,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     maxOutputTokens: '128k tokens',
     pricing: { input: '$0.20 / 1M', output: '$1.25 / 1M' },
     tags: ['Fast', 'Cost-Effective']
-  },
-  {
-    id: 'google/gemini-3.5-flash-lite',
-    name: 'Gemini 3.5 Flash Lite',
-    provider: 'perplexity',
-    description: "Google's cost-efficient Gemini 3.5 Flash Lite for high-volume agentic workloads, accessed via Perplexity Agent API.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.30 / 1M', output: '$2.50 / 1M' },
-    tags: ['Fast', 'Cost-Effective', 'Multimodal']
-  },
-  {
-    id: 'google/gemini-3.6-flash',
-    name: 'Gemini 3.6 Flash',
-    provider: 'perplexity',
-    description: "Google's Gemini 3.6 Flash for fast, multimodal agentic workflows, accessed via Perplexity Agent API.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$1.50 / 1M', output: '$7.50 / 1M' },
-    tags: ['Fast', 'Multimodal', 'Agentic']
-  },
-  {
-    id: 'google/gemini-3.7-flash',
-    name: 'Gemini 3.7 Flash',
-    provider: 'perplexity',
-    description: "Google's newest Gemini 3.7 Flash balancing reasoning quality and cost for everyday agentic workloads, accessed via Perplexity Agent API.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$0.375 / 1M', output: '$1.875 / 1M' },
-    tags: ['Fast', 'Reasoning', 'Cost-Effective']
   },
   {
     id: 'xai/grok-4.6',
