@@ -99,16 +99,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Multimodal', 'Agentic', 'Coding']
   },
   {
-    id: 'gemini-2.5-pro',
-    name: 'Gemini 2.5 Pro',
-    provider: 'google',
-    description: "Google's advanced thinking model for code, mathematics, STEM, and analysis of large documents and codebases.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$1.25 / 1M (<=200k) | $2.50 / 1M (>200k)', output: '$10.00 / 1M (<=200k) | $15.00 / 1M (>200k)' },
-    tags: ['Reasoning', 'Coding', 'Multimodal', 'Long Context']
-  },
-  {
     id: 'gemini-2.5-flash',
     name: 'Gemini 2.5 Flash',
     provider: 'google',
