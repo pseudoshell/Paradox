@@ -6,15 +6,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const AUTH_INPUT_CLASS =
-  'h-10 w-full rounded-[10px] border border-zinc-200 bg-white text-sm text-zinc-900 '
-  + 'shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color] duration-200 '
+  'h-10 w-full rounded-[8px] border border-transparent bg-zinc-100 text-sm text-zinc-900 '
+  + 'transition-[border-color,box-shadow,background-color] duration-200 '
   + 'placeholder:text-zinc-400 '
-  + 'hover:border-zinc-300 '
-  + 'focus-visible:border-zinc-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/10 '
-  + 'dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-zinc-100 dark:shadow-none '
+  + 'hover:bg-zinc-200/70 '
+  + 'focus-visible:border-blue-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 '
+  + 'dark:bg-white/[0.05] dark:text-zinc-100 '
   + 'dark:placeholder:text-zinc-500 '
-  + 'dark:hover:border-white/[0.14] dark:hover:bg-white/[0.06] '
-  + 'dark:focus-visible:border-white/[0.22] dark:focus-visible:ring-white/[0.07]';
+  + 'dark:hover:bg-white/[0.08] '
+  + 'dark:focus-visible:border-blue-500/80 dark:focus-visible:ring-blue-500/25';
 
 export function EmailField() {
   return (
