@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/Spinner';
 import { AUTH_ELEVATED_BUTTON_CLASS } from './auth-button-styles';
+import { cn } from '@/lib/utils';
 
 interface AuthSubmitButtonProps {
   children: React.ReactNode;
