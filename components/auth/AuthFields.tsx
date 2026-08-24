@@ -6,10 +6,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const AUTH_INPUT_CLASS =
-  'h-10 rounded-[8px] border-zinc-200 bg-zinc-100 pl-9 text-sm font-normal text-zinc-900 '
-  + 'placeholder:text-zinc-500 '
-  + 'focus-visible:ring-2 focus-visible:ring-foreground/[0.12] '
-  + 'dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400';
+  'h-10 w-full rounded-[10px] border border-zinc-200 bg-white text-sm text-zinc-900 '
+  + 'shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color] duration-200 '
+  + 'placeholder:text-zinc-400 '
+  + 'hover:border-zinc-300 '
+  + 'focus-visible:border-zinc-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/10 '
+  + 'dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-zinc-100 dark:shadow-none '
+  + 'dark:placeholder:text-zinc-500 '
+  + 'dark:hover:border-white/[0.14] dark:hover:bg-white/[0.06] '
+  + 'dark:focus-visible:border-white/[0.22] dark:focus-visible:ring-white/[0.07]';
 
 function FieldIcon({ children }: { children: React.ReactNode }) {
   return (
