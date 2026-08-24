@@ -4,6 +4,7 @@ import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
+import { OrDivider, SocialAuthButtons } from '@/components/auth/SocialButtons';
 import { signUpAction } from '@/lib/auth/actions';
 
 interface SignupPageProps {
@@ -27,7 +28,11 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       }
     >
       <AuthNotice error={params.error} />
-      <form action={signUpAction} className="space-y-2.5">
+      <SocialAuthButtons />
+      <div className="mt-5">
+        <OrDivider label="Or continue with" />
+      </div>
+      <form action={signUpAction} className="mt-5 space-y-2.5">
         <EmailField />
         <PasswordField autoComplete="new-password" />
         <PasswordField
