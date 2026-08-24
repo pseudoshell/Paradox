@@ -581,6 +581,26 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     pricing: { input: '$2.00 / 1M', output: '$6.00 / 1M' },
     tags: ['Reasoning', 'Agentic', 'Frontier']
   },
+  {
+    id: 'perplexity/deepseek-v4-flash-0731',
+    name: 'DeepSeek V4 Flash',
+    provider: 'perplexity',
+    description: "DeepSeek's ultra-low-cost V4 Flash model for high-volume reasoning and coding, accessed via Perplexity Agent API.",
+    contextWindow: '128k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.13 / 1M', output: '$0.26 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Cost-Effective']
+  },
+  {
+    id: 'perplexity/kimi-k3',
+    name: 'Kimi K3',
+    provider: 'perplexity',
+    description: "Moonshot AI's Kimi K3 frontier model for reasoning and agentic workflows, accessed via Perplexity Agent API.",
+    contextWindow: '256k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
+  },
   // --- INCEPTION LABS PROVIDER ---
   {
     id: 'mercury-2',
