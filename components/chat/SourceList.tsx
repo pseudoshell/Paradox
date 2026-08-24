@@ -48,15 +48,17 @@ export function SourceList({ sources, onSourceClick }: SourceListProps) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-start gap-3">
-                <h3 className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-foreground/90 group-hover:text-foreground">
-                  {source.title || domain}
-                </h3>
+                <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground [overflow-wrap:anywhere]">
+                  {domain}
+                </span>
                 <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/55">
                   {index + 1}
                 </span>
               </div>
+              <h3 className="mt-0.5 line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-foreground/90 group-hover:text-foreground">
+                {source.title || domain}
+              </h3>
               <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
-                <span className="min-w-0 truncate">{domain}</span>
                 <ArrowUpRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
               </div>
               {source.content && (
