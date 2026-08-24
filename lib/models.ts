@@ -521,6 +521,86 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     pricing: { input: '$0.20 / 1M', output: '$1.25 / 1M' },
     tags: ['Fast', 'Cost-Effective']
   },
+  {
+    id: 'anthropic/claude-fable-5',
+    name: 'Claude Fable 5',
+    provider: 'perplexity',
+    description: "Anthropic's most capable frontier model for the hardest reasoning, long-horizon agentic work, and premium knowledge-work tasks, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$10.00 / 1M', output: '$50.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
+  },
+  {
+    id: 'anthropic/claude-opus-5',
+    name: 'Claude Opus 5',
+    provider: 'perplexity',
+    description: "Anthropic's next-generation Opus model for complex agentic coding, enterprise work, and advanced reasoning, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Agentic']
+  },
+  {
+    id: 'google/gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash Lite',
+    provider: 'perplexity',
+    description: "Google's cost-efficient Gemini 3.5 Flash Lite for high-volume agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.30 / 1M', output: '$2.50 / 1M' },
+    tags: ['Fast', 'Cost-Effective', 'Multimodal']
+  },
+  {
+    id: 'google/gemini-3.6-flash',
+    name: 'Gemini 3.6 Flash',
+    provider: 'perplexity',
+    description: "Google's Gemini 3.6 Flash for fast, multimodal agentic workflows, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$1.50 / 1M', output: '$7.50 / 1M' },
+    tags: ['Fast', 'Multimodal', 'Agentic']
+  },
+  {
+    id: 'google/gemini-3.7-flash',
+    name: 'Gemini 3.7 Flash',
+    provider: 'perplexity',
+    description: "Google's newest Gemini 3.7 Flash balancing reasoning quality and cost for everyday agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.375 / 1M', output: '$1.875 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Cost-Effective']
+  },
+  {
+    id: 'xai/grok-4.6',
+    name: 'Grok 4.6',
+    provider: 'perplexity',
+    description: "xAI's Grok 4.6 for frontier reasoning and agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '256k tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$2.00 / 1M', output: '$6.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
+  },
+  {
+    id: 'perplexity/deepseek-v4-flash-0731',
+    name: 'DeepSeek V4 Flash',
+    provider: 'perplexity',
+    description: "DeepSeek's ultra-low-cost V4 Flash model for high-volume reasoning and coding, accessed via Perplexity Agent API.",
+    contextWindow: '128k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.13 / 1M', output: '$0.26 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Cost-Effective']
+  },
+  {
+    id: 'perplexity/kimi-k3',
+    name: 'Kimi K3',
+    provider: 'perplexity',
+    description: "Moonshot AI's Kimi K3 frontier model for reasoning and agentic workflows, accessed via Perplexity Agent API.",
+    contextWindow: '256k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
+  },
   // --- INCEPTION LABS PROVIDER ---
   {
     id: 'mercury-2',

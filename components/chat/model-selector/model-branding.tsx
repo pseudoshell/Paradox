@@ -28,6 +28,10 @@ export function getLogicalBrand(modelId: string, provider: string) {
   const model = modelId.toLowerCase();
   const normalizedProvider = provider.toLowerCase();
 
+  // Third-party models served through the Perplexity Agent API belong to
+  // their own brands; check these before the perplexity/ namespace rule.
+  if (model.startsWith('perplexity/deepseek')) return 'deepseek';
+  if (model.startsWith('perplexity/kimi')) return 'moonshot';
   if (model.startsWith('perplexity/')) return 'perplexity';
   if (model.includes('gemma')) return 'google';
   if (model.includes('gemini')) return 'google';
