@@ -44,9 +44,6 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           Create account
         </AuthSubmitButton>
       </form>
-      <p className="mt-4 text-left text-[11px] leading-5 text-muted-foreground">
-        By continuing, you agree to use Paradox responsibly during the private alpha.
-      </p>
     </AuthShell>
   );
 }
