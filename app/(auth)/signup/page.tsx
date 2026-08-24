@@ -16,7 +16,6 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   return (
     <AuthShell
       title="Create your account"
-      description="Start with email today. Your workspace is created after confirmation."
       footer={
         <>
           Already have an account?{' '}
