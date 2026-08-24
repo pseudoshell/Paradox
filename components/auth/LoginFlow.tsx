@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from 'react';
+import Link from 'next/link';
+
+import { EmailField, PasswordField } from '@/components/auth/AuthFields';
+import { AuthNotice } from '@/components/auth/AuthNotice';
+import { AuthShell } from '@/components/auth/AuthShell';
+import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
+import { Button } from '@/components/ui/button';
+import { OrDivider, SocialAuthButtons } from '@/components/auth/SocialButtons';
+import { signInAction } from '@/lib/auth/actions';
+
+interface LoginFlowProps {
+  error?: string;
+  next: string;
+  status?: string;
+}
+
+type LoginStep = 'email' | 'password';
+
+export function LoginFlow({ error, next, status }: LoginFlowProps) {
+  const [step, setStep] = useState<LoginStep>('email');
+  const [enteredEmail, setEnteredEmail] = useState('');
+
+  const handleEmailContinue = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = new FormData(form).get('email')?.toString().trim() ?? '';
+    if (!email || email.length < 3 || !email.includes('@') || !form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    setEnteredEmail(email);
+    setStep('password');
+  };
+
+  if (step === 'password') {
+    return (
+      <AuthShell title="Enter your password" description={undefined}>
+        <AuthNotice error={error} status={status} />
+
+        <p className="text-center text-[13px] text-muted-foreground">
+          {enteredEmail}
+          {' · '}
+          <button
+            type="button"
+            onClick={() => setStep('email')}
+            className="font-medium text-foreground underline underline-offset-2 hover:no-underline"
+          >
+            Edit
+          </button>
+        </p>
+
+        <form action={signInAction} className="mt-7 space-y-2.5">
+          <input type="hidden" name="next" value={next} />
+          <input type="hidden" name="email" value={enteredEmail} />
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[13px] font-medium text-foreground">Password</span>
+              <Link
+                href={`/forgot-password?email=${encodeURIComponent(enteredEmail)}`}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Forgot?
+              </Link>
+            </div>
+            <PasswordField autoComplete="current-password" />
+          </div>
+          <AuthSubmitButton>Continue</AuthSubmitButton>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setStep('email')}
+            className="h-10 w-full rounded-[8px] text-[13px] font-medium"
+          >
+            Use another method
+          </Button>
+        </form>
+
+        <div className="mt-6 text-center text-[13px] text-muted-foreground">
+          Don&apos;t have an account yet?{' · '}
+          <Link href="/signup" className="font-medium text-foreground hover:underline">
+            Create account
+          </Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell
+      title="Welcome back"
+      description="Sign in to continue to your chats, research, and artifacts."
+      footer={
+        <>
+          New to Paradox?{' '}
+          <Link href="/signup" className="font-medium text-foreground hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <AuthNotice error={error} status={status} />
+
+      <SocialAuthButtons />
+
+      <div className="mt-5">
+        <OrDivider label="Or continue with" />
+      </div>
+
+      <form onSubmit={handleEmailContinue} className="mt-5 space-y-2.5">
+        <input type="hidden" name="next" value={next} />
+        <EmailField />
+        <AuthSubmitButton>Continue</AuthSubmitButton>
+      </form>
+    </AuthShell>
+  );
+}

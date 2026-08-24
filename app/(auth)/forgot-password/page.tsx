@@ -6,7 +6,7 @@ import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { requestPasswordResetAction } from '@/lib/auth/actions';
 
 interface ForgotPasswordPageProps {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; email?: string }>;
 }
 
 export default async function ForgotPasswordPage({
@@ -26,7 +26,7 @@ export default async function ForgotPasswordPage({
     >
       <AuthNotice error={params.error} />
       <form action={requestPasswordResetAction} className="space-y-4">
-        <EmailField />
+        <EmailField defaultValue={params.email} />
         <AuthSubmitButton>
           Send recovery link
         </AuthSubmitButton>

@@ -16,7 +16,7 @@ const AUTH_INPUT_CLASS =
   + 'dark:hover:bg-white/[0.08] '
   + 'dark:focus-visible:border-blue-500/80 dark:focus-visible:ring-blue-500/25';
 
-export function EmailField() {
+export function EmailField({ defaultValue }: { defaultValue?: string }) {
   return (
     <div>
       <Label htmlFor="email" className="sr-only">Email address</Label>
@@ -28,6 +28,7 @@ export function EmailField() {
         autoComplete="email"
         maxLength={254}
         placeholder="Email"
+        defaultValue={defaultValue}
         className={AUTH_INPUT_CLASS}
         required
       />
