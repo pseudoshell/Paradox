@@ -47,20 +47,18 @@ export function SourceList({ sources, onSourceClick }: SourceListProps) {
               <FaviconImage domain={domain} className="h-4 w-4 rounded-sm" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-start gap-3">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground [overflow-wrap:anywhere]">
                   {domain}
                 </span>
+                <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-60" />
                 <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/55">
                   {index + 1}
                 </span>
               </div>
-              <h3 className="mt-0.5 line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-foreground/90 group-hover:text-foreground">
+              <h3 className="mt-0.5 line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-foreground/90 group-hover:text-foreground">
                 {source.title || domain}
               </h3>
-              <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
-                <ArrowUpRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
-              </div>
               {source.content && (
                 <p className="mt-1.5 line-clamp-3 [overflow-wrap:anywhere] text-[11px] leading-relaxed text-muted-foreground/80">
                   {source.content}
