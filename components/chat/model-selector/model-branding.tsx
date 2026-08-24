@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 
 export const DISPLAY_BRANDS = [
   'google',
-  'google-deepmind',
   'openai',
   'anthropic',
   'deepseek',
@@ -30,7 +29,7 @@ export function getLogicalBrand(modelId: string, provider: string) {
   const normalizedProvider = provider.toLowerCase();
 
   if (model.startsWith('perplexity/')) return 'perplexity';
-  if (model.includes('gemma')) return 'google-deepmind';
+  if (model.includes('gemma')) return 'google';
   if (model.includes('gemini')) return 'google';
   if (model.includes('mistral') || model.includes('mixtral') || model.includes('pixtral') || model.includes('codestral')) return 'mistral';
   if (model.includes('deepseek')) return 'deepseek';
@@ -60,7 +59,6 @@ export function getLogicalBrand(modelId: string, provider: string) {
 
 export function getBrandLabel(brand: string) {
   if (brand === 'google') return 'Google';
-  if (brand === 'google-deepmind') return 'Google DeepMind';
   if (brand === 'mistral') return 'Mistral';
   if (brand === 'perplexity') return 'Perplexity';
   if (brand === 'xai') return 'xAI';
@@ -112,7 +110,6 @@ export function getProviderLogoUrl(provider: string, modelId: string | undefined
   if (model.includes('mistral') || model.includes('mixtral') || model.includes('pixtral') || model.includes('codestral')) return '/logo/mistral-color.svg';
 
   if (normalizedProvider === 'google') return '/logo/google-color.svg';
-  if (normalizedProvider === 'google-deepmind') return '/logo/deepmind-color.svg';
   if (normalizedProvider === 'mistral') return '/logo/mistral-color.svg';
   if (normalizedProvider === 'perplexity') return '/logo/perplexity-color.svg';
   if (normalizedProvider === 'nvidia') return '/logo/nvidia-color.svg';

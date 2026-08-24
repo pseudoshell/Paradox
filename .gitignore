@@ -241,6 +241,9 @@ dist
 .agents/
 AGENTS.md
 
+# CommandCode agent tooling residue
+.commandcode/
+
 
 # Scaffolder/generator local config (untracked; kept on disk for tooling)
 .paradox-config/
