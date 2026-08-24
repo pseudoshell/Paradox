@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { AUTH_ELEVATED_BUTTON_CLASS } from './auth-button-styles';
 
 function GoogleIcon() {
   return (
@@ -21,9 +21,7 @@ function GitHubIcon() {
 }
 
 const SOCIAL_BUTTON_CLASS =
-  'liquid-glass-dock flex h-9 w-full items-center justify-center gap-2 rounded-[8px] text-[13px] font-medium '
-  + 'text-zinc-900 dark:text-zinc-100 select-none '
-  + 'disabled:cursor-not-allowed disabled:opacity-50';
+  AUTH_ELEVATED_BUTTON_CLASS;
 
 function SocialButton({ icon, label }: { icon: ReactNode; label: string }) {
   return (

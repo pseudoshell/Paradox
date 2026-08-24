@@ -9,6 +9,7 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { Button } from '@/components/ui/button';
 import { OrDivider, SocialAuthButtons } from '@/components/auth/SocialButtons';
+import { AUTH_ELEVATED_BUTTON_CLASS } from '@/components/auth/auth-button-styles';
 import { signInAction } from '@/lib/auth/actions';
 
 interface LoginFlowProps {
@@ -71,7 +72,7 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
           <Button
             type="button"
             onClick={() => setStep('email')}
-            className="liquid-glass-dock h-10 w-full rounded-[8px] text-[13px] font-medium text-zinc-900 dark:text-zinc-100"
+            className={AUTH_ELEVATED_BUTTON_CLASS + ' mt-0.5'}
           >
             Use another method
           </Button>
