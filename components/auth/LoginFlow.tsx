@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle } from 'lucide-react';
 
 import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
@@ -55,7 +57,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
   if (step === 'password') {
     return (
       <AuthShell title="Enter your password" description={undefined}>
-        <AuthNotice error={error} status={status} />
+        <AuthNotice error={error === 'invalid_credentials' ? undefined : error} status={status} />
 
         <p className="text-[13px] text-muted-foreground">
           {enteredEmail}
@@ -96,6 +98,22 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
             {/* masked-dots placeholder, per reference */}
             <PasswordField autoComplete="current-password" placeholder="••••••••••" />
           </div>
+          <AnimatePresence initial={false}>
+            {error === 'invalid_credentials' && (
+              <motion.div
+                initial={{ opacity: 0, y: -4, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, y: 0, height: 'auto', marginTop: 8 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                className="overflow-hidden"
+              >
+                <p className="flex items-center gap-2 text-[12.5px] leading-5 text-red-400">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <span>The email or password is incorrect.</span>
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <AuthSubmitButton>Continue</AuthSubmitButton>
           <Button
             type="button"
