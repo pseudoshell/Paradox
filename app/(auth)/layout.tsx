@@ -18,12 +18,12 @@ export default function AuthLayout({
         <Image
           src="/chaticons/paradox-original.png"
           alt=""
-          width={26}
-          height={26}
-          className="h-[26px] w-[26px] rounded-[8px]"
+          width={32}
+          height={32}
+          className="h-8 w-8 rounded-[9px]"
           priority
         />
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">Paradox</span>
+        <span className="text-[17px] font-semibold tracking-[-0.02em]">Paradox</span>
       </Link>
       <div className="w-full">{children}</div>
       <p className="absolute bottom-6 left-6 max-w-[220px] text-[13px] leading-5 text-muted-foreground">
