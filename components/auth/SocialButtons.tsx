@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AUTH_ELEVATED_BUTTON_CLASS } from './auth-button-styles';
+import { AUTH_SECONDARY_BUTTON_CLASS } from './auth-button-styles';
 
 function GoogleIcon() {
   return (
@@ -21,7 +21,7 @@ function GitHubIcon() {
 }
 
 const SOCIAL_BUTTON_CLASS =
-  AUTH_ELEVATED_BUTTON_CLASS;
+  AUTH_SECONDARY_BUTTON_CLASS;
 
 function SocialButton({ icon, label }: { icon: ReactNode; label: string }) {
   return (

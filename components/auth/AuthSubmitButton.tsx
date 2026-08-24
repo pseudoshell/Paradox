@@ -4,7 +4,7 @@ import { useFormStatus } from 'react-dom';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/Spinner';
-import { AUTH_ELEVATED_BUTTON_CLASS } from './auth-button-styles';
+import { AUTH_PRIMARY_BUTTON_CLASS } from './auth-button-styles';
 import { cn } from '@/lib/utils';
 
 interface AuthSubmitButtonProps {
@@ -25,7 +25,7 @@ export function AuthSubmitButton({ children, className }: AuthSubmitButtonProps)
       disabled={pending}
       aria-busy={pending}
       className={cn(
-        AUTH_ELEVATED_BUTTON_CLASS,
+        AUTH_PRIMARY_BUTTON_CLASS,
         'mt-3',
         className,
       )}
