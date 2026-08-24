@@ -24,7 +24,8 @@ export function AuthSubmitButton({ children, className }: AuthSubmitButtonProps)
       disabled={pending}
       aria-busy={pending}
       className={cn(
-        'mt-3 h-10 w-full gap-2 rounded-[8px] text-[13px] font-medium',
+        'liquid-glass-dock mt-3 h-10 w-full gap-2 rounded-[8px] text-[13px] font-medium '
+        + 'text-zinc-900 dark:text-zinc-100',
         'disabled:opacity-60',
         className,
       )}

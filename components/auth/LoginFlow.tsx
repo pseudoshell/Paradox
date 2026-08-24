@@ -70,9 +70,8 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
           <AuthSubmitButton>Continue</AuthSubmitButton>
           <Button
             type="button"
-            variant="outline"
             onClick={() => setStep('email')}
-            className="h-10 w-full rounded-[8px] text-[13px] font-medium"
+            className="liquid-glass-dock h-10 w-full rounded-[8px] text-[13px] font-medium text-zinc-900 dark:text-zinc-100"
           >
             Use another method
           </Button>

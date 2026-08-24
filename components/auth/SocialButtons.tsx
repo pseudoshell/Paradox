@@ -21,13 +21,9 @@ function GitHubIcon() {
 }
 
 const SOCIAL_BUTTON_CLASS =
-  'flex h-9 w-full items-center justify-center gap-2 rounded-[8px] border text-[13px] font-medium '
-  + 'transition-[background-color,border-color,box-shadow] duration-200 select-none '
-  + 'border-zinc-200 bg-white text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] '
-  + 'hover:bg-zinc-50 '
-  + 'disabled:cursor-not-allowed disabled:opacity-50 '
-  + 'dark:border-white/[0.08] dark:bg-white/[0.045] dark:text-zinc-100 dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)] '
-  + 'dark:hover:bg-white/[0.08] dark:hover:border-white/[0.13]';
+  'liquid-glass-dock flex h-9 w-full items-center justify-center gap-2 rounded-[8px] text-[13px] font-medium '
+  + 'text-zinc-900 dark:text-zinc-100 select-none '
+  + 'disabled:cursor-not-allowed disabled:opacity-50';
 
 function SocialButton({ icon, label }: { icon: ReactNode; label: string }) {
   return (
