@@ -542,26 +542,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Cost-Effective']
   },
   {
-    id: 'anthropic/claude-fable-5',
-    name: 'Claude Fable 5',
-    provider: 'perplexity',
-    description: "Anthropic's most capable frontier model for the hardest reasoning, long-horizon agentic work, and premium knowledge-work tasks, accessed via Perplexity Agent API.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '128k tokens',
-    pricing: { input: '$10.00 / 1M', output: '$50.00 / 1M' },
-    tags: ['Reasoning', 'Agentic', 'Frontier']
-  },
-  {
-    id: 'anthropic/claude-opus-5',
-    name: 'Claude Opus 5',
-    provider: 'perplexity',
-    description: "Anthropic's next-generation Opus model for complex agentic coding, enterprise work, and advanced reasoning, accessed via Perplexity Agent API.",
-    contextWindow: '1M tokens',
-    maxOutputTokens: '128k tokens',
-    pricing: { input: '$5.00 / 1M', output: '$25.00 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
-  },
-  {
     id: 'google/gemini-3.5-flash-lite',
     name: 'Gemini 3.5 Flash Lite',
     provider: 'perplexity',
