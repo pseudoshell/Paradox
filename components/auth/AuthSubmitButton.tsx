@@ -26,7 +26,7 @@ export function AuthSubmitButton({ children, className }: AuthSubmitButtonProps)
       aria-busy={pending}
       className={cn(
         AUTH_ELEVATED_BUTTON_CLASS,
-        'mt-3 h-10',
+        'mt-3',
         className,
       )}
     >
