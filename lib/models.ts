@@ -315,6 +315,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Coding', 'Cost-Effective']
   },
   {
+    id: 'xai/grok-4.6',
+    name: 'Grok 4.6',
+    provider: 'perplexity',
+    description: "xAI's Grok 4.6 for frontier reasoning and agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '256k tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$2.00 / 1M', output: '$6.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
+  },
+  {
     id: 'xai/grok-4.5',
     name: 'Grok 4.5',
     provider: 'perplexity',
@@ -323,6 +333,15 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     pricing: { input: '$2.00 / 1M (<=200k) | $4.00 / 1M (>200k)', output: '$6.00 / 1M (<=200k) | $12.00 / 1M (>200k)' },
     tags: ['Reasoning', 'Coding', 'Multimodal', 'Agentic'],
     agentApi: { reasoningEffort: 'medium' }
+  },
+  {
+    id: 'xai/grok-4.3',
+    name: 'Grok 4.3',
+    provider: 'perplexity',
+    description: "xAI's long-context foundation model for reasoning, coding, agentic tool use, and high-accuracy professional work.",
+    contextWindow: '1M tokens',
+    pricing: { input: '$1.25 / 1M (<=200k) | $2.50 / 1M (>200k)', output: '$2.50 / 1M (<=200k) | $5.00 / 1M (>200k)' },
+    tags: ['Reasoning', 'Coding', 'Agentic']
   },
   {
     id: 'xai/grok-4.20-reasoning',
@@ -352,15 +371,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Coding', 'Agentic']
   },
   {
-    id: 'xai/grok-4.3',
-    name: 'Grok 4.3',
-    provider: 'perplexity',
-    description: "xAI's long-context foundation model for reasoning, coding, agentic tool use, and high-accuracy professional work.",
-    contextWindow: '1M tokens',
-    pricing: { input: '$1.25 / 1M (<=200k) | $2.50 / 1M (>200k)', output: '$2.50 / 1M (<=200k) | $5.00 / 1M (>200k)' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
-  },
-  {
     id: 'perplexity/glm-5.2',
     name: 'GLM 5.2',
     provider: 'perplexity',
@@ -369,6 +379,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     maxOutputTokens: '128k tokens',
     pricing: { input: '$1.40 / 1M', output: '$4.40 / 1M' },
     tags: ['Reasoning', 'Coding', 'Agentic']
+  },
+  {
+    id: 'perplexity/kimi-k3',
+    name: 'Kimi K3',
+    provider: 'perplexity',
+    description: "Moonshot AI's Kimi K3 frontier model for reasoning and agentic workflows, accessed via Perplexity Agent API.",
+    contextWindow: '256k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Frontier']
   },
   {
     id: 'perplexity/kimi-k2.7-code',
@@ -572,16 +592,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Cost-Effective']
   },
   {
-    id: 'xai/grok-4.6',
-    name: 'Grok 4.6',
-    provider: 'perplexity',
-    description: "xAI's Grok 4.6 for frontier reasoning and agentic workloads, accessed via Perplexity Agent API.",
-    contextWindow: '256k tokens',
-    maxOutputTokens: '128k tokens',
-    pricing: { input: '$2.00 / 1M', output: '$6.00 / 1M' },
-    tags: ['Reasoning', 'Agentic', 'Frontier']
-  },
-  {
     id: 'perplexity/deepseek-v4-flash-0731',
     name: 'DeepSeek V4 Flash',
     provider: 'perplexity',
@@ -590,16 +600,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     maxOutputTokens: '64k tokens',
     pricing: { input: '$0.13 / 1M', output: '$0.26 / 1M' },
     tags: ['Fast', 'Reasoning', 'Cost-Effective']
-  },
-  {
-    id: 'perplexity/kimi-k3',
-    name: 'Kimi K3',
-    provider: 'perplexity',
-    description: "Moonshot AI's Kimi K3 frontier model for reasoning and agentic workflows, accessed via Perplexity Agent API.",
-    contextWindow: '256k tokens',
-    maxOutputTokens: '64k tokens',
-    pricing: { input: '$3.00 / 1M', output: '$15.00 / 1M' },
-    tags: ['Reasoning', 'Agentic', 'Frontier']
   },
   // --- INCEPTION LABS PROVIDER ---
   {
@@ -715,15 +715,6 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Reasoning', 'Agentic', 'Tool Use', 'Open Weights']
   },
   {
-    id: 'nvidia/nemotron-3-super-120b-a12b',
-    name: 'Nemotron 3 Super',
-    provider: 'nvidia',
-    description: "NVIDIA's efficient 120B MoE model for long-context reasoning, collaborative agents, tool use, and high-volume workloads.",
-    contextWindow: '1M tokens',
-    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
-    tags: ['Reasoning', 'Agentic', 'Tool Use', 'Long Context']
-  },
-  {
     id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     name: 'Nemotron 3.5 Lightning 30B',
     provider: 'nvidia',
@@ -732,6 +723,15 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     maxOutputTokens: '16k tokens',
     pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
     tags: ['Reasoning', 'Fast', 'Agentic']
+  },
+  {
+    id: 'nvidia/nemotron-3-super-120b-a12b',
+    name: 'Nemotron 3 Super',
+    provider: 'nvidia',
+    description: "NVIDIA's efficient 120B MoE model for long-context reasoning, collaborative agents, tool use, and high-volume workloads.",
+    contextWindow: '1M tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Reasoning', 'Agentic', 'Tool Use', 'Long Context']
   },
   {
     id: 'openai/gpt-oss-20b',
