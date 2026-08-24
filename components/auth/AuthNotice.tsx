@@ -32,20 +32,20 @@ export function AuthNotice({
   const isError = Boolean(error);
 
   return (
-    <div
+    <p
       role={isError ? 'alert' : 'status'}
       className={
         isError
-          ? 'mb-4 flex items-start gap-2.5 rounded-[10px] border border-red-500/20 bg-red-500/[0.06] px-3.5 py-2.5 text-[12.5px] leading-5 text-red-300'
-          : 'mb-4 flex items-start gap-2.5 rounded-[10px] border border-emerald-500/20 bg-emerald-500/[0.06] px-3.5 py-2.5 text-[12.5px] leading-5 text-emerald-300'
+          ? 'mb-4 flex items-center gap-2 text-[12.5px] leading-5 text-red-400'
+          : 'mb-4 flex items-center gap-2 text-[12.5px] leading-5 text-emerald-400'
       }
     >
       {isError ? (
-        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+        <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       ) : (
-        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       )}
       <span>{message}</span>
-    </div>
+    </p>
   );
 }

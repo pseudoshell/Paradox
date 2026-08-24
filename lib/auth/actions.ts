@@ -50,7 +50,9 @@ export async function signInAction(formData: FormData): Promise<never> {
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
-    redirect(authPath('/login', 'error', 'invalid_credentials'));
+    // Carry the email back so the password step re-opens with it prefilled.
+    redirect(authPath('/login', 'error', 'invalid_credentials') +
+      `&email=${encodeURIComponent(parsed.data.email)}`);
   }
 
   try {

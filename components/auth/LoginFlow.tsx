@@ -16,13 +16,18 @@ interface LoginFlowProps {
   error?: string;
   next: string;
   status?: string;
+  email?: string;
 }
 
 type LoginStep = 'email' | 'password';
 
-export function LoginFlow({ error, next, status }: LoginFlowProps) {
-  const [step, setStep] = useState<LoginStep>('email');
-  const [enteredEmail, setEnteredEmail] = useState('');
+export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
+  // A wrong-password redirect re-opens the password step with the email
+  // prefilled so the user can retry without starting over.
+  const [step, setStep] = useState<LoginStep>(
+    error === 'invalid_credentials' && email ? 'password' : 'email',
+  );
+  const [enteredEmail, setEnteredEmail] = useState(email ?? '');
 
   // Auth errors/status arrive as URL params from server-action redirects.
   // Strip them once displayed so refreshing no longer re-shows the banner.
@@ -31,6 +36,7 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
     const url = new URL(window.location.href);
     url.searchParams.delete('error');
     url.searchParams.delete('status');
+    url.searchParams.delete('email');
     window.history.replaceState(window.history.state, '', url);
   }, [error, status]);
 
