@@ -55,7 +55,18 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
 
         <form action={signInAction} className="mt-7 space-y-2.5">
           <input type="hidden" name="next" value={next} />
-          <input type="hidden" name="email" value={enteredEmail} />
+          {/* Visible to password managers (not display:none) so Chrome
+              associates the username+password pair and autofills. */}
+          <input
+            type="email"
+            name="email"
+            value={enteredEmail}
+            autoComplete="email"
+            readOnly
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+          />
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-[13px] font-medium text-foreground">Password</span>

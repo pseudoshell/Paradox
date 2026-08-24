@@ -6,7 +6,7 @@
 
 export const AUTH_PRIMARY_BUTTON_CLASS =
   'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] px-3 '
-  + 'text-[13px] font-medium select-none whitespace-nowrap '
+  + 'text-[13px] font-semibold select-none whitespace-nowrap '
   + 'transition-colors duration-200 '
   + 'bg-primary text-primary-foreground hover:bg-primary/90 '
   + 'active:scale-[0.99] '
