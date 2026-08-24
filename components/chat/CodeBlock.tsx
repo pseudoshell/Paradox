@@ -176,62 +176,62 @@ const CodeBlockComponent = ({ language, codeString, isStreaming = false }: CodeB
   }, [codeString, languageLabel]);
 
   return (
-    <div data-not-typeset className="code-block my-6 font-mono text-[13px]">
-      <div className="overflow-hidden rounded-[10px] border border-zinc-200/90 bg-zinc-950 dark:border-white/[0.075] dark:bg-[hsl(var(--surface-panel))]">
-        <div className="flex h-11 items-center justify-between border-b border-zinc-800/80 bg-zinc-900/90 px-3.5 dark:border-white/[0.06] dark:bg-[hsl(var(--surface-subtle))]">
-          <div className="flex min-w-0 select-none items-center gap-2">
-            <Code2 className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.8} />
-            <span className="truncate text-[12px] font-medium text-zinc-300 dark:text-zinc-300">
-              {languageLabel}
-            </span>
+      <div data-not-typeset className="code-block my-6 font-mono text-[13px]">
+        <div className="overflow-hidden rounded-[10px] border border-zinc-200 bg-zinc-50 dark:border-white/[0.075] dark:bg-[hsl(var(--surface-panel))]">
+          <div className="flex h-11 items-center justify-between border-b border-zinc-200 bg-zinc-100/70 px-3.5 dark:border-white/[0.06] dark:bg-[hsl(var(--surface-subtle))]">
+            <div className="flex min-w-0 select-none items-center gap-2">
+              <Code2 className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-500" strokeWidth={1.8} />
+              <span className="truncate text-[12px] font-medium text-zinc-600 dark:text-zinc-300">
+                {languageLabel}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setWrapLines(!wrapLines)}
+                className={cn(
+                  'flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors',
+                  'hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+                  wrapLines && 'bg-zinc-200/80 text-zinc-700 dark:bg-white/[0.08] dark:text-zinc-100',
+                )}
+                title={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
+                aria-label={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
+              >
+                <WrapText className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadClick}
+                className={cn(
+                  'flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors',
+                  'hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+                )}
+                title={`Download as ${getCodeFilename(languageLabel)}`}
+                aria-label={`Download as ${getCodeFilename(languageLabel)}`}
+              >
+                <Download className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyClick}
+                className={cn(
+                  'flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors',
+                  'hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
+                  copied && 'text-emerald-600 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300',
+                )}
+                title={copied ? 'Copied' : 'Copy code'}
+                aria-label={copied ? 'Copied' : 'Copy code'}
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setWrapLines(!wrapLines)}
+          {isStreaming ? (
+            <pre
               className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
-                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
-                wrapLines && 'bg-zinc-800 text-zinc-200 dark:bg-white/[0.08] dark:text-zinc-100',
+                codeLayoutClass,
+                'm-0 bg-transparent p-4 font-mono text-[13px] leading-[1.65] text-zinc-800 custom-scrollbar dark:text-zinc-100',
               )}
-              title={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
-              aria-label={wrapLines ? 'Unwrap lines' : 'Wrap lines'}
-            >
-              <WrapText className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadClick}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
-                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
-              )}
-              title={`Download as ${getCodeFilename(languageLabel)}`}
-              aria-label={`Download as ${getCodeFilename(languageLabel)}`}
-            >
-              <Download className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyClick}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors',
-                'hover:bg-zinc-800 hover:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100',
-                copied && 'text-emerald-400 hover:text-emerald-300 dark:text-emerald-400',
-              )}
-              title={copied ? 'Copied' : 'Copy code'}
-              aria-label={copied ? 'Copied' : 'Copy code'}
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-        </div>
-        {isStreaming ? (
-          <pre
-            className={cn(
-              codeLayoutClass,
-              'm-0 bg-transparent p-4 font-mono text-[13px] leading-[1.65] text-zinc-100 dark:text-zinc-100 custom-scrollbar',
-            )}
             style={{
               tabSize: 2,
               fontFamily: 'var(--font-jetbrains-mono), monospace',
