@@ -1,3 +1,5 @@
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: 'The email or password is incorrect.',
   invalid_input: 'Check the information you entered and try again.',
@@ -27,16 +29,23 @@ export function AuthNotice({
     return null;
   }
 
+  const isError = Boolean(error);
+
   return (
     <div
-      role={error ? 'alert' : 'status'}
+      role={isError ? 'alert' : 'status'}
       className={
-        error
-          ? 'mb-4 rounded-[8px] border border-red-500/20 bg-red-500/[0.07] px-3 py-2.5 text-[12px] leading-5 text-red-700 dark:text-red-300'
-          : 'mb-4 rounded-[8px] border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-2.5 text-[12px] leading-5 text-emerald-700 dark:text-emerald-300'
+        isError
+          ? 'mb-4 flex items-start gap-2.5 rounded-[10px] border border-red-500/20 bg-red-500/[0.06] px-3.5 py-2.5 text-[12.5px] leading-5 text-red-300'
+          : 'mb-4 flex items-start gap-2.5 rounded-[10px] border border-emerald-500/20 bg-emerald-500/[0.06] px-3.5 py-2.5 text-[12.5px] leading-5 text-emerald-300'
       }
     >
-      {message}
+      {isError ? (
+        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+      ) : (
+        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+      )}
+      <span>{message}</span>
     </div>
   );
 }

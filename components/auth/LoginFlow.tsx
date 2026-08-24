@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import { EmailField, PasswordField } from '@/components/auth/AuthFields';
@@ -23,6 +23,16 @@ type LoginStep = 'email' | 'password';
 export function LoginFlow({ error, next, status }: LoginFlowProps) {
   const [step, setStep] = useState<LoginStep>('email');
   const [enteredEmail, setEnteredEmail] = useState('');
+
+  // Auth errors/status arrive as URL params from server-action redirects.
+  // Strip them once displayed so refreshing no longer re-shows the banner.
+  useEffect(() => {
+    if (!error && !status) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('error');
+    url.searchParams.delete('status');
+    window.history.replaceState(window.history.state, '', url);
+  }, [error, status]);
 
   const handleEmailContinue = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
