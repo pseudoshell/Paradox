@@ -30,6 +30,15 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
     error === 'invalid_credentials' && email ? 'password' : 'email',
   );
   const [enteredEmail, setEnteredEmail] = useState(email ?? '');
+  // The wrong-password error belongs to the password step only; navigating
+  // back to the email step dismisses it.
+  const [errorDismissed, setErrorDismissed] = useState(false);
+  const showCredentialsError = error === 'invalid_credentials' && !errorDismissed;
+
+  const backToEmailStep = () => {
+    setErrorDismissed(true);
+    setStep('email');
+  };
 
   // Auth errors/status arrive as URL params from server-action redirects.
   // Strip them once displayed so refreshing no longer re-shows the banner.
@@ -51,6 +60,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
       return;
     }
     setEnteredEmail(email);
+    setErrorDismissed(false);
     setStep('password');
   };
 
@@ -64,7 +74,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
           {' · '}
           <button
             type="button"
-            onClick={() => setStep('email')}
+            onClick={backToEmailStep}
             className="font-medium text-foreground underline underline-offset-2 hover:no-underline"
           >
             Edit
@@ -97,27 +107,27 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
             </div>
             {/* masked-dots placeholder, per reference */}
             <PasswordField autoComplete="current-password" placeholder="••••••••••" />
+            <AnimatePresence initial={false}>
+              {showCredentialsError && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className="overflow-hidden"
+                >
+                  <p className="flex items-center gap-2 pt-2 text-[12.5px] leading-5 text-red-400">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    <span>The email or password is incorrect.</span>
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-          <AnimatePresence initial={false}>
-            {error === 'invalid_credentials' && (
-              <motion.div
-                initial={{ opacity: 0, y: -4, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, y: 0, height: 'auto', marginTop: 8 }}
-                exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="overflow-hidden"
-              >
-                <p className="flex items-center gap-2 text-[12.5px] leading-5 text-red-400">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                  <span>The email or password is incorrect.</span>
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
           <AuthSubmitButton>Continue</AuthSubmitButton>
           <Button
             type="button"
-            onClick={() => setStep('email')}
+            onClick={backToEmailStep}
             className={AUTH_SECONDARY_BUTTON_CLASS}
           >
             Use another method
@@ -135,9 +145,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
   }
 
   return (
-    <AuthShell
-      title="Welcome back"
-      description="Sign in to continue to your chats, research, and artifacts."
+      <AuthShell title="Welcome back" description="Sign in to continue to your chats, research, and artifacts."
       footer={
         <>
           New to Paradox?{' '}
@@ -147,7 +155,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
         </>
       }
     >
-      <AuthNotice error={error} status={status} />
+      <AuthNotice error={!errorDismissed && error !== 'invalid_credentials' ? error : undefined} status={status} />
 
       <SocialAuthButtons />
 
