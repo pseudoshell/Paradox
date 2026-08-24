@@ -18,7 +18,7 @@ export function AuthShell({
     <div className="mx-auto w-full max-w-[300px]">
       <Link
         href="/"
-        className="mb-5 flex items-center text-foreground"
+        className="mb-7 flex items-center text-foreground"
         aria-label="Paradox home"
       >
         <Image
@@ -40,7 +40,7 @@ export function AuthShell({
         </p>
       ) : null}
 
-      <div className="mt-7">{children}</div>
+      <div className="mt-6">{children}</div>
 
       {footer ? (
         <div className="mt-6 text-center text-[13px] text-muted-foreground">

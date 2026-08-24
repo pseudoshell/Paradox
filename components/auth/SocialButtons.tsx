@@ -40,7 +40,7 @@ function SocialButton({ icon, label }: { icon: ReactNode; label: string }) {
 
 export function SocialAuthButtons() {
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <SocialButton icon={<GoogleIcon />} label="Continue with Google" />
       <SocialButton icon={<GitHubIcon />} label="Continue with GitHub" />
     </div>

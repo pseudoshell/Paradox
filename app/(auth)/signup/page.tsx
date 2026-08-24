@@ -27,10 +27,10 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
     >
       <AuthNotice error={params.error} />
       <SocialAuthButtons />
-      <div className="mt-5">
+      <div className="mt-4">
         <OrDivider label="Or continue with" />
       </div>
-      <form action={signUpAction} className="mt-5 space-y-2.5">
+      <form action={signUpAction} className="mt-4 space-y-2.5">
         <EmailField />
         <PasswordField autoComplete="new-password" />
         <PasswordField
