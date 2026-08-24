@@ -177,8 +177,8 @@ const CodeBlockComponent = ({ language, codeString, isStreaming = false }: CodeB
 
   return (
       <div data-not-typeset className="code-block my-6 font-mono text-[13px]">
-        <div className="overflow-hidden rounded-[10px] border border-zinc-200 bg-zinc-50 dark:border-white/[0.08] dark:bg-[hsl(var(--surface-panel))]">
-          <div className="flex h-11 items-center justify-between border-b border-zinc-200 bg-zinc-100/70 px-3.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
+        <div className="overflow-hidden rounded-[10px] border border-zinc-200 bg-zinc-50 dark:border-transparent dark:bg-[hsl(var(--surface-panel))]">
+          <div className="flex h-11 items-center justify-between border-b border-zinc-200 bg-zinc-100/70 px-3.5 dark:border-transparent dark:bg-white/[0.06]">
             <div className="flex min-w-0 select-none items-center gap-2">
               <Code2 className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-500" strokeWidth={1.8} />
               <span className="truncate text-[12px] font-medium text-zinc-600 dark:text-zinc-300">
