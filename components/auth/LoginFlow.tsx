@@ -113,9 +113,11 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                   className="overflow-hidden"
                 >
+                  {/* padding lives on the inner node so height:0 clips everything,
+                      making the reveal start cleanly from behind the field */}
                   <p className="flex items-center gap-2 pt-2 text-[12.5px] leading-5 text-red-400">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span>The email or password is incorrect.</span>
