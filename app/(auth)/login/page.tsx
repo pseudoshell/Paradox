@@ -4,6 +4,7 @@ import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
+import { OrDivider, SocialAuthButtons } from '@/components/auth/SocialButtons';
 import { signInAction } from '@/lib/auth/actions';
 import { resolveSafeReturnPath } from '@/lib/auth/http';
 
@@ -33,7 +34,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       }
     >
       <AuthNotice error={params.error} status={params.status} />
-      <form action={signInAction} className="space-y-2.5">
+      <SocialAuthButtons />
+      <div className="mt-4">
+        <OrDivider label="Or continue with" />
+      </div>
+      <form action={signInAction} className="mt-4 space-y-2.5">
         <input type="hidden" name="next" value={next} />
         <EmailField />
         <PasswordField autoComplete="current-password" />
