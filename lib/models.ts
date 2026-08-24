@@ -59,10 +59,10 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Cost-Effective', 'Multimodal']
   },
   {
-    id: 'gemini-3.1-pro-preview',
+    id: 'google/gemini-3.1-pro-preview',
     name: 'Gemini 3.1 Pro (Preview)',
-    provider: 'google',
-    description: "Google's advanced preview model for complex problem solving, multimodal reasoning, and agentic coding.",
+    provider: 'perplexity',
+    description: "Google's advanced preview model for complex problem solving, multimodal reasoning, and agentic coding, accessed via Perplexity Agent API.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$2.00 / 1M (<=200k) | $4.00 / 1M (>200k)', output: '$12.00 / 1M (<=200k) | $18.00 / 1M (>200k)' },
@@ -89,10 +89,10 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Cost-Effective', 'Multimodal', 'High Throughput']
   },
   {
-    id: 'gemini-3-flash-preview',
+    id: 'google/gemini-3-flash-preview',
     name: 'Gemini 3 Flash (Preview)',
-    provider: 'google',
-    description: "Google's fast multimodal preview model for agentic coding, reasoning, and computer-use workflows.",
+    provider: 'perplexity',
+    description: "Google's fast multimodal preview model for agentic coding, reasoning, and computer-use workflows, accessed via Perplexity Agent API.",
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$0.50 / 1M', output: '$3.00 / 1M' },
