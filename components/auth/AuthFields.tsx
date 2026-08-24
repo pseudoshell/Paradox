@@ -10,7 +10,7 @@ const AUTH_INPUT_CLASS =
   + 'transition-[border-color,box-shadow,background-color] duration-200 '
   + 'placeholder:text-zinc-400 '
   + 'hover:bg-zinc-200/70 '
-  + 'focus-visible:border-blue-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 '
+  + 'focus-visible:border-blue-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:ring-offset-0 '
   + 'dark:bg-white/[0.05] dark:text-zinc-100 '
   + 'dark:placeholder:text-zinc-500 '
   + 'dark:hover:bg-white/[0.08] '
