@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const AUTH_INPUT_CLASS =
-  'h-10 w-full rounded-[8px] border border-transparent bg-zinc-200/80 text-sm text-zinc-900 '
-  + 'transition-[border-color,box-shadow,background-color] duration-200 '
-  + 'placeholder:text-zinc-500 '
-  + 'hover:bg-zinc-200 '
-  + 'focus-visible:border-blue-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:ring-offset-0 focus-visible:bg-white '
-  + 'dark:bg-white/[0.05] dark:text-zinc-100 '
+  'h-10 w-full rounded-[8px] border border-zinc-300/80 bg-white text-sm text-zinc-900 '
+  + 'shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] duration-200 '
+  + 'placeholder:text-zinc-400 '
+  + 'hover:border-zinc-400/70 '
+  + 'focus-visible:border-blue-500/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:ring-offset-0 '
+  + 'dark:border-transparent dark:bg-white/[0.05] dark:text-zinc-100 dark:shadow-none '
   + 'dark:placeholder:text-zinc-500 '
   + 'dark:hover:bg-white/[0.08] '
   + 'dark:focus-visible:border-blue-500/80 dark:focus-visible:ring-blue-500/25 dark:focus-visible:bg-transparent';

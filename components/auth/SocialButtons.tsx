@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { AUTH_SECONDARY_BUTTON_CLASS } from './auth-button-styles';
 
 function GoogleIcon() {
