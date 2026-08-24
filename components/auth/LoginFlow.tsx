@@ -40,7 +40,7 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
       <AuthShell title="Enter your password" description={undefined}>
         <AuthNotice error={error} status={status} />
 
-        <p className="text-center text-[13px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {enteredEmail}
           {' · '}
           <button
