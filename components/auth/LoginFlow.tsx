@@ -66,7 +66,8 @@ export function LoginFlow({ error, next, status }: LoginFlowProps) {
                 Forgot?
               </Link>
             </div>
-            <PasswordField autoComplete="current-password" />
+            {/* no placeholder: the field shows masked dots only, per reference */}
+            <PasswordField autoComplete="current-password" placeholder="" />
           </div>
           <AuthSubmitButton>Continue</AuthSubmitButton>
           <Button

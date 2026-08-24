@@ -43,11 +43,13 @@ export function PasswordField({
   hint,
   label = 'Password',
   name = 'password',
+  placeholder,
 }: {
   autoComplete: 'current-password' | 'new-password';
   hint?: string;
   label?: string;
   name?: string;
+  placeholder?: string;
 }) {
   const [visible, setVisible] = useState(false);
 
@@ -62,7 +64,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           minLength={autoComplete === 'new-password' ? 8 : 1}
           maxLength={128}
-          placeholder={label}
+          placeholder={placeholder ?? label}
           className={`${AUTH_INPUT_CLASS} pr-9`}
           required
         />
