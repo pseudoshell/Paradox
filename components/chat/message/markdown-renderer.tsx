@@ -38,7 +38,7 @@ const MarkdownCode = memo(({ className, children, ...props }: any) => {
   const context = useMessageMarkdownContext();
   const match = /language-(\w+)/.exec(className || '');
   if (!match) {
-    return <code {...props} className="bg-secondary/30 px-1.5 py-0.5 rounded-md text-[0.9em]">{children}</code>;
+    return <code {...props} className="rounded-md bg-zinc-500/[0.12] px-1.5 py-0.5 text-[0.9em] dark:bg-secondary/30">{children}</code>;
   }
   return (
     <CodeBlock
