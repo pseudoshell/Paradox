@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { EmailField, PasswordField } from '@/components/auth/AuthFields';
 import { AuthNotice } from '@/components/auth/AuthNotice';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -42,7 +41,6 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         />
         <AuthSubmitButton>
           Create account
-          <ArrowRight className="h-3.5 w-3.5" />
         </AuthSubmitButton>
       </form>
       <p className="mt-4 text-left text-[11px] leading-5 text-muted-foreground">
