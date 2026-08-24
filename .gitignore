@@ -247,3 +247,6 @@ AGENTS.md
 
 # Scaffolder/generator local config (untracked; kept on disk for tooling)
 .paradox-config/
+
+# Skills installer lockfile (agent-local tooling)
+skills-lock.json
