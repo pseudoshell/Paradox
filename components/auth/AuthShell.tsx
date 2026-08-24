@@ -18,7 +18,7 @@ export function AuthShell({
     <div className="mx-auto w-full max-w-[300px]">
       <Link
         href="/"
-        className="mb-6 flex items-center text-foreground"
+        className="mb-4 flex items-center text-foreground"
         aria-label="Paradox home"
       >
         <Image
