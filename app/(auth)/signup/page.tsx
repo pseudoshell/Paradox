@@ -31,7 +31,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         <OrDivider label="Or continue with" />
       </div>
       <form action={signUpAction} className="mt-4 space-y-2.5">
-        <EmailField />
+        {/* autocomplete off: suppress the browser password-manager dropdown
+            on the signup email field */}
+        <EmailField autoComplete="off" />
         <PasswordField autoComplete="new-password" />
         <PasswordField
           autoComplete="new-password"
