@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { Folder, MessageSquare, Puzzle, Settings, SquarePen } from 'lucide-react';
+import { Folder, Puzzle, Settings, SquarePen } from 'lucide-react';
 import { MOTION_EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { CommandActionId } from './registry';
@@ -69,8 +69,8 @@ export function CommandPaletteRow({
       onMouseEnter={onHighlight}
       onPointerMove={onHighlight}
       className={cn(
-        'group relative flex h-11 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-2.5 text-left outline-none',
-        'text-zinc-600 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] dark:text-zinc-400',
+        'group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-3 text-left outline-none',
+        'text-zinc-700 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] dark:text-zinc-300',
         !isSelected && isPointerNavigationEnabled && 'hover:text-zinc-900 dark:hover:text-zinc-100',
         isSelected && 'text-zinc-950 dark:text-zinc-50',
       )}
@@ -78,46 +78,38 @@ export function CommandPaletteRow({
       {isSelected && (
         <motion.span
           layoutId="command-palette-selection"
-          className="pointer-events-none absolute inset-0 rounded-[10px] bg-black/[0.07] dark:bg-white/[0.08]"
+          className="pointer-events-none absolute inset-0 rounded-lg bg-black/[0.07] dark:bg-white/[0.1]"
           transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE_OUT }}
         />
       )}
 
-      <div className="relative z-10 flex min-w-0 items-center gap-3">
-        <span
-          className={cn(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border transition-colors duration-[var(--motion-duration-fast)]',
-            isSelected
-              ? 'border-foreground/[0.09] bg-foreground/[0.06] text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.07] dark:text-zinc-200'
-              : 'border-foreground/[0.05] bg-foreground/[0.03] text-zinc-400 dark:border-white/[0.05] dark:bg-white/[0.03] dark:text-zinc-500',
-          )}
-        >
-          {item.type === 'action' ? (
+      {item.type === 'action' ? (
+        <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+          <span
+            className={cn(
+              'shrink-0 transition-colors duration-[var(--motion-duration-fast)]',
+              isSelected ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500',
+            )}
+          >
             <CommandActionIcon id={item.id} />
-          ) : (
-            <MessageSquare className="h-[13px] w-[13px]" strokeWidth={1.9} />
-          )}
-        </span>
-        <span
-          className={cn(
-            'min-w-0 truncate',
-            item.type === 'action' ? 'text-[13px] font-medium' : 'text-[13px] font-normal',
-          )}
-        >
-          {item.title}
-        </span>
-      </div>
-
-      {item.type === 'chat' ? (
-        <span
-          className={cn(
-            'relative z-10 shrink-0 pl-4 text-[10.5px] tabular-nums transition-colors duration-[var(--motion-duration-fast)]',
-            isSelected ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-400/90 dark:text-zinc-600',
-          )}
-        >
-          {getRelativeTime(item.updatedAt)}
-        </span>
-      ) : null}
+          </span>
+          <span className="truncate text-[13px] font-medium">{item.title}</span>
+        </div>
+      ) : (
+        <>
+          <span className="relative z-10 min-w-0 flex-1 truncate pr-4 text-[13px]">
+            {item.title}
+          </span>
+          <span
+            className={cn(
+              'relative z-10 shrink-0 text-[10.5px] tabular-nums transition-colors duration-[var(--motion-duration-fast)]',
+              isSelected ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-400/90 dark:text-zinc-600',
+            )}
+          >
+            {getRelativeTime(item.updatedAt)}
+          </span>
+        </>
+      )}
     </button>
   );
 }
