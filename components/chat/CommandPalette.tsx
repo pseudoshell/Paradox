@@ -311,8 +311,8 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
         </div>
 
         {/* Results */}
-        <div className="relative min-h-0 flex-1">
-        <div className="sidebar-scroll max-h-[min(420px,calc(100dvh-150px))] space-y-px overflow-y-auto px-1.5 pb-16 pt-1.5">
+        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 pt-1.5">
           {flatItems.length === 0 ? (
             <div className="flex min-h-32 flex-col items-center justify-center px-4 py-8 text-center select-none">
               <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
@@ -345,8 +345,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
           })}
         </div>
 
-        <div className="command-palette-footer-blur pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-9 select-none items-center justify-between px-4 text-[10.5px] text-zinc-400 dark:text-zinc-600">
+        <div className="flex h-9 shrink-0 select-none items-center justify-between border-t border-black/[0.05] px-4 text-[10.5px] text-zinc-400 dark:border-white/[0.05] dark:text-zinc-600">
           <span className="flex items-center gap-3">
             <span className="flex items-center gap-1.5">
               <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↑↓</kbd>
