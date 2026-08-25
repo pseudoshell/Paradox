@@ -312,7 +312,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
 
         {/* Results */}
         <div className="flex min-h-0 flex-1 flex-col">
-        <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 pt-1.5">
+        <div className="sidebar-scroll min-h-0 w-full flex-1 max-h-[min(420px,calc(100dvh-190px))] overflow-y-auto px-1.5 pb-2 pt-1.5">
           {flatItems.length === 0 ? (
             <div className="flex min-h-32 flex-col items-center justify-center px-4 py-8 text-center select-none">
               <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
