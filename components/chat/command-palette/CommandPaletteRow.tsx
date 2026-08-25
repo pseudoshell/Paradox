@@ -69,7 +69,7 @@ export function CommandPaletteRow({
       onMouseEnter={onHighlight}
       onPointerMove={onHighlight}
       className={cn(
-        'group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-3 text-left outline-none',
+        'group relative flex h-9 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-2.5 text-left outline-none',
         'text-zinc-700 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] dark:text-zinc-300',
         !isSelected && isPointerNavigationEnabled && 'hover:text-zinc-900 dark:hover:text-zinc-100',
         isSelected && 'text-zinc-950 dark:text-zinc-50',
