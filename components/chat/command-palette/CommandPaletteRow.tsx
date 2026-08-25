@@ -78,7 +78,7 @@ export function CommandPaletteRow({
       {isSelected && (
         <motion.span
           layoutId="command-palette-selection"
-          className="pointer-events-none absolute inset-0 rounded-lg bg-black/[0.07] dark:bg-white/[0.1]"
+          className="pointer-events-none absolute inset-0 rounded-lg bg-black/[0.05] dark:bg-white/[0.05]"
           transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE_OUT }}
         />
       )}
