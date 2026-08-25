@@ -312,6 +312,9 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
             }}
             className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-normal tracking-normal text-zinc-900 outline-none placeholder:text-zinc-400/90 dark:text-zinc-100 dark:placeholder:text-zinc-600"
           />
+          <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded-[6px] border border-foreground/[0.08] bg-foreground/[0.03] px-1.5 text-[10px] font-medium text-muted-foreground">
+            ESC
+          </kbd>
         </div>
 
         {/* Results */}
@@ -331,7 +334,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
             return (
               <div key={`${item.type}-${item.id}`}>
                 {categoryHeader && (
-                  <p className={cn('select-none px-3 pb-1 text-[10.5px] font-medium text-zinc-400/90 dark:text-zinc-600', index === 0 ? 'pt-1' : 'pt-2.5')}>
+                  <p className={cn('select-none px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-zinc-400/80 dark:text-zinc-600', index === 0 ? 'pt-1.5' : 'pt-3')}>
                     {categoryHeader}
                   </p>
                 )}
@@ -350,8 +353,20 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
         </div>
 
         <div className="command-palette-footer-blur pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-8 select-none items-center justify-end px-4 text-[10.5px] font-normal text-zinc-400 dark:text-zinc-600">
-          {totalCount} {totalCount === 1 ? 'thread' : 'threads'}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-9 select-none items-center justify-between px-4 text-[10.5px] text-zinc-400 dark:text-zinc-600">
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↑↓</kbd>
+              navigate
+            </span>
+            <span className="flex items-center gap-1.5">
+              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↵</kbd>
+              select
+            </span>
+          </span>
+          <span>
+            {totalCount} {totalCount === 1 ? 'thread' : 'threads'}
+          </span>
         </div>
         </div>
 
