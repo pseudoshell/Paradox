@@ -882,6 +882,35 @@ html[data-answer-font='serif'] .typeset-chat {
   background: hsl(200, 20%, 50%);
 }
 
+/* Code block scrollbars — hidden until the block is hovered */
+.code-block pre.custom-scrollbar {
+  scrollbar-color: transparent transparent;
+}
+
+.code-block pre.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.code-block pre.custom-scrollbar:hover {
+  scrollbar-color: hsl(200, 20%, 40%) transparent;
+}
+
+.code-block pre.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: hsl(200, 20%, 40%);
+}
+
+.code-block pre.custom-scrollbar:hover::-webkit-scrollbar-thumb:hover {
+  background: hsl(200, 20%, 50%);
+}
+
+.dark .code-block pre.custom-scrollbar:hover {
+  scrollbar-color: hsl(200, 15%, 45%) transparent;
+}
+
+.dark .code-block pre.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: hsl(200, 15%, 45%);
+}
+
 /* Sidebar scrollbar — hidden by default, appears on hover */
 .sidebar-scroll {
   scrollbar-width: none;
