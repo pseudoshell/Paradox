@@ -205,28 +205,22 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     }
   }, [flatItems, onClose, onNavigate, onOpenSettings]);
 
-  // Radix handles Escape; this listener owns list navigation and selection.
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        if (flatItems.length === 0) return;
-        setSelectedIndex((previous) => (previous + 1) % flatItems.length);
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        if (flatItems.length === 0) return;
-        setSelectedIndex((previous) => (previous - 1 + flatItems.length) % flatItems.length);
-      } else if (event.key === 'Enter') {
-        event.preventDefault();
-        triggerAction(selectedIndex);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [flatItems.length, isOpen, selectedIndex, triggerAction]);
+  // List navigation lives on the input: the palette always focuses it on open,
+  // so key handling is deterministic and never depends on window listeners.
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (flatItems.length === 0) return;
+      setSelectedIndex((previous) => (previous + 1) % flatItems.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (flatItems.length === 0) return;
+      setSelectedIndex((previous) => (previous - 1 + flatItems.length) % flatItems.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      triggerAction(selectedIndex);
+    }
+  };
 
   // Scroll selected active item into view
   useEffect(() => {
@@ -299,7 +293,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
                   <DialogPrimitive.Title className="sr-only">Search threads</DialogPrimitive.Title>
                   <DialogPrimitive.Description className="sr-only">Search and browse saved chat sessions</DialogPrimitive.Description>
         {/* Search */}
-        <div className="relative flex h-[52px] items-center gap-2.5 border-b border-black/[0.065] px-4 dark:border-white/[0.075]">
+        <div className="relative flex h-[52px] items-center gap-2.5 border-b border-black/[0.05] px-4 dark:border-white/[0.05]">
           <Search className="h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.9} />
           <input
             ref={inputRef}
@@ -310,6 +304,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
               setSearchQuery(e.target.value);
               setSelectedIndex(0);
             }}
+            onKeyDown={handleInputKeyDown}
             className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-normal tracking-normal text-zinc-900 outline-none placeholder:text-zinc-400/90 dark:text-zinc-100 dark:placeholder:text-zinc-600"
           />
           <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded-[6px] border border-foreground/[0.08] bg-foreground/[0.03] px-1.5 text-[10px] font-medium text-muted-foreground">
@@ -334,7 +329,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
             return (
               <div key={`${item.type}-${item.id}`}>
                 {categoryHeader && (
-                  <p className={cn('select-none px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-zinc-400/80 dark:text-zinc-600', index === 0 ? 'pt-1.5' : 'pt-3')}>
+                  <p className={cn('select-none px-3 pb-1 text-[11px] font-medium text-zinc-400/90 dark:text-zinc-600', index === 0 ? 'pt-1.5' : 'pt-3')}>
                     {categoryHeader}
                   </p>
                 )}
