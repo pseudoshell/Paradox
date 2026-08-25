@@ -205,17 +205,15 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     }
   }, [flatItems, onClose, onNavigate, onOpenSettings]);
 
-  // List navigation lives on the input: the palette always focuses it on open,
-  // so key handling is deterministic and never depends on window listeners.
+  // List navigation clamps at the ends - no wrap-around, matching production
+  // palette behavior (Raycast/Linear): reaching the last item stops there.
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (flatItems.length === 0) return;
-      setSelectedIndex((previous) => (previous + 1) % flatItems.length);
+      setSelectedIndex((previous) => Math.min(previous + 1, flatItems.length - 1));
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      if (flatItems.length === 0) return;
-      setSelectedIndex((previous) => (previous - 1 + flatItems.length) % flatItems.length);
+      setSelectedIndex((previous) => Math.max(previous - 1, 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
       triggerAction(selectedIndex);
@@ -314,7 +312,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
 
         {/* Results */}
         <div className="relative min-h-0 flex-1">
-        <div className="sidebar-scroll max-h-[min(420px,calc(100dvh-150px))] space-y-px overflow-y-auto px-1.5 pb-10 pt-1.5">
+        <div className="sidebar-scroll max-h-[min(420px,calc(100dvh-150px))] space-y-px overflow-y-auto px-1.5 pb-16 pt-1.5">
           {flatItems.length === 0 ? (
             <div className="flex min-h-32 flex-col items-center justify-center px-4 py-8 text-center select-none">
               <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
