@@ -1,7 +1,7 @@
-import type { ResearchStep } from '@/lib/research/parser';
-import { normalizeSourceCollection } from '@/lib/research/source-normalization';
-import { decodeSearchTaskMarkerAttribute } from '@/lib/streaming/search-task-stream';
-import type { SearchData } from './types';
+import type { ResearchStep } from '../../../lib/research/parser.ts';
+import { normalizeSourceCollection } from '../../../lib/research/source-normalization.ts';
+import { decodeSearchTaskMarkerAttribute } from '../../../lib/streaming/search-task-stream.ts';
+import type { SearchData, SearchResult } from './types.ts';
 
 export function processThinkingContent(content: string) {
   let mainContent = content;
@@ -45,33 +45,88 @@ export function processThinkingContent(content: string) {
   return { thinking: thoughts.join('\n\n').trim(), mainContent };
 }
 
-export function extractSearchData(content: string) {
-  let searchLoadingQuery: string | null = null;
-  let searchData: SearchData | null = null;
-  let cleanContent = content;
-  let toolSteps: string[] = [];
-  const resultsMatch = content.match(/<search-results>([\s\S]*?)<\/search-results>/);
-  if (resultsMatch) {
+export interface ExtractedSearchResults {
+  cleanContent: string;
+  searchData: SearchData | null;
+}
+
+export interface ExtractedSearchLoading {
+  cleanContent: string;
+  searchLoadingQuery: string | null;
+  toolSteps: string[];
+}
+
+export function parseSearchResultsBlocks(content: string): ExtractedSearchResults {
+  const resultsRegex = /<search-results(?:\s+[^>]*)?>([\s\S]*?)<\/search-results>/g;
+  const resultsMatches = Array.from(content.matchAll(resultsRegex));
+
+  if (resultsMatches.length === 0) {
+    return { searchData: null, cleanContent: content };
+  }
+
+  const combinedResults: SearchResult[] = [];
+  const queries: string[] = [];
+
+  for (const match of resultsMatches) {
     try {
-      const parsed = JSON.parse(resultsMatch[1]) as SearchData;
-      searchData = {
-        ...parsed,
-        results: normalizeSourceCollection(Array.isArray(parsed.results) ? parsed.results : []),
-      };
-      cleanContent = cleanContent.replace(/<search-results>[\s\S]*?<\/search-results>/g, '');
+      const parsed = JSON.parse(match[1]);
+      if (parsed) {
+        if (typeof parsed.query === 'string' && parsed.query.trim()) {
+          queries.push(parsed.query.trim());
+        }
+        const rawResults = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed.results)
+            ? parsed.results
+            : [];
+        combinedResults.push(...rawResults);
+      }
     } catch (error) {
       console.warn('Failed to parse search results:', error);
     }
   }
-  const loadingMatches = Array.from(content.matchAll(/<search-loading query="([\s\S]*?)" \/>/g));
-  if (loadingMatches.length > 0) {
-    toolSteps = loadingMatches.map(match => decodeSearchTaskMarkerAttribute(match[1]));
-    searchLoadingQuery = decodeSearchTaskMarkerAttribute(
-      loadingMatches[loadingMatches.length - 1][1],
-    );
-    cleanContent = cleanContent.replace(/<search-loading query="[\s\S]*?" \/>/g, '');
+
+  const normalizedResults = normalizeSourceCollection(combinedResults);
+  const searchData: SearchData | null =
+    normalizedResults.length > 0 || queries.length > 0
+      ? {
+          query: Array.from(new Set(queries)).join(', '),
+          results: normalizedResults,
+        }
+      : null;
+
+  const cleanContent = content.replace(resultsRegex, '');
+  return { searchData, cleanContent };
+}
+
+export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoading {
+  const loadingRegex = /<search-loading query="([\s\S]*?)" \/>/g;
+  const loadingMatches = Array.from(content.matchAll(loadingRegex));
+
+  if (loadingMatches.length === 0) {
+    return { searchLoadingQuery: null, toolSteps: [], cleanContent: content };
   }
-  return { searchLoadingQuery, searchData, toolSteps, cleanContent: cleanContent.trim() };
+
+  const toolSteps = loadingMatches.map(match => decodeSearchTaskMarkerAttribute(match[1]));
+  const searchLoadingQuery = decodeSearchTaskMarkerAttribute(
+    loadingMatches[loadingMatches.length - 1][1],
+  );
+  const cleanContent = content.replace(loadingRegex, '');
+
+  return { searchLoadingQuery, toolSteps, cleanContent };
+}
+
+export function extractSearchData(content: string) {
+  const { searchData, cleanContent: contentWithoutResults } = parseSearchResultsBlocks(content);
+  const { searchLoadingQuery, toolSteps, cleanContent: finalCleanContent } =
+    parseSearchLoadingBlocks(contentWithoutResults);
+
+  return {
+    searchLoadingQuery,
+    searchData,
+    toolSteps,
+    cleanContent: finalCleanContent.trim(),
+  };
 }
 
 export function areStepsEqual(first: ResearchStep, second: ResearchStep): boolean {
