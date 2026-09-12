@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ProductId } from '@/lib/cloud/ids';
+import { createProductId, isProductId, type ProductId } from '../cloud/ids.ts';
 import type {
   AppendMessageCommand,
   BranchChatRequest,
@@ -17,7 +17,10 @@ import type {
 
 const MAX_CONTENT_BYTES = 4 * 1024 * 1024;
 const MAX_DESCRIPTOR_BYTES = 64 * 1024;
-const productIdSchema = z.string().uuid();
+const productIdSchema = z
+  .string()
+  .uuid()
+  .refine(isProductId, { message: 'Invalid ProductId format (UUIDv7 required)' });
 const modeSchema = z.enum(['chat', 'search', 'research']);
 const roleSchema = z.enum(['user', 'assistant', 'system', 'tool']);
 const providerSchema = z
@@ -92,13 +95,14 @@ export function parseBranchChatRequest(
           return num;
         }),
       ]),
-      branchChatId: productIdSchema,
+      branchChatId: productIdSchema.optional(),
       modelId: z.string().trim().min(1).max(200),
     }).strict().parse(value);
-    if (parsed.branchChatId === sourceChatId) throw new ChatValidationError();
+    const branchChatId = (parsed.branchChatId as ProductId) || createProductId();
+    if (branchChatId === sourceChatId) throw new ChatValidationError();
     return {
       branchAtPosition: Number(parsed.branchAtPosition),
-      branchChatId: parsed.branchChatId as ProductId,
+      branchChatId,
       modelId: parsed.modelId,
       sourceChatId,
     };

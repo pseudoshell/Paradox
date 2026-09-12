@@ -9,9 +9,7 @@ import {
   renameCloudChat,
 } from '@/lib/chats/client';
 import { MODELS_REGISTRY } from '@/lib/models';
-
-
-
+import { createProductId } from '@/lib/cloud/ids';
 
 export const createChatSession = async (
   modelMode: string,
@@ -31,7 +29,7 @@ export const createChatSession = async (
     console.warn('Cloud createChat failed, fallback to local UUID:', error);
   }
 
-  const id = cloudChatId || crypto.randomUUID();
+  const id = cloudChatId || createProductId();
   const now = Date.now();
   const session: ChatSession = {
     createdAt: now,
@@ -214,7 +212,7 @@ export const branchOffChat = async (
   branchAtIndex: number,
   modelMode: string,
 ): Promise<string> => {
-  const generatedId = crypto.randomUUID();
+  const generatedId = createProductId();
   const validModelId = MODELS_REGISTRY.some(m => m.id === modelMode) ? modelMode : 'sonar';
   let branchResult: { id: string; title: string; mode?: string; modelId?: string } | null = null;
 

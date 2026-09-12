@@ -34,3 +34,13 @@ export function createProductId(now = Date.now()): ProductId {
     hex.slice(20),
   ].join('-') as ProductId;
 }
+
+export const UUID_V7_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Validates that a value is an RFC 9562 UUIDv7 compliant ProductId.
+ */
+export function isProductId(value: unknown): value is ProductId {
+  return typeof value === 'string' && UUID_V7_REGEX.test(value);
+}
