@@ -26,6 +26,7 @@ export interface MessageProps {
   chatId?: string | null;
   expandedThinking: number[];
   index: number;
+  isLatest?: boolean;
   isStreaming: boolean;
   message: ChatMessageData;
   modelMode?: string;

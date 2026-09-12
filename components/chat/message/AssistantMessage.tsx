@@ -16,6 +16,7 @@ interface Props {
   parsed: ParsedMessageContent;
   rawContent: string;
   index: number;
+  isLatest?: boolean;
   isStreaming: boolean;
   isThinkingActive: boolean;
   onBranchOff?: (index: number) => void;
@@ -28,6 +29,7 @@ export const AssistantMessage = memo(({
   parsed,
   rawContent,
   index,
+  isLatest,
   isStreaming,
   isThinkingActive,
   onBranchOff,
@@ -96,6 +98,7 @@ export const AssistantMessage = memo(({
         <MessageActions
           content={parsed.mainContent}
           index={index}
+          isLatest={isLatest}
           onBranchOff={onBranchOff}
           sources={parsed.allSearchResults}
         />

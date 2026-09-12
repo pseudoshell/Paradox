@@ -10,11 +10,12 @@ import type { SearchResult } from './types';
 interface Props {
   content: string;
   index: number;
+  isLatest?: boolean;
   onBranchOff?: (index: number) => void;
   sources: SearchResult[];
 }
 
-export const MessageActions = memo(({ content, index, onBranchOff, sources }: Props) => {
+export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sources }: Props) => {
   const { showToast } = useCustomToast();
   const [copiedBlockId, setCopiedBlockId] = useState<string | null>(null);
   const [copyTooltipOpen, setCopyTooltipOpen] = useState(false);
@@ -63,7 +64,14 @@ export const MessageActions = memo(({ content, index, onBranchOff, sources }: Pr
   const copied = copiedBlockId === blockId;
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-start gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200">
+    <div
+      className={cn(
+        'mt-4 flex flex-wrap items-center justify-start gap-1.5 transition-opacity duration-200',
+        isLatest
+          ? 'opacity-100'
+          : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+      )}
+    >
       <Tooltip
         delayDuration={200}
         open={copyTooltipOpen}

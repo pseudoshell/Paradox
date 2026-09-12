@@ -18,6 +18,7 @@ interface MessageRowProps {
   index: number;
   isStreaming: boolean;
   isNew: boolean;
+  isLatest?: boolean;
   expandedThinking: number[];
   setExpandedThinking: Dispatch<SetStateAction<number[]>>;
   selectedModelId: string;
@@ -28,6 +29,7 @@ interface MessageRowProps {
 const ChatMessageRow = memo(function ChatMessageRow({
   message,
   index,
+  isLatest,
   isStreaming,
   isNew,
   expandedThinking,
@@ -42,6 +44,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
         <Message
           message={message}
           index={index}
+          isLatest={isLatest}
           isStreaming={isStreaming}
           expandedThinking={expandedThinking}
           setExpandedThinking={setExpandedThinking}
@@ -105,6 +108,10 @@ export function ChatPageContent(props: Props) {
       </div>
     );
   }
+  const lastAssistantIndex = props.displayMessages.findLastIndex(
+    (message) => message.role === 'assistant',
+  );
+
   return (
     <div ref={props.contentRef} className="space-y-6 pb-20 sm:pb-24">
       {props.isLoadingHistory && (
@@ -115,11 +122,13 @@ export function ChatPageContent(props: Props) {
       <div ref={props.sentinelRef} className="h-4 w-full" />
       {props.displayMessages.map((message, index) => {
         const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
+        const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
         return (
           <ChatMessageRow
             key={message.id ?? `msg-${index}`}
             message={message}
             index={index}
+            isLatest={isLatest}
             isStreaming={isStreaming}
             isNew={index >= props.initialMessageCount}
             expandedThinking={props.expandedThinking}

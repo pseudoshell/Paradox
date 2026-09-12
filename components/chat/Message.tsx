@@ -34,6 +34,7 @@ function isThinkingModel(modelMode?: string) {
 const MessageComponent = ({
   message,
   index,
+  isLatest,
   isStreaming,
   modelMode,
   onBranchOff,
@@ -53,6 +54,7 @@ const MessageComponent = ({
       parsed={parsed}
       rawContent={message.content}
       index={message.position ?? index}
+      isLatest={isLatest}
       isStreaming={isStreaming}
       isThinkingActive={isThinkingActive}
       onBranchOff={onBranchOff}
@@ -67,6 +69,7 @@ export const Message = memo(MessageComponent, (previous, next) => (
   && previous.message.id === next.message.id
   && previous.message.role === next.message.role
   && previous.index === next.index
+  && previous.isLatest === next.isLatest
   && previous.isStreaming === next.isStreaming
   && (previous.expandedThinking?.includes(previous.index) ?? false) === (next.expandedThinking?.includes(next.index) ?? false)
   && previous.chatId === next.chatId
