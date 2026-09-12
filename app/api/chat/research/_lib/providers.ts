@@ -76,7 +76,14 @@ export function buildSynthesisProviderOptions(
   const providerOptions: Record<string, any> = {};
   if (modelConfig.provider === 'google') {
     const isReasoningModel =
-      model.includes('pro') || model.includes('3.1') || model.includes('3.5');
+      modelConfig.tags.includes('Reasoning') ||
+      model.includes('pro') ||
+      model.includes('3.8') ||
+      model.includes('3.7') ||
+      model.includes('3.6') ||
+      model.includes('3.5') ||
+      model.includes('3.1') ||
+      model.includes('2.5');
     providerOptions.google = {
       thinkingConfig: isReasoningModel ? { thinkingBudget: 2048 } : undefined,
     };

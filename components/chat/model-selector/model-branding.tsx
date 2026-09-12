@@ -32,7 +32,9 @@ export function getLogicalBrand(modelId: string, provider: string) {
   // their own brands; check these before the perplexity/ namespace rule.
   if (model.startsWith('perplexity/deepseek')) return 'deepseek';
   if (model.startsWith('perplexity/kimi')) return 'moonshot';
+  if (model.startsWith('perplexity/glm')) return 'zhipu';
   if (model.startsWith('perplexity/')) return 'perplexity';
+  if (model.startsWith('google/')) return 'google';
   if (model.includes('gemma')) return 'google';
   if (model.includes('gemini')) return 'google';
   if (model.includes('mistral') || model.includes('mixtral') || model.includes('pixtral') || model.includes('codestral')) return 'mistral';

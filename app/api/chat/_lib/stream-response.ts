@@ -330,10 +330,31 @@ export function createChatStreamResponse({
               // reasoning as a separate reasoning_content field instead of
               // inline <think> tags or SDK-level reasoning deltas. Harvest it
               // from the raw chunks unless the SDK is already surfacing it.
-              const rawDelta = Array.isArray((rawData as any).choices)
-                ? (rawData as any).choices[0]?.delta
-                : undefined;
-              const reasoningContent = rawDelta?.reasoning_content;
+              let reasoningContent: string | undefined;
+              if (Array.isArray((rawData as any).choices)) {
+                const rawDelta = (rawData as any).choices[0]?.delta;
+                reasoningContent = rawDelta?.reasoning_content
+                  ?? rawDelta?.reasoning
+                  ?? rawDelta?.thought;
+              } else if (
+                (rawData as any).type === 'response.reasoning_summary_text.delta' ||
+                (rawData as any).type === 'response.reasoning.delta'
+              ) {
+                reasoningContent =
+                  typeof (rawData as any).delta === 'string'
+                    ? (rawData as any).delta
+                    : (rawData as any).delta?.text;
+              } else if ((rawData as any).item?.type === 'reasoning') {
+                reasoningContent =
+                  typeof (rawData as any).delta === 'string'
+                    ? (rawData as any).delta
+                    : (rawData as any).delta?.text;
+              } else if (typeof (rawData as any).reasoning_content === 'string') {
+                reasoningContent = (rawData as any).reasoning_content;
+              } else if (typeof (rawData as any).reasoning === 'string') {
+                reasoningContent = (rawData as any).reasoning;
+              }
+
               if (
                 typeof reasoningContent === 'string'
                 && reasoningContent.length > 0

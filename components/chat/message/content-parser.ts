@@ -5,9 +5,13 @@ import type { SearchData } from './types';
 
 export function processThinkingContent(content: string) {
   let mainContent = content;
-  let normalizedContent = content;
-  if (content.includes('</think>') && !content.includes('<think>')) {
-    normalizedContent = `<think>${content}`;
+  let normalizedContent = content
+    .replace(/<thought>/gi, '<think>')
+    .replace(/<\/thought>/gi, '</think>')
+    .replace(/<thinking>/gi, '<think>')
+    .replace(/<\/thinking>/gi, '</think>');
+  if (normalizedContent.includes('</think>') && !normalizedContent.includes('<think>')) {
+    normalizedContent = `<think>${normalizedContent}`;
   }
 
   const thinkRegex = /<think>([\s\S]*?)<\/think>/g;

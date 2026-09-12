@@ -48,6 +48,10 @@ export function getPerplexityModel(
               // Perplexity's documented function loop resubmits complete
               // response items instead of relying on stored item references.
               store: false,
+              ...(agentOptions.reasoningEffort ? {
+                forceReasoning: true,
+                reasoningEffort: agentOptions.reasoningEffort,
+              } : {}),
             },
           },
         },

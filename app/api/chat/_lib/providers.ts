@@ -52,8 +52,10 @@ export function createProviderModel(
     }
     if (config.provider === 'perplexity') {
       if (!keys.perplexityKey) throw new Error('Perplexity API key is missing');
+      const reasoningEffort = config.agentApi?.reasoningEffort
+        ?? (config.tags.includes('Reasoning') ? 'medium' : undefined);
       return getPerplexityModel(keys.perplexityKey, config.id, perplexityMode, {
-        reasoningEffort: config.agentApi?.reasoningEffort,
+        reasoningEffort,
         searchEnabled: options.searchEnabled,
       });
     }
@@ -112,7 +114,15 @@ export function buildProviderOptions(
   const providerOptions: Record<string, any> = {};
 
   if (modelConfig.provider === 'google') {
-    const isReasoningModel = model.includes('pro') || model.includes('3.1') || model.includes('3.5');
+    const isReasoningModel =
+      modelConfig.tags.includes('Reasoning') ||
+      model.includes('pro') ||
+      model.includes('3.8') ||
+      model.includes('3.7') ||
+      model.includes('3.6') ||
+      model.includes('3.5') ||
+      model.includes('3.1') ||
+      model.includes('2.5');
     providerOptions.google = {
       thinkingConfig: isReasoningModel
         ? {
@@ -164,6 +174,19 @@ export function buildProviderOptions(
           }
         : {}),
       ...(Object.keys(extraBody).length > 0 ? { extraBody } : {}),
+    };
+  }
+
+  if (modelConfig.provider === 'perplexity') {
+    const isReasoning =
+      modelConfig.tags.includes('Reasoning') ||
+      Boolean(modelConfig.agentApi?.reasoningEffort);
+    providerOptions.openai = {
+      store: false,
+      ...(isReasoning ? {
+        forceReasoning: true,
+        reasoningEffort: modelConfig.agentApi?.reasoningEffort ?? 'medium',
+      } : {}),
     };
   }
 

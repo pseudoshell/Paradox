@@ -222,7 +222,7 @@ function AppsMenu(props: Props) {
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {props.activeApps.length > 0 && (
-            <span className="bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
               {props.activeApps.length}
             </span>
           )}
@@ -239,8 +239,8 @@ function AppsMenu(props: Props) {
             className="absolute left-[calc(100%+8px)] bottom-0 w-[200px] bg-popover border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5"
           >
             {props.activeApps.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-muted-foreground text-center leading-normal">
-                No apps connected. Click settings to manage.
+              <div className="px-2.5 py-4 text-xs text-muted-foreground/80 text-center leading-normal">
+                No apps connected yet.
               </div>
             ) : (
               <div className="flex flex-col gap-0.5 max-h-[260px] overflow-y-auto pr-0.5 sidebar-scroll">
@@ -254,6 +254,7 @@ function AppsMenu(props: Props) {
                     <button
                       key={app.id}
                       type="button"
+                      onMouseDown={event => event.preventDefault()}
                       onClick={event => { event.stopPropagation(); props.onToggleMcpId(app.id); }}
                       className={cn(
                         'group w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-xs font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
@@ -279,14 +280,15 @@ function AppsMenu(props: Props) {
             <Divider />
             <button
               type="button"
+              onMouseDown={event => event.preventDefault()}
               onClick={() => {
                 props.onManageConnectors();
                 props.setShowDropdown(false);
                 props.setShowAppsSubmenu(false);
               }}
-              className="group w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/5 transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap"
+              className="group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <Plus className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-150" strokeWidth={1.5} />
               <span>Manage connectors</span>
             </button>
           </motion.div>

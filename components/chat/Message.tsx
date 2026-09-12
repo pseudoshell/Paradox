@@ -5,17 +5,24 @@ import 'katex/dist/katex.min.css';
 import { AssistantMessage } from './message/AssistantMessage';
 import { UserMessage } from './message/UserMessage';
 import { useMessageContent } from './message/use-message-content';
+import { findModelConfig } from '@/lib/models';
 import type { MessageProps } from './message/types';
 
 function isThinkingModel(modelMode?: string) {
   if (!modelMode) return false;
+  const config = findModelConfig(modelMode);
+  if (config) {
+    if (config.tags.includes('Reasoning') || Boolean(config.agentApi?.reasoningEffort)) {
+      return true;
+    }
+  }
   const model = modelMode.toLowerCase();
   return model === 'openai/gpt-5.6-sol'
     || model === 'openai/gpt-5.6-terra'
     || model === 'xai/grok-4.5'
+    || model.includes('gemini')
     || model.includes('glm-')
     || model.includes('medium-3.5')
-    || (modelMode.startsWith('gemini') && model.includes('pro'))
     || model.includes('reasoning')
     || model.includes('gpt-oss')
     || model.includes('step-')

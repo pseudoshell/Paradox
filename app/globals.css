@@ -922,6 +922,27 @@ html[data-answer-font='serif'] .typeset-chat {
   background: transparent;
 }
 
+/*
+ * Inside the sidebar, reserve the scrollbar gutter permanently and reveal the
+ * thumb via color swap on hover. Animating the scrollbar width (0 -> 3px)
+ * steals inline space from the list when it appears, shifting every row.
+ */
+.sidebar-parent .sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  -ms-overflow-style: auto;
+}
+
+.sidebar-parent .sidebar-scroll::-webkit-scrollbar {
+  width: 3px;
+  background: transparent;
+}
+
+.sidebar-parent .sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+
 .sidebar-parent:hover .sidebar-scroll {
   scrollbar-width: thin;
   scrollbar-color: hsl(45, 5%, 80%) transparent;

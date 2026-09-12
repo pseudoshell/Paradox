@@ -19,6 +19,17 @@ export const MODELS_REGISTRY: ModelConfig[] = [
   // Ordered newest-first. The google/gemini-* entries are served through the
   // Perplexity Agent API; the bare gemini-* entries are served directly.
   {
+    id: 'google/gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
+    provider: 'perplexity',
+    description: "Google's newest Gemini 3.8 Flash balancing frontier multimodal reasoning and high throughput for everyday agentic workloads, accessed via Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.375 / 1M', output: '$1.875 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Multimodal', 'Agentic'],
+    agentApi: { reasoningEffort: 'medium' }
+  },
+  {
     id: 'google/gemini-3.7-flash',
     name: 'Gemini 3.7 Flash',
     provider: 'perplexity',
@@ -26,7 +37,8 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$0.375 / 1M', output: '$1.875 / 1M' },
-    tags: ['Fast', 'Reasoning', 'Cost-Effective']
+    tags: ['Fast', 'Reasoning', 'Cost-Effective'],
+    agentApi: { reasoningEffort: 'medium' }
   },
   {
     id: 'google/gemini-3.6-flash',
@@ -36,7 +48,8 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$1.50 / 1M', output: '$7.50 / 1M' },
-    tags: ['Fast', 'Multimodal', 'Agentic']
+    tags: ['Fast', 'Multimodal', 'Agentic', 'Reasoning'],
+    agentApi: { reasoningEffort: 'medium' }
   },
   {
     id: 'google/gemini-3.5-flash',
@@ -46,7 +59,8 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$1.50 / 1M', output: '$9.00 / 1M' },
-    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding']
+    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding'],
+    agentApi: { reasoningEffort: 'medium' }
   },
   {
     id: 'google/gemini-3.5-flash-lite',
@@ -66,7 +80,8 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '1M tokens',
     maxOutputTokens: '64k tokens',
     pricing: { input: '$2.00 / 1M (<=200k) | $4.00 / 1M (>200k)', output: '$12.00 / 1M (<=200k) | $18.00 / 1M (>200k)' },
-    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding']
+    tags: ['Reasoning', 'Multimodal', 'Agentic', 'Coding'],
+    agentApi: { reasoningEffort: 'medium' }
   },
   {
     id: 'google/gemini-3.1-flash-lite-preview',
@@ -423,6 +438,28 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Coding', 'Agentic']
   },
   {
+    id: 'perplexity/glm-5.3',
+    name: 'GLM 5.3',
+    provider: 'perplexity',
+    description: "Z.AI's flagship frontier reasoning and agentic model for advanced software engineering, mathematics, and complex multi-step reasoning, accessed through the Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$1.40 / 1M', output: '$4.40 / 1M' },
+    tags: ['Reasoning', 'Coding', 'Agentic', 'Frontier'],
+    agentApi: { reasoningEffort: 'medium' }
+  },
+  {
+    id: 'perplexity/glm-5.3-flash',
+    name: 'GLM 5.3 Flash',
+    provider: 'perplexity',
+    description: "Z.AI's lightweight, high-speed reasoning model for fast coding, high-throughput agent workflows, and cost-effective execution, accessed through the Perplexity Agent API.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '128k tokens',
+    pricing: { input: '$0.50 / 1M', output: '$1.50 / 1M' },
+    tags: ['Fast', 'Reasoning', 'Coding', 'Agentic'],
+    agentApi: { reasoningEffort: 'medium' }
+  },
+  {
     id: 'perplexity/glm-5.2',
     name: 'GLM 5.2',
     provider: 'perplexity',
@@ -430,7 +467,8 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '1M tokens',
     maxOutputTokens: '128k tokens',
     pricing: { input: '$1.40 / 1M', output: '$4.40 / 1M' },
-    tags: ['Reasoning', 'Coding', 'Agentic']
+    tags: ['Reasoning', 'Coding', 'Agentic'],
+    agentApi: { reasoningEffort: 'medium' }
   },
   {
     id: 'perplexity/kimi-k3',
@@ -574,6 +612,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Reasoning', 'Cost-Effective']
   },
   // --- INCEPTION LABS PROVIDER ---
+  {
+    id: 'mercury-2.5',
+    name: 'Mercury 2.5',
+    provider: 'inception',
+    description: "Inception Labs' frontier reasoning diffusion LLM running at 1,107 tok/s with a 40% intelligence leap over Mercury 2, tunable reasoning, parallel tool use, and structured outputs.",
+    contextWindow: '260k tokens',
+    maxOutputTokens: '64k tokens',
+    pricing: { input: '$0.04 / 1M', output: '$0.15 / 1M' },
+    tags: ['Diffusion', 'Fast', 'Reasoning', 'Tool Use', 'Cost-Effective']
+  },
   {
     id: 'mercury-2',
     name: 'Mercury 2',
