@@ -50,21 +50,21 @@ export const AnswerSources = memo(({ sources }: { sources: AnswerSource[] }) => 
           setIsMobileOpen(true);
         }
       }}
-      className="inline-flex h-7 items-center gap-1 rounded-full border border-zinc-950/[0.06] bg-zinc-100/80 px-1.5 text-[11px] font-medium text-foreground/75 transition-colors hover:bg-zinc-200/80 hover:text-foreground dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-zinc-200/80 dark:hover:bg-white/[0.13] dark:hover:text-zinc-100"
+      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-100/70 hover:bg-zinc-200/80 dark:border-white/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.09] pl-1.5 pr-2.5 text-xs text-muted-foreground hover:text-foreground transition-[background-color,border-color,color] duration-150 cursor-pointer select-none"
       aria-label={`View ${title}`}
     >
-      <span className="flex -space-x-0.5">
+      <span className="flex -space-x-1 items-center shrink-0">
         {previewSources.map((source, index) => (
           <span
             key={`${source.url}-${index}`}
-            className="flex h-4 w-4 items-center justify-center overflow-hidden rounded-full"
+            className="flex h-3.5 w-3.5 items-center justify-center overflow-hidden rounded-full ring-1 ring-background bg-zinc-200 dark:bg-zinc-800 shrink-0"
             style={{ zIndex: previewSources.length - index }}
           >
-            <FaviconImage domain={getSourceDomain(source.url)} className="h-4 w-4 rounded-full" />
+            <FaviconImage domain={getSourceDomain(source.url)} className="h-full w-full rounded-full object-cover" />
           </span>
         ))}
       </span>
-      <span>{title}</span>
+      <span className="tabular-nums font-normal leading-none">{title}</span>
     </button>
   );
 

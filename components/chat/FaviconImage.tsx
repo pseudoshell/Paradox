@@ -102,7 +102,7 @@ export const FaviconImage = memo(
     return (
       <img
         alt=""
-        className={cn('object-contain shrink-0', className)}
+        className={cn('w-full h-full object-cover shrink-0 block', className)}
         onError={() => setError(true)}
         src={src}
         style={{ margin: 0 }}
