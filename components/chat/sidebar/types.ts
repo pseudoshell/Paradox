@@ -3,6 +3,7 @@ export interface SidebarChatSession {
   id: string;
   mode?: string;
   modelId?: string;
+  parentChatId?: string | null;
   title: string;
   updatedAt?: string | number;
 }

@@ -34,6 +34,7 @@ export function useSidebarHistory() {
         id: chat.id,
         mode: chat.mode,
         modelId: chat.modelId,
+        parentChatId: chat.parentChatId ?? null,
         title: chat.title,
         updatedAt: chat.updatedAt,
       }));
@@ -65,6 +66,7 @@ export function useSidebarHistory() {
         title?: string;
         mode?: string;
         modelId?: string;
+        parentChatId?: string | null;
       }>;
       if (customEvent.detail?.chatId) {
         setChats((prev) => {
@@ -75,6 +77,7 @@ export function useSidebarHistory() {
             id: customEvent.detail.chatId,
             mode: (customEvent.detail.mode as 'chat' | 'research' | 'search') || 'chat',
             modelId: customEvent.detail.modelId || 'sonar',
+            parentChatId: customEvent.detail.parentChatId ?? null,
             title: customEvent.detail.title || 'New Chat',
             updatedAt: new Date().toISOString(),
           };
@@ -115,6 +118,7 @@ export function useSidebarHistory() {
         id: chat.id,
         mode: chat.mode,
         modelId: chat.modelId,
+        parentChatId: chat.parentChatId ?? null,
         title: chat.title,
         updatedAt: chat.updatedAt,
       }));

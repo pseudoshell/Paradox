@@ -24,6 +24,32 @@ interface SidebarChatRowProps {
   onDeleteChat: (id: string) => void;
 }
 
+function BranchOffIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M20.53,17.59l-3.41,3.66-3.66-3.41"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function formatRowTimestamp(value: string | number | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);
@@ -56,6 +82,9 @@ export const SidebarChatRow = memo(function SidebarChatRow({
   onDeleteChat,
 }: SidebarChatRowProps) {
   const timestamp = formatRowTimestamp(chat.updatedAt ?? chat.createdAt);
+  const isBranch = Boolean(chat.parentChatId) || /(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i.test(chat.title);
+  const cleanTitle = chat.title.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim();
+  const displayTitle = cleanTitle || 'Branch';
 
   return (
     <div
@@ -76,7 +105,20 @@ export const SidebarChatRow = memo(function SidebarChatRow({
         />
       )}
 
-      <span className="relative z-10 min-w-0 flex-1 truncate pr-2">{chat.title}</span>
+      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 pr-2">
+        <span className="min-w-0 truncate">{displayTitle}</span>
+        {isBranch && (
+          <span
+            className={cn(
+              "flex-shrink-0 transition-colors duration-150",
+              isActive ? "text-foreground/70" : "text-muted-foreground/60 group-hover:text-muted-foreground"
+            )}
+            title="Branched conversation"
+          >
+            <BranchOffIcon className="h-3.5 w-3.5" />
+          </span>
+        )}
+      </div>
 
       <div className="relative z-10 flex flex-shrink-0 items-center gap-1">
         {SHOW_ROW_TIMESTAMPS && timestamp && !isActive ? (
@@ -108,7 +150,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
             <DropdownMenuItem
               onClick={(event) => {
                 event.stopPropagation();
-                onRenameChat(chat.id, chat.title);
+                onRenameChat(chat.id, displayTitle);
               }}
               className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[12.5px] text-foreground/80 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus:bg-foreground/[0.05] focus:text-foreground"
             >

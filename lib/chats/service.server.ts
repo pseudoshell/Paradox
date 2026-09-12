@@ -50,11 +50,26 @@ export class ChatPersistenceService {
     if (!findModelConfig(request.modelId)) throw new ChatValidationError();
     const messageCount = Number(request.branchAtPosition) + 1;
     const context = await this.resolveContext();
-    return this.repository.branchChat(context, {
+    const branch = await this.repository.branchChat(context, {
       ...request,
       branchAtPosition: Number(request.branchAtPosition),
       messageIds: Array.from({ length: messageCount }, () => createProductId()),
     });
+
+    const cleanBaseTitle = branch.title.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || 'Branch';
+    const normalizedTitle = `${cleanBaseTitle} (branch)`;
+    if (branch.title !== normalizedTitle) {
+      try {
+        return await this.repository.renameChat(context, {
+          chatId: branch.id,
+          title: normalizedTitle,
+        });
+      } catch {
+        return { ...branch, title: normalizedTitle };
+      }
+    }
+
+    return branch;
 
   }
 

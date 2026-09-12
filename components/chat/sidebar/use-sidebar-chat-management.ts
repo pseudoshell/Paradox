@@ -25,7 +25,8 @@ export function useSidebarChatManagement({
 
   const deleteTargetTitle = useMemo(() => {
     if (!deleteTargetId || !chats) return '';
-    return chats.find((chat) => chat.id === deleteTargetId)?.title ?? '';
+    const raw = chats.find((chat) => chat.id === deleteTargetId)?.title ?? '';
+    return raw.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || raw;
   }, [deleteTargetId, chats]);
 
   const startRename = (id: string, currentTitle: string) => {

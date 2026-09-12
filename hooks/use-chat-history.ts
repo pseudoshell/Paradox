@@ -242,12 +242,14 @@ export const branchOffChat = async (
 
   // Fetch the parent chat session details
   const sourceChat = await db.chats.get(sourceChatId);
+  const rawTitle = sourceChat?.title || 'Branch';
+  const cleanBaseTitle = rawTitle.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || rawTitle;
 
   // 2. Create the branched session in Dexie
   const now = Date.now();
   const session: ChatSession = {
     id: newChatId,
-    title: sourceChat?.title ? `${sourceChat.title} (branch)` : 'Branch',
+    title: cleanBaseTitle ? `${cleanBaseTitle} (branch)` : 'Branch',
     createdAt: now,
     updatedAt: now,
     modelMode,
@@ -340,12 +342,16 @@ export const branchOffChat = async (
   }
 
   if (typeof window !== 'undefined') {
+    const rawResultTitle = branchResult?.title || (cleanBaseTitle ? `${cleanBaseTitle} (branch)` : 'Branch');
+    const cleanEventTitle = rawResultTitle.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || 'Branch';
+
     window.dispatchEvent(
       new CustomEvent('paradox:chat-created', {
         detail: {
           chatId: newChatId,
           modelId: validModelId,
-          title: branchResult?.title || (sourceChat ? `${sourceChat.title} (branch)` : 'Branch'),
+          parentChatId: sourceChatId,
+          title: cleanEventTitle,
         },
       }),
     );
