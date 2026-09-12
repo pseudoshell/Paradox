@@ -64,67 +64,73 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sou
   const copied = copiedBlockId === blockId;
 
   return (
-    <div
-      className={cn(
-        'mt-4 flex flex-wrap items-center justify-start gap-1.5 transition-opacity duration-200',
-        isLatest
-          ? 'opacity-100'
-          : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+    <div className="mt-3.5 flex flex-col items-start gap-2">
+      {sources && sources.length > 0 && (
+        <div className="flex items-center">
+          <AnswerSources sources={sources} />
+        </div>
       )}
-    >
-      <Tooltip
-        delayDuration={200}
-        open={copyTooltipOpen}
-        onOpenChange={(open) => {
-          if (!open && copyTooltipLockedRef.current) return;
-          setCopyTooltipOpen(open);
-        }}
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-start gap-1.5 transition-opacity duration-200',
+          isLatest
+            ? 'opacity-100'
+            : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+        )}
       >
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={copied ? 'Copied' : 'Copy response'}
-            onClick={event => { event.preventDefault(); void copy(); }}
-            className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
-          >
-            <div className="relative w-4 h-4">
-              <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', copied ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
-                <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6 21.1213C6 20.2426 6 18.8284 6 16V11Z" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-              <CheckIcon visible={copied} />
-            </div>
-          </button>
-        </TooltipTrigger>
-        <ActionTooltip>
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
-        </ActionTooltip>
-      </Tooltip>
-      {onBranchOff && (
-        <Tooltip delayDuration={200}>
+        <Tooltip
+          delayDuration={200}
+          open={copyTooltipOpen}
+          onOpenChange={(open) => {
+            if (!open && copyTooltipLockedRef.current) return;
+            setCopyTooltipOpen(open);
+          }}
+        >
           <TooltipTrigger asChild>
             <button
-              onClick={event => {
-                event.preventDefault();
-                setBranchedId(branchId);
-                onBranchOff(index);
-                setTimeout(() => setBranchedId(null), 2000);
-              }}
+              type="button"
+              aria-label={copied ? 'Copied' : 'Copy response'}
+              onClick={event => { event.preventDefault(); void copy(); }}
               className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
             >
               <div className="relative w-4 h-4">
-                <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', branchedId === branchId ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
-                  <path d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M20.53,17.59l-3.41,3.66-3.66-3.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', copied ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
+                  <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6 21.1213C6 20.2426 6 18.8284 6 16V11Z" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
-                <CheckIcon visible={branchedId === branchId} />
+                <CheckIcon visible={copied} />
               </div>
             </button>
           </TooltipTrigger>
-          <ActionTooltip>{branchedId === branchId ? 'Branched!' : 'Branch off'}</ActionTooltip>
+          <ActionTooltip>
+            <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+          </ActionTooltip>
         </Tooltip>
-      )}
-      <AnswerSources sources={sources} />
+        {onBranchOff && (
+          <Tooltip delayDuration={200}>
+            <TooltipTrigger asChild>
+              <button
+                onClick={event => {
+                  event.preventDefault();
+                  setBranchedId(branchId);
+                  onBranchOff(index);
+                  setTimeout(() => setBranchedId(null), 2000);
+                }}
+                className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
+              >
+                <div className="relative w-4 h-4">
+                  <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', branchedId === branchId ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
+                    <path d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M20.53,17.59l-3.41,3.66-3.66-3.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <CheckIcon visible={branchedId === branchId} />
+                </div>
+              </button>
+            </TooltipTrigger>
+            <ActionTooltip>{branchedId === branchId ? 'Branched!' : 'Branch off'}</ActionTooltip>
+          </Tooltip>
+        )}
+      </div>
     </div>
   );
 });
