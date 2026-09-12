@@ -65,6 +65,15 @@ export const AssistantMessage = memo(({
           researchTime={parsed.researchTime}
         />
       )}
+      {parsed.toolSteps.length > 0 && (
+        <ParadoxTaskTimeline steps={parsed.toolSteps} isStreaming={isStreaming} />
+      )}
+      {parsed.searchLoadingQuery
+        && !parsed.searchData
+        && isStreaming
+        && parsed.toolSteps.length === 0 && (
+          <SearchStatus query={parsed.searchLoadingQuery} />
+        )}
       {parsed.artifact && chatId && messageId !== undefined && (
         <DeepResearchReportCard
           artifact={parsed.artifact}
@@ -78,15 +87,6 @@ export const AssistantMessage = memo(({
       {parsed.artifactIds.map(artifactId => (
         <ArtifactDocumentCard key={artifactId} artifactId={artifactId} />
       ))}
-      {parsed.toolSteps.length > 0 && (
-        <ParadoxTaskTimeline steps={parsed.toolSteps} isStreaming={isStreaming} />
-      )}
-      {parsed.searchLoadingQuery
-        && !parsed.searchData
-        && isStreaming
-        && parsed.toolSteps.length === 0 && (
-          <SearchStatus query={parsed.searchLoadingQuery} />
-        )}
       <MessageMarkdown
         content={parsed.processedContent}
         searchMap={parsed.searchMap}
