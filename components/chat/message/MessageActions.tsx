@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { Tooltip, TooltipArrow, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -94,11 +95,18 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sou
               className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
             >
               <div className="relative w-4 h-4">
-                <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', copied ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
-                  <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6 21.1213C6 20.2426 6 18.8284 6 16V11Z" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-                <CheckIcon visible={copied} />
+                <Copy
+                  className={cn(
+                    'absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                    copied ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
+                  )}
+                />
+                <Check
+                  className={cn(
+                    'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                    copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+                  )}
+                />
               </div>
             </button>
           </TooltipTrigger>
@@ -123,7 +131,12 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sou
                     <path d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     <path d="M20.53,17.59l-3.41,3.66-3.66-3.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <CheckIcon visible={branchedId === branchId} />
+                  <Check
+                    className={cn(
+                      'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                      branchedId === branchId ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+                    )}
+                  />
                 </div>
               </button>
             </TooltipTrigger>
@@ -135,14 +148,6 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sou
   );
 });
 MessageActions.displayName = 'MessageActions';
-
-function CheckIcon({ visible }: { visible: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 text-green-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', visible ? 'opacity-100 scale-100' : 'opacity-0 scale-75')}>
-      <path d="M4.5 12.75L10.5 18.75L19.5 5.25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function ActionTooltip({ children }: { children: React.ReactNode }) {
   return (
