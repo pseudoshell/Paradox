@@ -4,11 +4,20 @@ import { motion } from 'framer-motion';
 import { Folder, Puzzle, Settings, SquarePen } from 'lucide-react';
 import { MOTION_EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
+import { cleanChatTitle, isBranchSession } from '@/lib/chats/title-utils';
 import type { CommandActionId } from './registry';
 
 export type CommandPaletteItem =
   | { type: 'action'; id: CommandActionId; title: string }
-  | { type: 'chat'; id: string; title: string; updatedAt: number; createdAt: number };
+  | {
+      type: 'chat';
+      id: string;
+      title: string;
+      updatedAt: number;
+      createdAt: number;
+      parentChatId?: string | null;
+    };
 
 interface CommandPaletteRowProps {
   item: CommandPaletteItem;
@@ -57,12 +66,15 @@ export function CommandPaletteRow({
   onSelect,
   onHighlight,
 }: CommandPaletteRowProps) {
+  const isBranch = item.type === 'chat' && isBranchSession(item);
+  const displayTitle = item.type === 'chat' ? cleanChatTitle(item.title) : item.title;
+
   return (
     <button
       type="button"
       data-index={index}
       tabIndex={-1}
-      aria-label={item.title}
+      aria-label={displayTitle}
       aria-current={isSelected ? 'true' : undefined}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onSelect}
@@ -97,9 +109,22 @@ export function CommandPaletteRow({
         </div>
       ) : (
         <>
-          <span className="relative z-10 min-w-0 flex-1 truncate pr-4 text-[13px]">
-            {item.title}
-          </span>
+          <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 pr-4 text-[13px]">
+            <span className="min-w-0 truncate">{displayTitle}</span>
+            {isBranch && (
+              <span
+                className={cn(
+                  'flex-shrink-0 transition-colors duration-150',
+                  isSelected
+                    ? 'text-zinc-700 dark:text-zinc-200'
+                    : 'text-zinc-400/80 group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300',
+                )}
+                title="Branched conversation"
+              >
+                <BranchOffIcon className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </div>
           <span
             className={cn(
               'relative z-10 shrink-0 text-[10.5px] tabular-nums transition-colors duration-[var(--motion-duration-fast)]',

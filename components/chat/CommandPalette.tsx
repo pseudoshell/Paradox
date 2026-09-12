@@ -22,6 +22,7 @@ export interface CommandPaletteChat {
   createdAt: number;
   id: string;
   modelMode: string;
+  parentChatId?: string | null;
   title: string;
   updatedAt?: number;
 }
@@ -59,6 +60,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
           createdAt: new Date(c.createdAt).getTime(),
           id: c.id,
           modelMode: c.modelId,
+          parentChatId: c.parentChatId ?? null,
           title: c.title,
           updatedAt: new Date(c.updatedAt).getTime(),
         }));
@@ -170,9 +172,9 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     );
     const earlierList = filteredChats.filter((c) => (c.updatedAt ?? c.createdAt) < startOfYesterday.getTime());
 
-    todayList.forEach((c) => items.push({ type: 'chat', id: c.id, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
-    yesterdayList.forEach((c) => items.push({ type: 'chat', id: c.id, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
-    earlierList.forEach((c) => items.push({ type: 'chat', id: c.id, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
+    todayList.forEach((c) => items.push({ type: 'chat', id: c.id, parentChatId: c.parentChatId, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
+    yesterdayList.forEach((c) => items.push({ type: 'chat', id: c.id, parentChatId: c.parentChatId, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
+    earlierList.forEach((c) => items.push({ type: 'chat', id: c.id, parentChatId: c.parentChatId, title: c.title, updatedAt: c.updatedAt ?? c.createdAt, createdAt: c.createdAt }));
 
     return items;
   }, [filteredChats, searchQuery]);

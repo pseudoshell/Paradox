@@ -4,38 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { listCloudChats } from '@/lib/chats/client';
 
+import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
+import { cleanChatTitle, isBranchSession } from '@/lib/chats/title-utils';
+
 interface SearchChatResult {
   createdAt: number;
   id: string;
   parentChatId?: string | null;
   title: string;
   updatedAt?: number;
-}
-
-function BranchOffIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20.53,17.59l-3.41,3.66-3.66-3.41"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 interface SearchPageContentProps {
@@ -84,23 +61,25 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
     const now = new Date();
-    if (date.toDateString() === now.toDateString()) {
-      return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const day = date.getDate();
+    const month = date.toLocaleString('en-US', { month: 'short' });
+    if (date.getFullYear() === now.getFullYear()) {
+      return `${day} ${month}`;
     }
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return `${day} ${month} ${date.getFullYear()}`;
   };
 
   return (
-    <div className="flex flex-col h-full px-4 pt-4 pb-2 select-none">
-      <div className="relative mb-3 flex-shrink-0">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+    <div className="w-full max-w-xl mx-auto px-4 pt-3 flex flex-col h-full">
+      <div className="relative flex items-center mb-6">
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input
+          className="w-full pl-10 pr-10 py-2.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/40 focus:border-border rounded-full text-sm outline-none transition-all placeholder:text-muted-foreground/60 shadow-sm"
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search conversations..."
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search conversations..."
-          className="w-full bg-muted/50 text-foreground placeholder:text-muted-foreground/60 text-sm rounded-xl pl-9 pr-8 py-2.5 outline-none border border-transparent focus:border-border transition-all duration-200"
         />
         {query && (
           <button
@@ -115,9 +94,8 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
       <div className="flex-1 overflow-y-auto sidebar-scroll space-y-1 pr-1">
         {results.length > 0 ? (
           results.map((chat) => {
-            const isBranch = Boolean(chat.parentChatId) || /(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i.test(chat.title);
-            const cleanTitle = chat.title.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim();
-            const displayTitle = cleanTitle || 'Branch';
+            const isBranch = isBranchSession(chat);
+            const displayTitle = cleanChatTitle(chat.title);
 
             return (
               <button

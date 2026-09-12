@@ -10,6 +10,7 @@ import {
 } from '@/lib/chats/client';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { createProductId } from '@/lib/cloud/ids';
+import { cleanChatTitle } from '@/lib/chats/title-utils';
 
 export const createChatSession = async (
   modelMode: string,
@@ -242,14 +243,13 @@ export const branchOffChat = async (
 
   // Fetch the parent chat session details
   const sourceChat = await db.chats.get(sourceChatId);
-  const rawTitle = sourceChat?.title || 'Branch';
-  const cleanBaseTitle = rawTitle.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || rawTitle;
+  const cleanBaseTitle = cleanChatTitle(sourceChat?.title, 'Branch');
 
   // 2. Create the branched session in Dexie
   const now = Date.now();
   const session: ChatSession = {
     id: newChatId,
-    title: cleanBaseTitle ? `${cleanBaseTitle} (branch)` : 'Branch',
+    title: `${cleanBaseTitle} (branch)`,
     createdAt: now,
     updatedAt: now,
     modelMode,
@@ -342,8 +342,8 @@ export const branchOffChat = async (
   }
 
   if (typeof window !== 'undefined') {
-    const rawResultTitle = branchResult?.title || (cleanBaseTitle ? `${cleanBaseTitle} (branch)` : 'Branch');
-    const cleanEventTitle = rawResultTitle.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || 'Branch';
+    const rawResultTitle = branchResult?.title || cleanBaseTitle;
+    const cleanEventTitle = cleanChatTitle(rawResultTitle, 'Branch');
 
     window.dispatchEvent(
       new CustomEvent('paradox:chat-created', {

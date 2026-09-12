@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { deleteCloudChat, renameCloudChat } from '@/lib/chats/client';
+import { cleanChatTitle } from '@/lib/chats/title-utils';
 import type { SidebarChatSession } from './types';
 
 export function useSidebarChatManagement({
@@ -26,7 +27,7 @@ export function useSidebarChatManagement({
   const deleteTargetTitle = useMemo(() => {
     if (!deleteTargetId || !chats) return '';
     const raw = chats.find((chat) => chat.id === deleteTargetId)?.title ?? '';
-    return raw.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || raw;
+    return cleanChatTitle(raw, raw);
   }, [deleteTargetId, chats]);
 
   const startRename = (id: string, currentTitle: string) => {

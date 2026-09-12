@@ -20,6 +20,7 @@ import {
   parseRenameChatCommand,
 } from './validation';
 import { computeChatSubmissionRequestHash } from './submission-hash';
+import { cleanChatTitle } from './title-utils';
 
 type ActorContextResolver = () => Promise<ActorContext>;
 
@@ -56,7 +57,7 @@ export class ChatPersistenceService {
       messageIds: Array.from({ length: messageCount }, () => createProductId()),
     });
 
-    const cleanBaseTitle = branch.title.replace(/(?:\s*[\(\[](?:branch|branched)[\)\]]\s*)+$/i, '').trim() || 'Branch';
+    const cleanBaseTitle = cleanChatTitle(branch.title, 'Branch');
     const normalizedTitle = `${cleanBaseTitle} (branch)`;
     if (branch.title !== normalizedTitle) {
       try {
