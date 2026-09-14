@@ -44,7 +44,7 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       removePDF={controls.removePDF}
       error={controls.error}
       isInitialView={initial}
-      shouldFocus={initial}
+      shouldFocus={false}
       searchEnabled={controls.searchEnabled}
       onToggleSearch={controls.onToggleSearch}
       researchEnabled={controls.researchEnabled}

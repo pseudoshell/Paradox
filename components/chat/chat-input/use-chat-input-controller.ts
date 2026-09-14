@@ -28,6 +28,7 @@ export function useChatInputController(props: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragCounterRef = useRef(0);
+  const wasLoadingRef = useRef(props.isLoading);
   const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showAttachDropdown, setShowAttachDropdown] = useState(false);
@@ -114,11 +115,14 @@ export function useChatInputController(props: ChatInputProps) {
   }, [showAttachDropdown]);
 
   useEffect(() => {
-    if (!isMobileOrTablet() && !props.isLoading) textareaRef.current?.focus();
-  }, [props.isLoading]);
+    if (!isMobileOrTablet() && wasLoadingRef.current && !props.isLoading && !props.isInitialView) {
+      textareaRef.current?.focus();
+    }
+    wasLoadingRef.current = props.isLoading;
+  }, [props.isInitialView, props.isLoading]);
   useEffect(() => {
-    if (!isMobileOrTablet() && (props.shouldFocus || props.isInitialView)) textareaRef.current?.focus();
-  }, [props.isInitialView, props.shouldFocus]);
+    if (!isMobileOrTablet() && props.shouldFocus) textareaRef.current?.focus();
+  }, [props.shouldFocus]);
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
