@@ -5,6 +5,7 @@ import { memo, type Dispatch, type Ref, type SetStateAction } from 'react';
 import { Message } from '@/components/chat/Message';
 import { MessageAnimator } from '@/components/chat/MessageAnimator';
 import { Spinner } from '@/components/ui/Spinner';
+import { IncognitoIcon } from '@/components/chat/icons/IncognitoIcon';
 import type { ChatMessage } from '../_lib/types';
 import { InitialChatComposer, type ChatComposerControls } from './chat-page-composer';
 
@@ -77,6 +78,7 @@ interface Props {
   selectedModelId: string;
   chatId: string | null;
   onBranchOff: (messageIndex: number) => void;
+  isIncognito?: boolean;
 }
 
 export function ChatPageContent(props: Props) {
@@ -97,6 +99,12 @@ export function ChatPageContent(props: Props) {
           <p className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
             What doesn&apos;t make sense yet?
           </p>
+          {props.isIncognito && (
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 text-xs text-muted-foreground animate-fade-in shadow-2xs">
+              <IncognitoIcon className="w-3.5 h-3.5 text-foreground/80" />
+              <span>Temporary Chat &bull; Not saved to history or cloud</span>
+            </div>
+          )}
         </div>
         {!props.isSettingsActive && (
           <InitialChatComposer
@@ -114,6 +122,14 @@ export function ChatPageContent(props: Props) {
 
   return (
     <div ref={props.contentRef} className="space-y-6 pb-20 sm:pb-24">
+      {props.isIncognito && (
+        <div className="flex items-center justify-center my-2">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-100/90 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/60 text-xs text-muted-foreground shadow-2xs">
+            <IncognitoIcon className="w-3.5 h-3.5 text-foreground/80" />
+            <span>Temporary Chat &bull; Messages and artifacts won&apos;t be saved</span>
+          </div>
+        </div>
+      )}
       {props.isLoadingHistory && (
         <div className="w-full flex justify-center py-2" id="history-loading-spinner">
           <Spinner />

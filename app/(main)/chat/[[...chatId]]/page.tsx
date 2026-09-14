@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
 import { useVisualViewport } from '@/hooks/use-visual-viewport';
+import { useCustomToast } from '@/components/ui/custom-toast';
 import { cn } from '@/lib/utils';
 import { ActiveChatComposer, type ChatComposerControls } from './_components/chat-page-composer';
 import { ChatPageContent } from './_components/chat-page-content';
@@ -20,10 +21,20 @@ import type { ChatMessage, OpenSettingsTab } from './_lib/types';
 export default function ChatPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { showToast } = useCustomToast();
   const chatId = useMemo(() => {
     if (!params?.chatId) return null;
     return Array.isArray(params.chatId) ? params.chatId[0] : params.chatId;
   }, [params?.chatId]);
+
+  const [isIncognito, setIsIncognito] = useState(() => searchParams?.get('temp') === 'true');
+
+  useEffect(() => {
+    if (searchParams?.get('temp') === 'true') {
+      setIsIncognito(true);
+    }
+  }, [searchParams]);
 
   const {
     isSidebarCollapsed,
@@ -87,6 +98,7 @@ export default function ChatPage() {
     setMessages,
     setStreamingMessage,
     setError,
+    isIncognito,
   });
   const {
     messagesEndRef,
@@ -136,6 +148,7 @@ export default function ChatPage() {
   }, [messages.length, Boolean(streamingMessage), isInitialView]);
 
   const selectChat = useCallback((id: string) => {
+    setIsIncognito(false);
     setIsSearchActive(false);
     setIsSettingsActive(false);
     router.push(`/chat/${id}`);
@@ -154,7 +167,7 @@ export default function ChatPage() {
     setIsSettingsActive(true);
   }, [router, setIsSettingsActive]);
 
-  const { handleNewChat, handleActiveChatDeleted, handleSubmit, handleBranchOff } = useChatActions({
+  const { handleNewChat: actionsHandleNewChat, handleActiveChatDeleted, handleSubmit, handleBranchOff } = useChatActions({
     chatId,
     messages,
     streamingMessage,
@@ -177,7 +190,48 @@ export default function ChatPage() {
     initialMessageCountRef,
     messagesEndRef,
     closeSidebarSurfaces,
+    isIncognito,
   });
+
+  const handleNewChat = useCallback(() => {
+    if (isIncognito) {
+      handleStop();
+      clearAttachments();
+      setMessages([]);
+      setError(null);
+      setIsInitialView(true);
+      initialMessageCountRef.current = 0;
+      router.push('/chat?temp=true');
+      return;
+    }
+    actionsHandleNewChat();
+  }, [isIncognito, handleStop, clearAttachments, setMessages, setError, setIsInitialView, initialMessageCountRef, router, actionsHandleNewChat]);
+
+  const handleToggleIncognito = useCallback(() => {
+    handleStop();
+    clearAttachments();
+    setMessages([]);
+    setError(null);
+    setIsInitialView(true);
+    initialMessageCountRef.current = 0;
+    if (isIncognito) {
+      setIsIncognito(false);
+      router.push('/chat');
+      showToast({
+        title: 'Temporary chat closed',
+        message: 'Returned to standard chat. No ephemeral data was saved.',
+        type: 'info',
+      });
+    } else {
+      setIsIncognito(true);
+      router.push('/chat?temp=true');
+      showToast({
+        title: 'Temporary chat active',
+        message: 'Messages and artifacts are strictly isolated and will not be saved.',
+        type: 'info',
+      });
+    }
+  }, [handleStop, clearAttachments, setMessages, setError, setIsInitialView, initialMessageCountRef, isIncognito, router, showToast]);
 
   useEffect(() => {
     const handleChatDeleted = (event: Event) => {
@@ -210,8 +264,9 @@ export default function ChatPage() {
     onToggleResearch: handleToggleResearch,
     onExpandedChange: setIsInputExpanded,
     onOpenSettingsTab: handleOpenSettingsTab,
-    selectedMcpIds,
-    onToggleMcpId: handleToggleMcpId,
+    selectedMcpIds: isIncognito ? [] : selectedMcpIds,
+    onToggleMcpId: isIncognito ? () => {} : handleToggleMcpId,
+    isIncognito,
   };
 
   const isComposerExpanded = isInputExpanded
@@ -236,6 +291,8 @@ export default function ChatPage() {
         setSelectedModelId={setSelectedModelId}
         isLoading={isLoading}
         mounted={mounted}
+        isIncognito={isIncognito}
+        onToggleIncognito={handleToggleIncognito}
       />
       <div
         ref={scrollContainerRef}
@@ -275,6 +332,7 @@ export default function ChatPage() {
             selectedModelId={selectedModelId}
             chatId={chatId}
             onBranchOff={handleBranchOff}
+            isIncognito={isIncognito}
           />
         </div>
       </div>

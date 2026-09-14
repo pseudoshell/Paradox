@@ -53,6 +53,7 @@ interface Props {
   onToggleResearch?: (enabled: boolean) => void;
   onToggleMcpId: (id: string) => void;
   onManageConnectors: () => void;
+  isIncognito?: boolean;
 }
 
 export function AttachmentControls(props: Props) {
@@ -177,8 +178,8 @@ export function AttachmentControls(props: Props) {
         onToggleSearch={props.onToggleSearch}
         researchEnabled={props.researchEnabled}
         onToggleResearch={props.onToggleResearch}
-        activeApps={props.activeApps}
-        selectedMcpIds={props.selectedMcpIds}
+        activeApps={props.isIncognito ? [] : props.activeApps}
+        selectedMcpIds={props.isIncognito ? [] : props.selectedMcpIds}
         onToggleMcpId={props.onToggleMcpId}
         onManageConnectors={() => {
           props.onManageConnectors();
@@ -190,6 +191,27 @@ export function AttachmentControls(props: Props) {
 }
 
 function AppsMenu(props: Props) {
+  if (props.isIncognito) {
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          disabled
+          className="group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-foreground/40 cursor-not-allowed whitespace-nowrap opacity-60"
+          title="Connectors are disabled in temporary chat"
+        >
+          <div className="flex items-center gap-3">
+            <Puzzle className="w-4 h-4 text-muted-foreground/50 shrink-0" strokeWidth={1.5} />
+            <span>Apps</span>
+          </div>
+          <span className="text-[10px] font-medium text-muted-foreground/60 bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded-md">
+            Disabled in Temp
+          </span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative"

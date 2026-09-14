@@ -100,6 +100,7 @@ export const ChatInput = ({
                     onToggleResearch={props.onToggleResearch}
                     onToggleMcpId={onToggleMcpId}
                     onManageConnectors={() => props.onOpenSettingsTab?.('integrations')}
+                    isIncognito={props.isIncognito}
                   />
                   <ModeCapsules
                     searchEnabled={searchEnabled}

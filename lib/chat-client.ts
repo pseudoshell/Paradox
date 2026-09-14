@@ -35,6 +35,7 @@ export const streamChatContent = async (
   onArtifactEvent?: (event: ArtifactStreamEvent) => void,
   artifactContext?: readonly ArtifactRequestDocument[],
   cloudExecution?: CloudChatExecutionReference,
+  isTemporary?: boolean,
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
 
@@ -44,6 +45,7 @@ export const streamChatContent = async (
       'Content-Type': 'application/json',
       ...buildModelCredentialHeaders(modelCredentialPreference),
       'x-search-enabled': searchEnabled ? 'true' : 'false',
+      ...(isTemporary ? { 'x-temporary-chat': 'true' } : {}),
       // Tell any intermediate proxy/CDN not to buffer this response
       'Accept': 'text/event-stream, text/plain',
     },
@@ -56,9 +58,10 @@ export const streamChatContent = async (
         toolCalls: msg.toolCalls
       })),
       model,
-      connectorInstallationIds,
+      connectorInstallationIds: isTemporary ? [] : connectorInstallationIds,
       ...(artifactContext?.length ? { artifactContext } : {}),
-      ...(cloudExecution ? { cloudExecution } : {}),
+      ...(cloudExecution && !isTemporary ? { cloudExecution } : {}),
+      ...(isTemporary ? { isTemporary: true } : {}),
     }),
     // keepalive: true allows the request to outlive page navigation on some
     // browsers, but more importantly it signals to the browser not to treat

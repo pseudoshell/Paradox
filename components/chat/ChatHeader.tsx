@@ -2,8 +2,9 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Sidebar } from '@/components/chat/sidebar';
 import { ModelSelector } from '@/components/chat/ModelSelector';
+import { IncognitoIcon } from '@/components/chat/icons/IncognitoIcon';
 import { SettingsModal } from '@/components/chat/settings/SettingsModal';
-import { Settings, ChevronLeft, ChevronsLeft } from 'lucide-react';
+import { ChevronLeft, ChevronsLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
 import { useRouter, usePathname } from 'next/navigation';
@@ -29,6 +30,8 @@ interface ChatHeaderProps {
   mounted: boolean;
   /** When true, hides the centre model-selector pill (e.g. on non-chat pages like /apps) */
   hideModelSelector?: boolean;
+  isIncognito?: boolean;
+  onToggleIncognito?: () => void;
 }
 
 const leftHeaderIconButtonClass =
@@ -51,6 +54,8 @@ export function ChatHeader({
   isLoading,
   mounted,
   hideModelSelector = false,
+  isIncognito = false,
+  onToggleIncognito,
 }: ChatHeaderProps) {
   const { isSearchActive, setIsSearchActive, isSettingsActive, setIsSettingsActive } = useSidebarContext();
   const { artifacts } = useChatArtifacts(activeChatId);
@@ -254,9 +259,9 @@ export function ChatHeader({
           </div>
         )}
 
-        {/* Right Pill: Settings Dialog Trigger */}
+        {/* Right Pill: Temporary / Incognito Chat Trigger */}
         {!isSearchActive && !isLibraryPageActive && (
-          <div className="hidden md:flex pointer-events-auto flex items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12">
+          <div className="flex pointer-events-auto items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12">
             {!isSettingsActive && activeChatId && (
               <ArtifactNavigatorTrigger
                 count={artifacts.length}
@@ -268,18 +273,22 @@ export function ChatHeader({
               variant="ghost"
               size="icon"
               className={cn(
-                "h-9 w-9 md:h-10 md:w-10 rounded-full flex items-center justify-center hover:scale-105 active:scale-[0.93] active:duration-75 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none",
-                isSettingsActive
-                  ? "bg-zinc-200/60 dark:bg-white/10 text-foreground"
+                "h-9 w-9 md:h-10 md:w-10 rounded-full flex items-center justify-center hover:scale-105 active:scale-[0.93] active:duration-75 transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-out motion-reduce:transform-none",
+                isIncognito
+                  ? "bg-foreground text-background dark:bg-white dark:text-zinc-950 shadow-sm ring-1 ring-foreground/20 hover:opacity-90"
                   : "hover:bg-zinc-200/50 dark:hover:bg-white/5 text-muted-foreground hover:text-foreground"
               )}
               onClick={() => {
-                setIsSettingsActive(!isSettingsActive);
-                setIsSearchActive(false);
+                if (onToggleIncognito) {
+                  onToggleIncognito();
+                } else {
+                  router.push('/chat?temp=true');
+                }
               }}
-              title={isSettingsActive ? "Close settings" : "Open settings"}
+              title={isIncognito ? "Temporary chat is ON (Click to exit)" : "Start temporary chat"}
+              aria-label={isIncognito ? "Exit temporary chat" : "Start temporary chat"}
             >
-              <Settings className="h-4 w-4" />
+              <IncognitoIcon className="h-4 w-4" />
             </Button>
           </div>
         )}

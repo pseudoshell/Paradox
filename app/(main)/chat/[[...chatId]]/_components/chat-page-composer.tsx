@@ -27,6 +27,7 @@ export interface ChatComposerControls {
   onOpenSettingsTab: (tab: OpenSettingsTab) => void;
   selectedMcpIds: string[];
   onToggleMcpId: (id: string) => void;
+  isIncognito?: boolean;
 }
 
 function ComposerInput({ controls, initial }: { controls: ChatComposerControls; initial: boolean }) {
@@ -53,6 +54,7 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       onOpenSettingsTab={controls.onOpenSettingsTab}
       selectedMcpIds={controls.selectedMcpIds}
       onToggleMcpId={controls.onToggleMcpId}
+      isIncognito={controls.isIncognito}
     />
   );
 }

@@ -47,15 +47,22 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const {
+    const rawBody = (await req.json()) as ChatRequestBody & { isTemporary?: boolean };
+    const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
+    let {
       cloudExecution,
       messages,
       model,
       systemPrompt,
       connectorInstallationIds,
       artifactContext,
-    } =
-      (await req.json()) as ChatRequestBody;
+    } = rawBody;
+
+    if (isTemporary) {
+      // Server-side hard override: strictly block MCP connectors and cloud execution in temporary chat
+      connectorInstallationIds = [];
+      cloudExecution = undefined;
+    }
     cloudExecutionRequested = Boolean(cloudExecution);
     const requestHeaders = readSearchRequestHeaders(req);
     if ((connectorInstallationIds?.length ?? 0) > 0) {
@@ -195,7 +202,7 @@ export async function POST(req: Request) {
       ...(execution ? { abortSignal: req.signal } : {}),
     });
 
-    return createChatStreamResponse({
+    const streamResponse = createChatStreamResponse({
       result,
       aiModel,
       formattedMessages,
@@ -262,6 +269,13 @@ export async function POST(req: Request) {
           }
         : {}),
     });
+    if (isTemporary) {
+      streamResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      streamResponse.headers.set('CDN-Cache-Control', 'no-store');
+      streamResponse.headers.set('Surrogate-Control', 'no-store');
+      streamResponse.headers.set('X-Paradox-Temporary', 'true');
+    }
+    return streamResponse;
   } catch (error: any) {
     if (execution && !(error instanceof ChatExecutionAlreadyClaimedError)) {
       try {

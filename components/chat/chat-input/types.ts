@@ -25,6 +25,7 @@ export interface ChatInputProps {
   onOpenSettingsTab?: (tab: 'appearance' | 'integrations') => void;
   selectedMcpIds?: string[];
   onToggleMcpId?: (id: string) => void;
+  isIncognito?: boolean;
 }
 
 export type ConnectedApp = MCPIntegration;

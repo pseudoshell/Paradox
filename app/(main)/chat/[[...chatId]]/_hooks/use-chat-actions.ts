@@ -30,6 +30,7 @@ interface Options {
   initialMessageCountRef: MutableRefObject<number>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
   closeSidebarSurfaces: () => void;
+  isIncognito: boolean;
 }
 
 export function useChatActions(options: Options) {
@@ -80,6 +81,43 @@ export function useChatActions(options: Options) {
       || (current.messages.length === 0 && !current.streamingMessage);
 
     const isResearch = typeof window !== 'undefined' && localStorage.getItem('research-enabled') === 'true';
+
+    // Strictly isolated Temporary Chat path: zero storage writes
+    if (current.isIncognito) {
+      current.setIsInitialView(false);
+      current.setIsLoading(true);
+      const userMessageId = Date.now();
+      const assistantMessageId = userMessageId + 1;
+
+      const userMessage: ChatMessage = {
+        id: userMessageId,
+        role: 'user',
+        content: promptMessage,
+        images: promptImages,
+        pdfs: promptPDFs,
+      };
+
+      current.setMessages(previous => [...previous, userMessage]);
+      current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '' });
+      setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+
+      const completedHistory = current.messages.map(message => ({
+        id: message.id,
+        role: message.role as 'user' | 'assistant',
+        content: message.content,
+        images: message.images,
+        pdfs: message.pdfs,
+      }));
+
+      await current.runStreaming(
+        'temporary',
+        current.selectedModelId,
+        completedHistory,
+        userMessage,
+        assistantMessageId,
+      );
+      return;
+    }
 
     if (isNewChat) {
       current.setIsInitialView(false);
@@ -153,6 +191,14 @@ export function useChatActions(options: Options) {
 
   const handleBranchOff = useCallback(async (messageIndex: number) => {
     const current = optionsRef.current;
+    if (current.isIncognito) {
+      showToast({
+        title: 'Branching unavailable',
+        message: 'Branching is disabled for temporary ephemeral chats.',
+        type: 'info',
+      });
+      return;
+    }
     if (!current.chatId) return;
     try {
       const newChatId = await branchOffChat(

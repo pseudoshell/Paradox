@@ -34,6 +34,7 @@ interface UseChatStreamingOptions {
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>;
   setStreamingMessage: Dispatch<SetStateAction<ChatMessage | null>>;
   setError: Dispatch<SetStateAction<string | null>>;
+  isIncognito?: boolean;
 }
 
 export function useChatStreaming({
@@ -44,6 +45,7 @@ export function useChatStreaming({
   setMessages,
   setStreamingMessage,
   setError,
+  isIncognito = false,
 }: UseChatStreamingOptions) {
 
   const [isLoading, setIsLoading] = useState(() => (
@@ -157,10 +159,16 @@ export function useChatStreaming({
       chatId,
       messageId: assistantMessageId,
     });
+    const isEphemeral = isIncognito || chatId === 'temporary';
     const streamedArtifactIds = new Set<string>();
     let artifactPersistenceQueue = Promise.resolve();
 
     const persistArtifact = (bundle: ArtifactBundle): Promise<void> => {
+      if (isEphemeral) {
+        publishArtifactSnapshot(bundle);
+        return Promise.resolve();
+      }
+
       const input: UpsertArtifactDraftInput = {
         id: bundle.artifact.id,
         chatId: bundle.artifact.chatId,
@@ -264,8 +272,8 @@ export function useChatStreaming({
       visibilityChangeHandler = handleVisibilityChange;
       document.addEventListener('visibilitychange', handleVisibilityChange);
 
-      let selectedConnectorIds = selectedMcpIdsRef.current;
-      if (selectedConnectorIds.length === 0 && chatId) {
+      let selectedConnectorIds = isEphemeral ? [] : selectedMcpIdsRef.current;
+      if (!isEphemeral && selectedConnectorIds.length === 0 && chatId) {
         const stored = localStorage.getItem(`paradox_active_mcp_${chatId}`);
         if (stored) {
           try {
@@ -283,7 +291,7 @@ export function useChatStreaming({
 
       accumulatedContent = '';
 
-      if (isResearch && chatId) {
+      if (isResearch && chatId && !isEphemeral) {
         try {
           const reservation = await reserveCloudResearchTurn(
             chatId,
@@ -375,6 +383,8 @@ export function useChatStreaming({
                 scheduleFlush();
               },
               artifactContext,
+              undefined,
+              isEphemeral,
             );
           } else {
             throw researchErr;
@@ -412,6 +422,8 @@ export function useChatStreaming({
             scheduleFlush();
           },
           artifactContext,
+          undefined,
+          isEphemeral,
         );
       }
 
@@ -436,7 +448,7 @@ export function useChatStreaming({
       }
       const finalArtifact = projectArtifact(finalContent, { force: true });
       if (finalArtifact) await persistArtifact(finalArtifact);
-      if (finalContent && finalContent.trim().length > 0 && !isResearch) {
+      if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
         try {
           await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
         } catch (err) {
@@ -444,8 +456,9 @@ export function useChatStreaming({
         }
       }
 
-      await db.chats.update(chatId, { updatedAt: Date.now() });
-
+      if (!isEphemeral) {
+        await db.chats.update(chatId, { updatedAt: Date.now() });
+      }
 
       setMessages(previous => [...previous, {
         id: assistantMessageId,
@@ -453,7 +466,7 @@ export function useChatStreaming({
         content: finalContent,
       }]);
       setStreamingMessage(null);
-      if (history.length === 0) {
+      if (history.length === 0 && !isEphemeral) {
         void triggerTitleGeneration(chatId, userMsg.content, modelId);
       }
     } catch (error: any) {
@@ -498,6 +511,18 @@ export function useChatStreaming({
       });
       if (isResearch) {
         console.info('[Deep Research] Stream disconnected on client; background task continues on worker.');
+        setStreamingMessage(null);
+        return;
+      }
+      if (isEphemeral) {
+        if (accumulatedContent.trim()) {
+          accumulatedContent += `\n\n⚠️ Connection Error: ${errorMessage}`;
+          setMessages(previous => [...previous, {
+            id: assistantMessageId,
+            role: 'assistant',
+            content: accumulatedContent,
+          }]);
+        }
         setStreamingMessage(null);
         return;
       }

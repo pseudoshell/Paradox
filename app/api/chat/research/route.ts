@@ -29,9 +29,9 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const rawBody = await req.json();
-
-    const { messages, model, systemPrompt, artifactContext } = rawBody as ResearchRequestBody;
+    const rawBody = (await req.json()) as ResearchRequestBody & { isTemporary?: boolean };
+    const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
+    const { messages, model, systemPrompt, artifactContext } = rawBody;
     console.log(`[DEEP RESEARCH API] Request: model=${model}, messages=${messages?.length}`);
 
     const modelConfig = MODELS_REGISTRY.find((candidate) => candidate.id === model);
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     );
     console.log(`[DEEP RESEARCH] Prepared ${formattedMessages.length} messages.`);
 
-    return createResearchStreamResponse({
+    const response = createResearchStreamResponse({
       formattedMessages,
       aiModel,
       systemPrompt,
@@ -79,6 +79,13 @@ export async function POST(req: Request) {
       synthesisProviderOptions: buildSynthesisProviderOptions(modelConfig, model),
       signal: req.signal,
     });
+    if (isTemporary) {
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      response.headers.set('CDN-Cache-Control', 'no-store');
+      response.headers.set('Surrogate-Control', 'no-store');
+      response.headers.set('X-Paradox-Temporary', 'true');
+    }
+    return response;
   } catch (error: unknown) {
     console.error('[Deep Research API] Top-level error:', error);
     const msg = error instanceof Error ? error.message : 'Internal server error';
