@@ -133,7 +133,7 @@ export function ComposerCommandMenu({
                   </div>
                 )}
                 {section.commands.map(command => {
-                  const isHighlighted = command.id === activeCommandId;
+                  const isHighlighted = command.id === activeCommandId && !command.disabled;
                   const isActive = command.action.type === 'set-mode'
                     ? command.action.mode === activeMode
                     : command.action.type === 'toggle-app'
@@ -146,12 +146,21 @@ export function ComposerCommandMenu({
                       type="button"
                       role="option"
                       aria-selected={isHighlighted}
+                      aria-disabled={command.disabled ? 'true' : undefined}
+                      disabled={command.disabled}
                       onPointerDown={event => event.preventDefault()}
-                      onPointerMove={() => onActiveCommandChange(command.id)}
-                      onClick={() => onSelectCommand(command)}
+                      onPointerMove={() => {
+                        if (!command.disabled) onActiveCommandChange(command.id);
+                      }}
+                      onClick={() => {
+                        if (!command.disabled) onSelectCommand(command);
+                      }}
                       className={cn(
-                        'relative flex min-h-11 w-full cursor-pointer select-none items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-left outline-none',
+                        'relative flex min-h-11 w-full select-none items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-left outline-none',
                         'transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]',
+                        command.disabled
+                          ? 'cursor-not-allowed opacity-50'
+                          : 'cursor-pointer',
                         isHighlighted
                           ? 'text-foreground'
                           : 'text-foreground/80',
@@ -166,26 +175,39 @@ export function ComposerCommandMenu({
                             : { duration: 0.16, ease: MOTION_EASE_OUT }}
                         />
                       )}
-                      <span className="relative z-10 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+                      <span className={cn(
+                        'relative z-10 flex h-[18px] w-[18px] shrink-0 items-center justify-center',
+                        command.disabled && 'opacity-50',
+                      )}>
                         <ComposerCommandIcon
                           command={command}
                           className="h-[17px] w-[17px] shrink-0"
                         />
                       </span>
                       <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-                        <span className="shrink-0 text-[13px] font-medium leading-tight">
+                        <span className={cn(
+                          'shrink-0 text-[13px] font-medium leading-tight',
+                          command.disabled && 'text-foreground/60',
+                        )}>
                           {command.label}
                         </span>
-                        <span className="truncate text-[12px] font-normal leading-tight text-muted-foreground/75">
+                        <span className={cn(
+                          'truncate text-[12px] font-normal leading-tight',
+                          command.disabled ? 'text-muted-foreground/60' : 'text-muted-foreground/75',
+                        )}>
                           {command.description}
                         </span>
                       </span>
-                      {isActive && (
+                      {command.disabled ? (
+                        <span className="relative z-10 shrink-0 text-[10px] font-medium text-muted-foreground/60 bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded-md">
+                          {command.disabledReason || 'Disabled in Temp'}
+                        </span>
+                      ) : isActive ? (
                         <span className="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground" title="Active">
                           <Check className="h-3.5 w-3.5" strokeWidth={2} />
                           <span className="sr-only">Active</span>
                         </span>
-                      )}
+                      ) : null}
                     </button>
                   );
                 })}

@@ -185,6 +185,7 @@ export function AttachmentControls(props: Props) {
           props.onManageConnectors();
           props.setShowMobileSheet(false);
         }}
+        isIncognito={props.isIncognito}
       />
     </div>
   );

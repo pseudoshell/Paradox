@@ -25,6 +25,8 @@ export interface ComposerCommandDefinition {
   keywords: readonly string[];
   group: ComposerCommandGroup;
   action: ComposerCommandAction;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export interface ComposerCommandTrigger {
@@ -53,15 +55,24 @@ export const COMPOSER_COMMANDS = [
   },
 ] as const satisfies readonly ComposerCommandDefinition[];
 
+export interface BuildComposerCommandsOptions {
+  isIncognito?: boolean;
+}
+
 export function buildComposerCommands(
   activeApps: readonly MCPIntegration[],
+  options?: BuildComposerCommandsOptions,
 ): ComposerCommandDefinition[] {
+  const isIncognito = Boolean(options?.isIncognito);
+
   const appCommands = activeApps.map((app): ComposerCommandDefinition => {
     const presentation = getProviderPresentation(app);
     return {
       id: `app:${app.id}`,
       label: presentation.name,
-      description: presentation.description,
+      description: isIncognito
+        ? 'Apps are disabled in temporary chat'
+        : presentation.description,
       keywords: [
         app.id,
         app.name,
@@ -75,6 +86,8 @@ export function buildComposerCommands(
       ],
       group: 'apps',
       action: { type: 'toggle-app', appId: app.id },
+      disabled: isIncognito,
+      disabledReason: isIncognito ? 'Disabled in Temp' : undefined,
     };
   });
 
@@ -84,12 +97,16 @@ export function buildComposerCommands(
     {
       id: 'manage-apps',
       label: 'Manage apps & tools',
-      description: activeApps.length > 0
-        ? 'Add or manage connected apps'
-        : 'Connect apps to use them in chat',
+      description: isIncognito
+        ? 'App connectors are disabled in temporary chat'
+        : (activeApps.length > 0
+          ? 'Add or manage connected apps'
+          : 'Connect apps to use them in chat'),
       keywords: ['app', 'apps', 'connector', 'connectors', 'tool', 'tools', 'manage'],
       group: 'apps',
       action: { type: 'manage-apps' },
+      disabled: isIncognito,
+      disabledReason: isIncognito ? 'Disabled in Temp' : undefined,
     },
   ];
 }

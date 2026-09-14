@@ -16,4 +16,5 @@ export interface MobileAttachSheetProps {
   selectedMcpIds: string[];
   onToggleMcpId: (id: string) => void;
   onManageConnectors: () => void;
+  isIncognito?: boolean;
 }

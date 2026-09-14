@@ -54,7 +54,11 @@ export function useComposerCommandMenu({
       && !disabled
       && dismissedTriggerKey !== trigger.key,
   );
-  const activeCommand = commands.find(command => command.id === activeCommandId) ?? commands[0] ?? null;
+  const activeCommand = commands.find(command => command.id === activeCommandId && !command.disabled)
+    ?? commands.find(command => !command.disabled)
+    ?? commands.find(command => command.id === activeCommandId)
+    ?? commands[0]
+    ?? null;
 
   useEffect(() => {
     if (trigger) return;
@@ -94,7 +98,7 @@ export function useComposerCommandMenu({
   }, [dismiss, isOpen, listboxId, textareaRef]);
 
   const selectCommand = useCallback((command: ComposerCommandDefinition) => {
-    if (!trigger) return;
+    if (!trigger || command.disabled) return;
 
     const beforeTrigger = value.slice(0, trigger.start);
     let afterTrigger = value.slice(trigger.end);
@@ -127,20 +131,30 @@ export function useComposerCommandMenu({
     }
     if (commands.length === 0) return;
 
-    const activeIndex = activeCommand
-      ? commands.findIndex(command => command.id === activeCommand.id)
-      : 0;
+    const enabledCommands = commands.filter(command => !command.disabled);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const direction = event.key === 'ArrowDown' ? 1 : -1;
-      const nextIndex = (activeIndex + direction + commands.length) % commands.length;
-      setActiveChangeSource('keyboard');
-      setActiveCommandId(commands[nextIndex].id);
+      if (enabledCommands.length > 0) {
+        const activeIndex = enabledCommands.findIndex(command => command.id === activeCommand?.id);
+        const nextIndex = activeIndex === -1
+          ? (direction === 1 ? 0 : enabledCommands.length - 1)
+          : (activeIndex + direction + enabledCommands.length) % enabledCommands.length;
+        setActiveChangeSource('keyboard');
+        setActiveCommandId(enabledCommands[nextIndex].id);
+      } else {
+        const activeIndex = activeCommand
+          ? commands.findIndex(command => command.id === activeCommand.id)
+          : 0;
+        const nextIndex = (activeIndex + direction + commands.length) % commands.length;
+        setActiveChangeSource('keyboard');
+        setActiveCommandId(commands[nextIndex].id);
+      }
       return;
     }
     if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
       event.preventDefault();
-      if (activeCommand) selectCommand(activeCommand);
+      if (activeCommand && !activeCommand.disabled) selectCommand(activeCommand);
     }
   }, [activeCommand, commands, dismiss, isOpen, selectCommand]);
 

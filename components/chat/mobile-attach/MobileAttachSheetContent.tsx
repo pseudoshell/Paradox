@@ -24,6 +24,7 @@ export function MobileAttachSheetContent({
   activeApps,
   selectedMcpIds,
   onToggleMcpId,
+  isIncognito,
 }: MobileAttachSheetContentProps) {
   const { view, setView, selectedAppsCount, backToMain, manageConnectors } = controller;
 
@@ -76,6 +77,7 @@ export function MobileAttachSheetContent({
               activeApps={activeApps}
               selectedAppsCount={selectedAppsCount}
               onOpenApps={() => setView('apps')}
+              isIncognito={isIncognito}
             />
           ) : (
             <MobileAttachAppsView

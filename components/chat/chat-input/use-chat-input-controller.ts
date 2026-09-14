@@ -43,8 +43,8 @@ export function useChatInputController(props: ChatInputProps) {
     [mcpServers],
   );
   const composerCommands = useMemo(
-    () => buildComposerCommands(activeApps),
-    [activeApps],
+    () => buildComposerCommands(activeApps, { isIncognito: props.isIncognito }),
+    [activeApps, props.isIncognito],
   );
 
   useEffect(() => {
@@ -193,6 +193,7 @@ export function useChatInputController(props: ChatInputProps) {
   }, [setExternalMessage]);
 
   const executeComposerCommand = useCallback((command: ComposerCommandDefinition) => {
+    if (command.disabled) return;
     switch (command.action.type) {
       case 'set-mode':
         if (command.action.mode === 'search') onToggleSearch?.(true);

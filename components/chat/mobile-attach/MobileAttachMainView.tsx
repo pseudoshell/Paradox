@@ -18,6 +18,7 @@ interface MobileAttachMainViewProps {
   activeApps: MCPIntegration[];
   selectedAppsCount: number;
   onOpenApps: () => void;
+  isIncognito?: boolean;
 }
 
 export function MobileAttachMainView({
@@ -30,6 +31,7 @@ export function MobileAttachMainView({
   activeApps,
   selectedAppsCount,
   onOpenApps,
+  isIncognito,
 }: MobileAttachMainViewProps) {
   return (
     <motion.div
@@ -68,26 +70,45 @@ export function MobileAttachMainView({
         />
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenApps}
-        className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-2xl px-2 text-left transition-colors active:bg-foreground/[0.05]"
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground">
-            <Puzzle className="h-4 w-4" strokeWidth={1.8} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[15px] font-medium leading-tight text-foreground">Apps</span>
-            <span className="mt-0.5 block truncate text-[12px] font-medium leading-tight text-muted-foreground">
-              {activeApps.length > 0
-                ? `${selectedAppsCount} selected from ${activeApps.length}`
-                : 'Connect and manage apps'}
+      {isIncognito ? (
+        <div className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-2xl px-2 opacity-60">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground/50">
+              <Puzzle className="h-4 w-4" strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-medium leading-tight text-foreground/50">Apps</span>
+              <span className="mt-0.5 block truncate text-[12px] font-medium leading-tight text-muted-foreground/60">
+                Connectors disabled in temporary chat
+              </span>
             </span>
           </span>
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
-      </button>
+          <span className="text-[10px] font-medium text-muted-foreground/60 bg-black/5 dark:bg-white/5 px-2 py-1 rounded-md shrink-0">
+            Disabled in Temp
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onOpenApps}
+          className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-2xl px-2 text-left transition-colors active:bg-foreground/[0.05]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground">
+              <Puzzle className="h-4 w-4" strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-medium leading-tight text-foreground">Apps</span>
+              <span className="mt-0.5 block truncate text-[12px] font-medium leading-tight text-muted-foreground">
+                {activeApps.length > 0
+                  ? `${selectedAppsCount} selected from ${activeApps.length}`
+                  : 'Connect and manage apps'}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+        </button>
+      )}
     </motion.div>
   );
 }

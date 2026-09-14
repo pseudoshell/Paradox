@@ -21,6 +21,7 @@ export function MobileAttachSheet({
   selectedMcpIds,
   onToggleMcpId,
   onManageConnectors,
+  isIncognito,
 }: MobileAttachSheetProps) {
   const entranceReady = usePreparedEntrance(isOpen);
   const controller = useMobileAttachController({
@@ -77,6 +78,7 @@ export function MobileAttachSheet({
                   activeApps={activeApps}
                   selectedMcpIds={selectedMcpIds}
                   onToggleMcpId={onToggleMcpId}
+                  isIncognito={isIncognito}
                 />
               </motion.div>
             </DialogPrimitive.Content>
