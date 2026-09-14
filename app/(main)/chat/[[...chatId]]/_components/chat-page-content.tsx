@@ -97,14 +97,8 @@ export function ChatPageContent(props: Props) {
             className="select-none w-12 h-12 sm:w-16 sm:h-16 object-contain"
           />
           <p className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
-            What doesn&apos;t make sense yet?
+            {props.isIncognito ? 'Temporary Chat' : "What doesn't make sense yet?"}
           </p>
-          {props.isIncognito && (
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 text-xs text-muted-foreground animate-fade-in shadow-2xs">
-              <IncognitoIcon className="w-3.5 h-3.5 text-foreground/80" />
-              <span>Temporary Chat &bull; Not saved to history or cloud</span>
-            </div>
-          )}
         </div>
         {!props.isSettingsActive && (
           <InitialChatComposer
