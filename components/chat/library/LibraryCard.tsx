@@ -32,12 +32,12 @@ export function LibraryCard({
 
   return (
     <motion.div
-      className="group relative flex flex-col rounded-xl overflow-hidden border border-foreground/[0.06] bg-foreground/[0.015] dark:bg-foreground/[0.005] hover:bg-foreground/[0.03] dark:hover:bg-foreground/[0.01] hover:border-foreground/[0.12] transition-[background-color,border-color] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]"
+      className="group relative flex flex-col rounded-xl overflow-hidden border border-zinc-200/80 bg-white/70 shadow-none transition-[background-color,border-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-zinc-300 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/[0.15] dark:hover:bg-white/[0.045]"
       layoutId={`file-card-${file.id}`}
       ref={cardRef}
     >
       <div
-        className="aspect-square relative w-full bg-foreground/[0.02] border-b border-foreground/[0.04] flex items-center justify-center cursor-zoom-in overflow-hidden"
+        className="aspect-square relative w-full bg-zinc-100/50 dark:bg-white/[0.02] border-b border-zinc-200/60 dark:border-white/[0.06] flex items-center justify-center cursor-zoom-in overflow-hidden"
         onClick={() => file.type === 'image' && imgSrc && onOpenLightbox(imgSrc)}
       >
         {file.type === 'image' ? (
@@ -48,14 +48,14 @@ export function LibraryCard({
               src={imgSrc}
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-foreground/[0.02]">
-              <div className="w-4 h-4 border-2 border-foreground/20 border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 flex items-center justify-center bg-zinc-100/50 dark:bg-white/[0.02]">
+              <div className="w-4 h-4 border-2 border-zinc-400/40 border-t-transparent rounded-full animate-spin dark:border-white/20 dark:border-t-transparent" />
             </div>
           )
         ) : (
-          <div className="flex flex-col items-center gap-2 text-muted-foreground opacity-30">
+          <div className="flex flex-col items-center gap-2 text-zinc-400 dark:text-zinc-500">
             <FileText className="w-8 h-8 stroke-[1.25] text-red-500" />
-            <span className="text-[10px] font-semibold bg-foreground/[0.04] px-1.5 py-0.5 rounded border border-foreground/[0.04]">
+            <span className="text-[10px] font-semibold bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200/80 dark:border-white/[0.08]">
               PDF
             </span>
           </div>
@@ -105,12 +105,12 @@ export function LibraryCard({
 
       <div className="p-3 flex flex-col justify-between gap-1 flex-1">
         <span
-          className="text-xs font-medium text-foreground/90 truncate"
+          className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate"
           title={file.name}
         >
           {file.name}
         </span>
-        <span className="text-[10px] text-muted-foreground/60">
+        <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
           {formatDate(file.createdAt)}
         </span>
       </div>

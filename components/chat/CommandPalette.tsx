@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
-import { Search } from 'lucide-react';
+import { Search, Loader2 } from 'lucide-react';
 import { listCloudChats } from '@/lib/chats/client';
 import { cn } from '@/lib/utils';
 import { motion, useReducedMotion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { MOTION_EASE_OUT } from '@/lib/motion';
 import { usePreparedEntrance } from '@/hooks/use-prepared-entrance';
+import { getCachedSidebarChats } from '@/lib/chats/memory-cache';
+import {
+  getSidebarHistorySnapshot,
+  subscribeSidebarHistory,
+} from '@/components/chat/sidebar/use-sidebar-history';
 import {
   CommandPaletteRow,
   type CommandPaletteItem,
@@ -17,6 +22,7 @@ import {
   COMMAND_ACTIONS,
   COMMAND_ACTIONS_BY_ID,
 } from '@/components/chat/command-palette/registry';
+import { useCommandPaletteNavigation } from '@/components/chat/command-palette/use-command-palette-navigation';
 
 export interface CommandPaletteChat {
   createdAt: number;
@@ -25,6 +31,46 @@ export interface CommandPaletteChat {
   parentChatId?: string | null;
   title: string;
   updatedAt?: number;
+}
+
+function mapToCommandPaletteChat(item: {
+  id: string;
+  title: string;
+  modelId?: string;
+  mode?: string;
+  parentChatId?: string | null;
+  createdAt: string | number;
+  updatedAt?: string | number;
+}): CommandPaletteChat {
+  return {
+    createdAt: typeof item.createdAt === 'number' ? item.createdAt : new Date(item.createdAt).getTime(),
+    id: item.id,
+    modelMode: item.modelId || item.mode || 'chat',
+    parentChatId: item.parentChatId ?? null,
+    title: item.title,
+    updatedAt: item.updatedAt
+      ? typeof item.updatedAt === 'number'
+        ? item.updatedAt
+        : new Date(item.updatedAt).getTime()
+      : undefined,
+  };
+}
+
+function getInitialCommandPaletteChats(): CommandPaletteChat[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const snapshot = getSidebarHistorySnapshot();
+    if (snapshot.chats && snapshot.chats.length > 0) {
+      return snapshot.chats.map(mapToCommandPaletteChat);
+    }
+    const cached = getCachedSidebarChats();
+    if (cached && cached.length > 0) {
+      return cached.map(mapToCommandPaletteChat);
+    }
+  } catch {
+    // Graceful fallback to empty array
+  }
+  return [];
 }
 
 interface CommandPaletteProps {
@@ -40,32 +86,50 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
   const reduceMotion = useReducedMotion();
   const entranceReady = usePreparedEntrance(isOpen);
   const [searchQuery, setSearchQuery] = useState('');
-  const [chats, setChats] = useState<CommandPaletteChat[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  const [chats, setChats] = useState<CommandPaletteChat[]>(getInitialCommandPaletteChats);
   const [filteredChats, setFilteredChats] = useState<CommandPaletteChat[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isSearchingServer, setIsSearchingServer] = useState(false);
   const [isMounted, setIsMounted] = useState(isOpen);
-  const [isPointerNavigationEnabled, setIsPointerNavigationEnabled] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const pointerNavigationEnabledRef = useRef(false);
 
+  // Synchronize reactively with sidebar history store (instant updates on create, rename, delete)
+  useEffect(() => {
+    return subscribeSidebarHistory(() => {
+      const snapshot = getSidebarHistorySnapshot();
+      if (snapshot.chats) {
+        setChats((current) => {
+          const sidebarMapped = snapshot.chats!.map(mapToCommandPaletteChat);
+          const sidebarIds = new Set(sidebarMapped.map((c) => c.id));
+          const preservedOlder = current.filter((c) => !sidebarIds.has(c.id));
+          return [...sidebarMapped, ...preservedOlder];
+        });
+      }
+    });
+  }, []);
+
+  // Pre-warm full 50-chat cloud list on background mount so search index is warm immediately
+  useEffect(() => {
+    let active = true;
+    listCloudChats({ limit: 50 })
+      .then((page) => {
+        if (!active) return;
+        setChats(page.chats.map(mapToCommandPaletteChat));
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Revalidate on open if user was idle on the page
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
     listCloudChats({ limit: 50 })
       .then((page) => {
         if (!active) return;
-        const mapped = page.chats.map((c) => ({
-          createdAt: new Date(c.createdAt).getTime(),
-          id: c.id,
-          modelMode: c.modelId,
-          parentChatId: c.parentChatId ?? null,
-          title: c.title,
-          updatedAt: new Date(c.updatedAt).getTime(),
-        }));
-        setChats(mapped);
-        setTotalCount(mapped.length);
+        setChats(page.chats.map(mapToCommandPaletteChat));
       })
       .catch(() => {});
 
@@ -73,27 +137,6 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
       active = false;
     };
   }, [isOpen]);
-
-
-
-  useLayoutEffect(() => {
-    if (!isOpen) return;
-
-    pointerNavigationEnabledRef.current = false;
-    setIsPointerNavigationEnabled(false);
-  }, [isOpen]);
-
-  const enablePointerNavigation = useCallback(() => {
-    if (pointerNavigationEnabledRef.current) return;
-
-    pointerNavigationEnabledRef.current = true;
-    setIsPointerNavigationEnabled(true);
-  }, []);
-
-  const highlightFromPointer = useCallback((index: number) => {
-    if (!pointerNavigationEnabledRef.current) return;
-    setSelectedIndex(index);
-  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -111,14 +154,12 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     return () => window.clearTimeout(timeout);
   }, [isMounted, isOpen, reduceMotion]);
 
-  // Reset transient palette state when it opens.
+  // Reset search query and focus input on open
   useEffect(() => {
     if (!isOpen) return;
 
     setSearchQuery('');
-    setSelectedIndex(0);
 
-    // Focus input on open
     const timer = setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
@@ -126,23 +167,62 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     return () => clearTimeout(timer);
   }, [isOpen]);
 
-  // Update filteredChats dynamically (searches loaded threads when query is entered)
+  // Update filteredChats dynamically: instant local filtering + debounced cloud search for older chats
   useEffect(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
       setFilteredChats(chats.slice(0, 5));
+      setIsSearchingServer(false);
       return;
     }
 
-    const filtered = chats.filter((c) =>
-      c.title.toLowerCase().includes(query),
+    const lower = trimmed.toLowerCase();
+    // 1. Instant local filter across already-loaded chats (0ms delay)
+    const localMatches = chats.filter((c) =>
+      c.title.toLowerCase().includes(lower),
     );
-    const sorted = [...filtered].sort((a, b) => {
+    const sortedLocal = [...localMatches].sort((a, b) => {
       const timeA = a.updatedAt ?? a.createdAt;
       const timeB = b.updatedAt ?? b.createdAt;
       return timeB - timeA;
     });
-    setFilteredChats(sorted);
+    setFilteredChats(sortedLocal);
+
+    // 2. Debounced cloud search (250ms) to search full account history including older chats
+    setIsSearchingServer(true);
+    const controller = new AbortController();
+
+    const timer = setTimeout(() => {
+      listCloudChats({
+        limit: 20,
+        query: trimmed,
+        signal: controller.signal,
+      })
+        .then((page) => {
+          const serverMatches = page.chats.map(mapToCommandPaletteChat);
+          setFilteredChats((current) => {
+            const existingIds = new Set(current.map((c) => c.id));
+            const newMatches = serverMatches.filter((c) => !existingIds.has(c.id));
+            if (newMatches.length === 0) return current;
+            const merged = [...current, ...newMatches];
+            return merged.sort((a, b) => {
+              const timeA = a.updatedAt ?? a.createdAt;
+              const timeB = b.updatedAt ?? b.createdAt;
+              return timeB - timeA;
+            });
+          });
+          setIsSearchingServer(false);
+        })
+        .catch((err) => {
+          if (err?.name === 'AbortError') return;
+          setIsSearchingServer(false);
+        });
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery, chats]);
 
 
@@ -179,13 +259,6 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     return items;
   }, [filteredChats, searchQuery]);
 
-  useEffect(() => {
-    setSelectedIndex((index) => {
-      if (flatItems.length === 0) return 0;
-      return Math.min(index, flatItems.length - 1);
-    });
-  }, [flatItems.length]);
-
   // Trigger select action
   const triggerAction = useCallback((index: number) => {
     const item = flatItems[index];
@@ -207,28 +280,19 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
     }
   }, [flatItems, onClose, onNavigate, onOpenSettings]);
 
-  // List navigation clamps at the ends - no wrap-around, matching production
-  // palette behavior (Raycast/Linear): reaching the last item stops there.
-  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setSelectedIndex((previous) => Math.min(previous + 1, flatItems.length - 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setSelectedIndex((previous) => Math.max(previous - 1, 0));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      triggerAction(selectedIndex);
-    }
-  };
-
-  // Scroll selected active item into view
-  useEffect(() => {
-    const element = containerRef.current?.querySelector(`[data-index="${selectedIndex}"]`);
-    if (element) {
-      element.scrollIntoView({ block: 'nearest' });
-    }
-  }, [selectedIndex]);
+  const {
+    selectedIndex,
+    setSelectedIndex,
+    scrollContainerRef,
+    handlePointerMove,
+    highlightFromPointer,
+    handleKeyDown,
+    isPointerNavigationEnabled,
+  } = useCommandPaletteNavigation({
+    itemCount: flatItems.length,
+    isOpen,
+    onSelect: triggerAction,
+  });
 
   // Date categories variables for rendering headers
   const startOfToday = new Date();
@@ -270,8 +334,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
               <DialogPrimitive.Content asChild forceMount>
                 <motion.div
                   key="command-palette-content"
-                  ref={containerRef}
-                  onPointerMoveCapture={enablePointerNavigation}
+                  onPointerMove={handlePointerMove}
                   initial={reduceMotion
                     ? { opacity: 0, x: '-50%' }
                     : { opacity: 0, scale: 0.975, x: '-50%', y: -10 }}
@@ -304,9 +367,12 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
               setSearchQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            onKeyDown={handleInputKeyDown}
+            onKeyDown={handleKeyDown}
             className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-normal tracking-normal text-zinc-900 outline-none placeholder:text-zinc-400/90 dark:text-zinc-100 dark:placeholder:text-zinc-600"
           />
+          {isSearchingServer ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400 dark:text-zinc-500" />
+          ) : null}
           <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded-[6px] border border-foreground/[0.08] bg-foreground/[0.03] px-1.5 text-[10px] font-medium text-muted-foreground">
             ESC
           </kbd>
@@ -314,7 +380,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
 
         {/* Results */}
         <div className="flex min-h-0 flex-1 flex-col">
-        <div className="sidebar-scroll min-h-0 w-full flex-1 max-h-[min(360px,calc(100dvh-190px))] overflow-y-auto px-1.5 pb-1.5 pt-1">
+        <div ref={scrollContainerRef} className="sidebar-scroll min-h-0 w-full flex-1 max-h-[min(360px,calc(100dvh-190px))] overflow-y-auto px-1.5 pb-1.5 pt-1">
           {flatItems.length === 0 ? (
             <div className="flex min-h-32 flex-col items-center justify-center px-4 py-8 text-center select-none">
               <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
@@ -357,9 +423,6 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
               <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↵</kbd>
               select
             </span>
-          </span>
-          <span>
-            {totalCount} {totalCount === 1 ? 'thread' : 'threads'}
           </span>
         </div>
         </div>

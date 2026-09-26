@@ -57,10 +57,13 @@ export function ComposerTextarea(props: Props) {
           'w-full placeholder:text-muted-foreground/60 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
           'selection:bg-primary/20 selection:text-foreground scrollbar-none block text-base',
           props.expanded
-            ? 'py-1 leading-relaxed overflow-y-auto whitespace-pre-wrap px-1'
-            : 'py-0.5 leading-5 overflow-hidden whitespace-nowrap pl-0 pr-0.5',
+            ? 'py-1 leading-relaxed overflow-y-auto whitespace-pre-wrap px-1 min-h-[24px]'
+            : 'py-0.5 leading-5 overflow-hidden whitespace-nowrap pl-0 pr-0.5 h-[24px]',
         )}
-        style={{ height: props.expanded ? undefined : '24px' }}
+        style={{
+          height: props.expanded ? undefined : '24px',
+          fieldSizing: 'content',
+        } as React.CSSProperties}
         disabled={props.isInputDisabled}
       />
     </div>

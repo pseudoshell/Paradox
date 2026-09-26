@@ -28,7 +28,7 @@ function isThinkingModel(modelMode?: string) {
     || model.includes('step-')
     || model.includes('stepfun')
     || model.includes('minimax')
-    || (model.includes('nemotron') && (modelMode.includes('super') || modelMode.includes('ultra')));
+    || model.includes('nemotron');
 }
 
 const MessageComponent = ({
@@ -43,17 +43,21 @@ const MessageComponent = ({
   const parsed = useMessageContent(message.content);
   if (message.role === 'user') return <UserMessage message={message} />;
 
+  const effectiveModel = message.model || modelMode;
   const isThinkingActive = isStreaming && (
     (message.content.includes('<think>') && !message.content.includes('</think>'))
-    || (isThinkingModel(modelMode)
-      && !message.content.includes('</think>')
-      && !parsed.rawMainContent.trim())
+    || (
+      !message.content.includes('</think>')
+      && !parsed.rawMainContent.trim()
+      && (isThinkingModel(effectiveModel) || !message.content.trim())
+    )
   );
   return (
     <AssistantMessage
       parsed={parsed}
       rawContent={message.content}
-      index={message.position ?? index}
+      index={index}
+      position={message.position}
       isLatest={isLatest}
       isStreaming={isStreaming}
       isThinkingActive={isThinkingActive}
@@ -68,10 +72,12 @@ export const Message = memo(MessageComponent, (previous, next) => (
   previous.message.content === next.message.content
   && previous.message.id === next.message.id
   && previous.message.role === next.message.role
+  && previous.message.position === next.message.position
+  && previous.message.model === next.message.model
   && previous.index === next.index
   && previous.isLatest === next.isLatest
   && previous.isStreaming === next.isStreaming
   && (previous.expandedThinking?.includes(previous.index) ?? false) === (next.expandedThinking?.includes(next.index) ?? false)
   && previous.chatId === next.chatId
-  && (next.isStreaming ? previous.modelMode === next.modelMode : true)
+  && (next.isStreaming ? (previous.modelMode === next.modelMode && previous.message.model === next.message.model) : true)
 ));

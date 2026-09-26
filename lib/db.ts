@@ -6,6 +6,8 @@ export interface ChatSession {
   title: string;
   createdAt: number;
   updatedAt?: number;
+  cloudUpdatedAt?: string;
+  lastSyncedAt?: number;
   modelMode: string;
   branchedFromChatId?: string; // parent chat ID if this chat was branched
   branchedAtIndex?: number;    // message index at which the branch was created
@@ -18,6 +20,7 @@ export interface ChatMessage {
   content: string;
   images?: string[];
   pdfs?: { name: string; data: string }[];
+  attachments?: any[];
   createdAt: number;
 }
 
@@ -166,6 +169,16 @@ export class ParadoxDatabase extends Dexie {
       // envelope-encrypted server-side since the cloud cutover; local rows are
       // stale and must never retain OAuth/API-key tokens.
       await tx.table('mcpIntegrations').clear();
+    });
+    this.version(10).stores({
+      chats: 'id, title, createdAt, updatedAt, cloudUpdatedAt, modelMode, branchedFromChatId',
+      messages: '++id, chatId, role, createdAt, [chatId+createdAt]',
+      favicons: 'domain, createdAt',
+      library: '++id, chatId, type, createdAt, [chatId+type]',
+      libraryPayloads: 'fileId',
+      mcpIntegrations: 'id, name, url, isEnabled',
+      artifacts: 'id, chatId, messageId, kind, status, updatedAt',
+      artifactVersions: 'id, artifactId, [artifactId+version], createdAt',
     });
   }
 }

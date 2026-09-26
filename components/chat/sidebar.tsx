@@ -25,6 +25,8 @@ export function Sidebar({
   onSettingsClick,
   isIntegrationsActive = false,
   onIntegrationsClick,
+  isIncognito = false,
+  onToggleIncognito,
 }: SidebarProps) {
   const history = useSidebarHistory();
   const management = useSidebarChatManagement({
@@ -75,6 +77,8 @@ export function Sidebar({
       <SidebarFooter
         isSettingsActive={isSettingsActive}
         onSettingsClick={onSettingsClick}
+        isIncognito={isIncognito}
+        onToggleIncognito={onToggleIncognito}
       />
 
       <SidebarChatDialogs management={management} />

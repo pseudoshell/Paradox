@@ -35,7 +35,7 @@ interface ChatHeaderProps {
 }
 
 const leftHeaderIconButtonClass =
-  'inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 ease-out hover:bg-zinc-200/50 hover:text-foreground active:scale-[0.93] active:duration-75 motion-reduce:transform-none dark:hover:bg-white/5 md:h-10 md:w-10';
+  'inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 ease-out hover:bg-zinc-200/50 hover:text-foreground active:scale-[0.93] active:duration-75 motion-reduce:transform-none dark:hover:bg-white/5 md:h-10 md:w-10 shrink-0';
 
 
 export function ChatHeader({
@@ -62,7 +62,8 @@ export function ChatHeader({
   const { state: rightWorkspace, toggleArtifactLibrary } = useRightWorkspace();
   const router = useRouter();
   const pathname = usePathname();
-  const isEmptyNewChatPage = !activeChatId && (pathname === '/' || pathname === '/chat');
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : pathname;
+  const isEmptyNewChatPage = !activeChatId && (currentPath === '/' || currentPath === '/chat');
   const shouldShowNewChatButton = !isEmptyNewChatPage;
   const isArtifactLibraryActive = rightWorkspace.type === 'artifact-library'
     && rightWorkspace.chatId === activeChatId;
@@ -170,25 +171,28 @@ export function ChatHeader({
                   }}
                   isLibraryActive={isLibraryPageActive}
                   onLibraryClick={() => {
-                    setIsSearchActive(false);
                     setIsSettingsActive(false);
                     setIsMobileSidebarOpen(false);
                     router.push('/library');
                   }}
                   isSettingsActive={isSettingsActive}
                   onSettingsClick={() => {
-                    setIsSearchActive(false);
-                    if (pathname !== '/chat' && !pathname.startsWith('/chat/')) {
-                      router.push('/chat');
-                    }
                     setIsSettingsActive(true);
                   }}
                   isIntegrationsActive={pathname === '/apps'}
                   onIntegrationsClick={() => {
-                    setIsSearchActive(false);
                     setIsSettingsActive(false);
                     setIsMobileSidebarOpen(false);
                     router.push('/apps');
+                  }}
+                  isIncognito={isIncognito}
+                  onToggleIncognito={() => {
+                    setIsMobileSidebarOpen(false);
+                    if (onToggleIncognito) {
+                      onToggleIncognito();
+                    } else {
+                      router.push('/chat?temp=true');
+                    }
                   }}
                   className="w-full h-full border-r-0 bg-transparent backdrop-blur-none"
                 />
@@ -207,7 +211,7 @@ export function ChatHeader({
                 animate={{ width: 'auto', opacity: 1, scale: 1 }}
                 exit={{ width: 0, opacity: 0, scale: 0.96 }}
                 transition={{ type: 'spring', stiffness: 430, damping: 32, mass: 0.65 }}
-                className="overflow-hidden"
+                className="overflow-hidden flex items-center shrink-0"
               >
                 <Button
                   onClick={onNewChat}
@@ -259,9 +263,9 @@ export function ChatHeader({
           </div>
         )}
 
-        {/* Right Pill: Temporary / Incognito Chat Trigger */}
+        {/* Right Pill: Temporary / Incognito Chat Trigger (Desktop only; on mobile it lives in the sidebar footer) */}
         {!isSearchActive && !isLibraryPageActive && (
-          <div className="flex pointer-events-auto items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12">
+          <div className="hidden md:flex pointer-events-auto items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12">
             {!isSettingsActive && activeChatId && (
               <ArtifactNavigatorTrigger
                 count={artifacts.length}

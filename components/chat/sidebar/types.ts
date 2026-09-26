@@ -15,6 +15,7 @@ export interface SidebarProps {
   isLibraryActive?: boolean;
   isSearchActive?: boolean;
   isSettingsActive?: boolean;
+  isIncognito?: boolean;
   onActiveChatDeleted?: () => void;
   onCollapse?: () => void;
   onIntegrationsClick?: () => void;
@@ -23,6 +24,7 @@ export interface SidebarProps {
   onSearchClick?: () => void;
   onSelectChat: (chatId: string) => void;
   onSettingsClick?: () => void;
+  onToggleIncognito?: () => void;
 }
 
 export interface GroupedChats {

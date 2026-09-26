@@ -65,6 +65,8 @@ export const ChatInput = ({
           ) : (
             <>
               <AttachmentPreviews
+                attachments={props.attachments}
+                removeAttachment={props.removeAttachment}
                 images={props.selectedImages}
                 pdfs={props.selectedPDFs}
                 removeImage={props.removeImage}

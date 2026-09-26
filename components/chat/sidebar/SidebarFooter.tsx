@@ -4,13 +4,23 @@ import { LogOut, Moon, Settings, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { logoutAction } from '@/lib/auth/actions';
+import { clearClientStorage } from '@/lib/auth/client-storage';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { IncognitoIcon } from '@/components/chat/icons/IncognitoIcon';
 
 interface SidebarFooterProps {
   isSettingsActive: boolean;
   onSettingsClick?: () => void;
+  isIncognito?: boolean;
+  onToggleIncognito?: () => void;
 }
 
-export function SidebarFooter({ isSettingsActive, onSettingsClick }: SidebarFooterProps) {
+export function SidebarFooter({
+  isSettingsActive,
+  onSettingsClick,
+  isIncognito = false,
+  onToggleIncognito,
+}: SidebarFooterProps) {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
@@ -27,6 +37,23 @@ export function SidebarFooter({ isSettingsActive, onSettingsClick }: SidebarFoot
         <span>Settings</span>
       </button>
 
+      {onToggleIncognito && (
+        <button
+          type="button"
+          onClick={onToggleIncognito}
+          className={cn(
+            "md:hidden pointer-events-auto w-[34px] h-[34px] rounded-full liquid-glass-dock flex items-center justify-center cursor-pointer relative z-10 active:scale-[0.96] motion-reduce:transform-none transition-[background-color,color,border-color,box-shadow]",
+            isIncognito
+              ? "bg-foreground text-background dark:bg-white dark:text-zinc-950 shadow-sm ring-1 ring-foreground/20 hover:opacity-90"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+          title={isIncognito ? "Temporary chat is ON (Click to exit)" : "Start temporary chat"}
+          aria-label={isIncognito ? "Exit temporary chat" : "Start temporary chat"}
+        >
+          <IncognitoIcon className="h-4 w-4" />
+        </button>
+      )}
+
       <button
         onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
         className="pointer-events-auto w-[34px] h-[34px] rounded-full liquid-glass-dock flex items-center justify-center cursor-pointer relative z-10 active:scale-[0.96] motion-reduce:transform-none text-muted-foreground hover:text-foreground"
@@ -37,7 +64,26 @@ export function SidebarFooter({ isSettingsActive, onSettingsClick }: SidebarFoot
         <span className="sr-only">Toggle theme</span>
       </button>
 
-      <form action={logoutAction} className="pointer-events-auto relative z-10">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            const supabase = createSupabaseBrowserClient();
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch (error) {
+            console.warn('Browser signOut error:', error);
+          } finally {
+            await clearClientStorage(true);
+            try {
+              await logoutAction();
+            } catch {
+              // Ignore server action redirect exception
+            }
+            window.location.href = '/login';
+          }
+        }}
+        className="pointer-events-auto relative z-10"
+      >
         <button
           type="submit"
           className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full text-muted-foreground liquid-glass-dock active:scale-[0.96] motion-reduce:transform-none hover:text-foreground"

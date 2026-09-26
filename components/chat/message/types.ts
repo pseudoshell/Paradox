@@ -2,9 +2,11 @@ import type { ResearchStep } from '@/lib/research/parser';
 import type { ParsedDeepResearchArtifact } from '@/lib/artifacts/deep-research';
 
 export interface ChatMessageData {
+  attachments?: any[];
   content: string;
   id?: number | string;
   images?: string[];
+  model?: string;
   pdfs?: { data: string; name: string }[];
   position?: number;
   role: 'assistant' | 'system' | 'tool' | 'user';
@@ -30,7 +32,7 @@ export interface MessageProps {
   isStreaming: boolean;
   message: ChatMessageData;
   modelMode?: string;
-  onBranchOff?: (index: number) => void;
+  onBranchOff?: (index: number, position?: number) => void;
   setExpandedThinking: (value: (previous: number[]) => number[]) => void;
 }
 

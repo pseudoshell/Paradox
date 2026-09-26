@@ -1,8 +1,6 @@
 "use client";
 
-import { motion } from 'framer-motion';
 import { Folder, Puzzle, Settings, SquarePen } from 'lucide-react';
-import { MOTION_EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
 import { cleanChatTitle, isBranchSession } from '@/lib/chats/title-utils';
@@ -82,19 +80,13 @@ export function CommandPaletteRow({
       onPointerMove={onHighlight}
       className={cn(
         'group relative flex h-9 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-2.5 text-left outline-none',
-        'text-zinc-700 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] dark:text-zinc-300',
+        'text-zinc-700 transition-[background-color,color] duration-75 ease-out dark:text-zinc-300',
         !isSelected && isPointerNavigationEnabled && 'hover:text-zinc-900 dark:hover:text-zinc-100',
-        isSelected && 'text-zinc-950 dark:text-zinc-50',
+        isSelected
+          ? 'bg-black/[0.05] text-zinc-950 dark:bg-white/[0.05] dark:text-zinc-50'
+          : 'bg-transparent',
       )}
     >
-      {isSelected && (
-        <motion.span
-          layoutId="command-palette-selection"
-          className="pointer-events-none absolute inset-0 rounded-lg bg-black/[0.05] dark:bg-white/[0.05]"
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE_OUT }}
-        />
-      )}
-
       {item.type === 'action' ? (
         <div className="relative z-10 flex min-w-0 items-center gap-2.5">
           <span

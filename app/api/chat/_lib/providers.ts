@@ -144,25 +144,27 @@ export function buildProviderOptions(
       model.includes('medium-3.5');
 
     let extraBody: Record<string, any> = {};
-    if (model === 'nvidia/nemotron-3.5-lightning-30b-a3b') {
-      extraBody = {
-        reasoning_budget: 16384,
-        chat_template_kwargs: { enable_thinking: true },
-      };
-    } else if (model === 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning') {
-      extraBody = {
-        reasoning_budget: 16384,
-        chat_template_kwargs: { enable_thinking: true },
-      };
-    } else if (model === 'nvidia/nvidia-nemotron-nano-9b-v2') {
-      extraBody = {
-        min_thinking_tokens: 1024,
-        max_thinking_tokens: 2048,
-      };
-    } else if (model === 'mistralai/mistral-medium-3.5-128b') {
-      extraBody = {
-        reasoning_effort: 'high',
-      };
+    if (!canUseTools) {
+      if (model === 'nvidia/nemotron-3.5-lightning-30b-a3b') {
+        extraBody = {
+          reasoning_budget: 16384,
+          chat_template_kwargs: { enable_thinking: true },
+        };
+      } else if (model === 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning') {
+        extraBody = {
+          reasoning_budget: 16384,
+          chat_template_kwargs: { enable_thinking: true },
+        };
+      } else if (model === 'nvidia/nvidia-nemotron-nano-9b-v2') {
+        extraBody = {
+          min_thinking_tokens: 1024,
+          max_thinking_tokens: 2048,
+        };
+      } else if (model === 'mistralai/mistral-medium-3.5-128b') {
+        extraBody = {
+          reasoning_effort: 'high',
+        };
+      }
     }
 
     providerOptions.openai = {

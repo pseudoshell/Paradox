@@ -1,4 +1,5 @@
 export type AgentReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type ModelModality = 'text' | 'image' | 'video' | 'audio' | 'pdf';
 
 export interface ModelConfig {
   id: string;
@@ -9,6 +10,7 @@ export interface ModelConfig {
   maxOutputTokens?: string;
   pricing: { input: string; output: string };
   tags: string[]; // e.g. ["Vision", "Coding", "Reasoning", "Fast"]
+  modalities?: ModelModality[];
   agentApi?: {
     reasoningEffort?: AgentReasoningEffort;
   };
@@ -918,5 +920,33 @@ export const MODELS_REGISTRY: ModelConfig[] = [
 ];
 
 export function findModelConfig(modelId: string): ModelConfig | undefined {
-  return MODELS_REGISTRY.find((candidate) => candidate.id === modelId);
+  const direct = MODELS_REGISTRY.find((candidate) => candidate.id === modelId);
+  if (direct) return direct;
+  return MODELS_REGISTRY.find(
+    (candidate) => candidate.id.endsWith(`/${modelId}`) || candidate.id === `google/${modelId}`
+  );
+}
+
+export function getModelModalities(config?: ModelConfig | null): ModelModality[] {
+  if (!config) return ['text'];
+  if (config.modalities && config.modalities.length > 0) return config.modalities;
+
+  const modalities: ModelModality[] = ['text'];
+  if (config.provider === 'google' || config.id.startsWith('google/gemini') || config.id.startsWith('gemini')) {
+    modalities.push('image', 'pdf', 'video', 'audio');
+  } else if (config.tags.includes('Vision') || config.tags.includes('Multimodal')) {
+    modalities.push('image');
+    if (config.provider !== 'perplexity' && config.provider !== 'nvidia' && config.provider !== 'zenmux') {
+      modalities.push('pdf');
+    }
+  }
+  return modalities;
+}
+
+export function modelSupportsModality(
+  configOrId: ModelConfig | string | null | undefined,
+  modality: ModelModality
+): boolean {
+  const config = typeof configOrId === 'string' ? findModelConfig(configOrId) : configOrId;
+  return getModelModalities(config).includes(modality);
 }

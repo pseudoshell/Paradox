@@ -12,11 +12,12 @@ interface Props {
   content: string;
   index: number;
   isLatest?: boolean;
-  onBranchOff?: (index: number) => void;
+  onBranchOff?: (index: number, position?: number) => void;
+  position?: number;
   sources: SearchResult[];
 }
 
-export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sources }: Props) => {
+export const MessageActions = memo(({ content, index, isLatest, onBranchOff, position, sources }: Props) => {
   const { showToast } = useCustomToast();
   const [copiedBlockId, setCopiedBlockId] = useState<string | null>(null);
   const [copyTooltipOpen, setCopyTooltipOpen] = useState(false);
@@ -121,7 +122,7 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, sou
                 onClick={event => {
                   event.preventDefault();
                   setBranchedId(branchId);
-                  onBranchOff(index);
+                  onBranchOff(index, position);
                   setTimeout(() => setBranchedId(null), 2000);
                 }}
                 className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"

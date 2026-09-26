@@ -17,26 +17,27 @@ export function LibraryGrid({ browser, actions }: LibraryGridProps) {
   return (
     <AnimatePresence mode="popLayout">
       {files === undefined ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-2 text-[12px] text-foreground/30">
-          <div className="w-4 h-4 border-2 border-foreground/20 border-t-transparent rounded-full animate-spin" />
-          <span>Loading library...</span>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" aria-label="Loading library">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="aspect-square animate-pulse rounded-xl bg-zinc-100 dark:bg-white/[0.04]" />
+          ))}
         </div>
       ) : files.length === 0 ? (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          className="flex flex-col items-center justify-center py-28 gap-4 border border-dashed border-foreground/[0.06] rounded-2xl bg-foreground/[0.005] dark:bg-transparent"
+          className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-200 bg-zinc-50/50 p-10 dark:border-white/[0.08] dark:bg-white/[0.015]"
         >
-          <FolderOpen className="w-8 h-8 text-muted-foreground opacity-30" strokeWidth={1.5} />
-          <div className="text-center">
-            <p className="text-[13px] font-medium text-foreground/50">No files found</p>
-            <p className="text-[11.5px] text-foreground/30 mt-0.5">
-              {query.trim()
-                ? 'Try modifying your search text'
-                : 'Files shared in your chats will appear here'}
-            </p>
-          </div>
+          <FolderOpen className="mb-3 h-8 w-8 text-zinc-400 dark:text-zinc-600" strokeWidth={1.5} />
+          <p className="text-center text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            {query.trim() ? 'No files found matching your search.' : 'No files found'}
+          </p>
+          <p className="text-center text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
+            {query.trim()
+              ? 'Try modifying your search text or filters.'
+              : 'Files shared in your chats will appear here.'}
+          </p>
         </motion.div>
       ) : (
         <div className="flex flex-col gap-6">
@@ -57,7 +58,7 @@ export function LibraryGrid({ browser, actions }: LibraryGridProps) {
           </motion.div>
           {hasMore && (
             <div ref={sentinelRef} className="h-10 flex items-center justify-center mt-4">
-              <div className="w-4 h-4 border-2 border-foreground/20 border-t-transparent rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-zinc-400/40 border-t-transparent rounded-full animate-spin dark:border-white/20 dark:border-t-transparent" />
             </div>
           )}
         </div>

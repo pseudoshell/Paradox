@@ -152,7 +152,7 @@ export function areSearchDataEqual(first: SearchData | null, second: SearchData 
 }
 
 export function linkifyCitations(content: string, results?: Array<{ url: string }>) {
-  if (!results?.length) return content;
+  if (!results?.length || !content.includes('[')) return content;
   return content.replace(/\[(\d+)\](?!\()/g, (match, numberText) => {
     const result = results[parseInt(numberText, 10) - 1];
     return result?.url ? `[${numberText}](${result.url})` : match;
@@ -160,7 +160,7 @@ export function linkifyCitations(content: string, results?: Array<{ url: string 
 }
 
 export function cleanMarkdownCitations(text: string): string {
-  if (!text) return text;
+  if (!text || !text.includes('[') || !text.includes('](')) return text;
   return text.replace(/\[([^\]]+)\]\s*\(\s*(https?:\/\/[^)]+)\)/gi, (_match, label, url) => {
     const cleanUrl = url.replace(/\s+/g, '');
     let cleanLabel = label.trim();

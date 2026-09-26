@@ -1,6 +1,9 @@
 export const preprocessLaTeX = (content: string) => {
   if (!content) return "";
-  
+  if (!content.includes('\\') && !content.includes('$') && !content.includes('[') && !content.includes('(')) {
+    return content;
+  }
+
   let processed = content;
   
   // 1. Replace \[ ... \] with $$ ... $$ only if closed
@@ -32,6 +35,8 @@ export const preprocessLaTeX = (content: string) => {
   });
 
   // 5. Neutralize any unclosed $$ or $ delimiters at the end of the content to prevent streaming parse errors
+  if (!processed.includes('$')) return processed;
+
   const blockMatches = processed.match(/\$\$/g);
   const blockCount = blockMatches ? blockMatches.length : 0;
   

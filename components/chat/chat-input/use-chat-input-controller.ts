@@ -72,36 +72,38 @@ export function useChatInputController(props: ChatInputProps) {
     onExpandedChange?.(expanded);
   }, [expanded, onExpandedChange]);
 
-  const adjustTextareaHeight = useCallback(() => {
+  const previousLengthRef = useRef(0);
+  const adjustTextareaHeight = useCallback((forceShrink = false) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
-    textarea.style.height = '24px';
-    if (expanded) {
-      textarea.style.height = `${Math.min(textarea.scrollHeight, props.isInitialView ? 240 : 160)}px`;
+    if (!expanded) {
+      if (textarea.style.height !== '24px') {
+        textarea.style.height = '24px';
+      }
+      return;
+    }
+    const currentLen = textarea.value.length;
+    const isShrinking = forceShrink || currentLen < previousLengthRef.current;
+    previousLengthRef.current = currentLen;
+
+    if (isShrinking) {
+      textarea.style.height = 'auto';
+    }
+    const maxHeight = props.isInitialView ? 240 : 160;
+    const newHeight = Math.min(textarea.scrollHeight, maxHeight);
+    const targetHeightStr = `${newHeight}px`;
+    if (textarea.style.height !== targetHeightStr) {
+      textarea.style.height = targetHeightStr;
     }
   }, [expanded, props.isInitialView]);
 
   useEffect(() => {
-    adjustTextareaHeight();
+    adjustTextareaHeight(true);
     const textarea = textareaRef.current;
     if (!textarea || expanded) return;
     textarea.scrollTop = 0;
     textarea.scrollLeft = 0;
-    const reset = () => {
-      textarea.scrollTop = 0;
-      textarea.scrollLeft = 0;
-    };
-    const first = setTimeout(reset, 50);
-    const second = setTimeout(reset, 150);
-    const third = setTimeout(reset, 350);
-    return () => {
-      clearTimeout(first);
-      clearTimeout(second);
-      clearTimeout(third);
-    };
-    // Keep the original trigger set: initial-view changes alone did not resize the textarea.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expanded, localMessage]);
+  }, [adjustTextareaHeight, expanded]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -180,10 +182,16 @@ export function useChatInputController(props: ChatInputProps) {
     setMounted(true);
   }, []);
 
+  const hasPendingAttachments = Boolean(
+    props.attachments && props.attachments.some((a) => a.status === 'uploading' || a.status === 'compressing')
+  );
+
   const isSendDisabled = useMemo(() => {
     if (!mounted) return false;
-    return !(localMessage.trim() || props.selectedImages.length > 0 || props.selectedPDFs.length > 0);
-  }, [mounted, localMessage, props.selectedImages.length, props.selectedPDFs.length]);
+    if (hasPendingAttachments) return true;
+    const hasAttachments = Boolean(props.attachments && props.attachments.length > 0);
+    return !(localMessage.trim() || props.selectedImages.length > 0 || props.selectedPDFs.length > 0 || hasAttachments);
+  }, [mounted, hasPendingAttachments, localMessage, props.selectedImages.length, props.selectedPDFs.length, props.attachments]);
   const isInputDisabled = false;
 
   const updateMessage = useCallback((value: string, nextCaretPosition: number) => {
@@ -238,19 +246,22 @@ export function useChatInputController(props: ChatInputProps) {
   }, [dismissCommandMenu]);
 
   const submit = useCallback(() => {
-    if (!localMessage.trim() && selectedImages.length === 0 && selectedPDFs.length === 0) return;
+    if (hasPendingAttachments) return;
+    const hasAttachments = Boolean(props.attachments && props.attachments.length > 0);
     dismissCommandMenu();
     if (isMobileOrTablet()) textareaRef.current?.blur();
-    handleSubmit(localMessage);
+    void Promise.resolve(handleSubmit(localMessage)).catch(() => {});
     setLocalMessage('');
     setCaretPosition(0);
-  }, [dismissCommandMenu, handleSubmit, localMessage, selectedImages.length, selectedPDFs.length]);
+  }, [dismissCommandMenu, handleSubmit, hasPendingAttachments, localMessage, selectedImages.length, selectedPDFs.length, props.attachments]);
 
   const attach = useCallback((type: 'image' | 'pdf' | 'all') => {
     if (fileInputRef.current) {
       fileInputRef.current.accept = type === 'image'
-        ? '.png,.jpg,.jpeg,.gif,.webp'
-        : type === 'pdf' ? '.pdf' : '.png,.jpg,.jpeg,.gif,.webp,.pdf';
+        ? '.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.mov'
+        : type === 'pdf'
+        ? '.pdf,.txt,.md,.py,.ts,.tsx,.js,.jsx,.json,.csv,.sql,.yaml,.yml,.xml,.sh,.env,.xyz'
+        : '.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.py,.ts,.tsx,.js,.jsx,.json,.csv,.sql,.yaml,.yml,.xml,.sh,.env,.xyz';
       fileInputRef.current.click();
     }
     setShowAttachDropdown(false);
@@ -303,18 +314,16 @@ export function useChatInputController(props: ChatInputProps) {
   const handlePaste = useCallback((event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const items = event.clipboardData?.items;
     if (!items) return;
+    const files: File[] = [];
     for (const item of Array.from(items)) {
-      if (!item.type.includes('image')) continue;
+      if (item.kind === 'file') {
+        const file = item.getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (files.length > 0) {
       event.preventDefault();
-      const file = item.getAsFile();
-      if (!file) continue;
-      const reader = new FileReader();
-      reader.onload = loadEvent => {
-        if (loadEvent.target?.result) {
-          handleFileUpload({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>);
-        }
-      };
-      reader.readAsDataURL(file);
+      handleFileUpload({ target: { files } } as unknown as React.ChangeEvent<HTMLInputElement>);
     }
   }, [handleFileUpload]);
 

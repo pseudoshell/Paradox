@@ -27,7 +27,7 @@ MarkdownListItem.displayName = 'MarkdownListItem';
 const MarkdownTable = memo(({ children }: { children?: ReactNode }) => {
   const context = useMessageMarkdownContext();
   return (
-    <TableWrapper isStreaming={context?.isStreaming ?? false} messageContent={context?.messageContent ?? ''}>
+    <TableWrapper isStreaming={context?.isStreaming ?? false}>
       {children}
     </TableWrapper>
   );
@@ -111,20 +111,25 @@ interface MessageMarkdownProps {
   content: string;
   searchMap: Map<string, { title: string; content: string }> | null;
   isStreaming: boolean;
-  messageContent: string;
+  messageContent?: string;
   messageIndex: number;
 }
 
-const REMARK_PLUGINS = [remarkGfm, remarkMath];
-const REHYPE_PLUGINS = [rehypeKatex];
+const REMARK_PLUGINS_BASIC = [remarkGfm];
+const REMARK_PLUGINS_MATH = [remarkGfm, remarkMath];
+const REHYPE_PLUGINS_BASIC: any[] = [];
+const REHYPE_PLUGINS_MATH = [rehypeKatex];
+
+function hasMathContent(text: string): boolean {
+  return text.includes('$') || text.includes('\\(') || text.includes('\\[');
+}
 
 export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
   const context = useMemo(() => ({
     searchMap: props.searchMap,
     isStreaming: props.isStreaming,
-    messageContent: props.messageContent,
     messageIndex: props.messageIndex,
-  }), [props.isStreaming, props.messageContent, props.messageIndex, props.searchMap]);
+  }), [props.isStreaming, props.messageIndex, props.searchMap]);
   const groups = useMemo(() => {
     const { blocks } = parseGenerativeUIContent(props.content);
     const output: Array<
@@ -157,11 +162,12 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
             </div>
           );
         }
+        const hasMath = hasMathContent(group.content);
         return (
           <ReactMarkdown
             key={index}
-            remarkPlugins={REMARK_PLUGINS}
-            rehypePlugins={REHYPE_PLUGINS}
+            remarkPlugins={hasMath ? REMARK_PLUGINS_MATH : REMARK_PLUGINS_BASIC}
+            rehypePlugins={hasMath ? REHYPE_PLUGINS_MATH : REHYPE_PLUGINS_BASIC}
             className="typeset typeset-chat max-w-none"
             components={markdownComponents}
           >

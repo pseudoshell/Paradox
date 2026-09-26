@@ -15,9 +15,11 @@ export function LibraryPageContent({ onSelectChat }: LibraryPageContentProps) {
   const actions = useLibraryActions(onSelectChat);
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 flex flex-col select-none pb-24">
+    <div className="flex h-full min-h-0 flex-col space-y-5 font-sans text-foreground select-none">
       <LibraryToolbar browser={browser} />
-      <LibraryGrid browser={browser} actions={actions} />
+      <div className="no-scrollbar flex-1 overflow-y-auto pb-4 pr-0.5">
+        <LibraryGrid browser={browser} actions={actions} />
+      </div>
       <LibraryLightbox
         image={actions.activeLightboxImage}
         onClose={actions.closeLightbox}

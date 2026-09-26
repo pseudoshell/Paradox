@@ -17,6 +17,7 @@ export interface ListCloudChatsOptions {
   cursor?: string | null;
   includeArchived?: boolean;
   limit?: number;
+  query?: string;
   signal?: AbortSignal;
 }
 
@@ -87,6 +88,9 @@ export async function listCloudChats(
   }
   if (options.limit !== undefined) {
     searchParams.set('limit', String(options.limit));
+  }
+  if (options.query) {
+    searchParams.set('q', options.query.trim());
   }
   const query = searchParams.size > 0 ? `?${searchParams}` : '';
   const value = await chatRequest(`/api/chats${query}`, {

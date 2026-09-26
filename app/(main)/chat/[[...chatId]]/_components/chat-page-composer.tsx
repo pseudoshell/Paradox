@@ -1,11 +1,13 @@
 "use client";
 
+import { memo } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { cn } from '@/lib/utils';
 import { motionTransitions } from '@/lib/motion';
 import type { ChatPdfAttachment, OpenSettingsTab } from '../_lib/types';
+import type { ChatAttachmentItem } from '@/lib/attachments/types';
 
 export interface ChatComposerControls {
   handleSubmit: (text: string) => void;
@@ -14,6 +16,8 @@ export interface ChatComposerControls {
   selectedModelId: string;
   onSelectModel: (modelId: string) => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  attachments?: ChatAttachmentItem[];
+  removeAttachment?: (id: string) => void;
   selectedImages: string[];
   removeImage: (index: number) => void;
   selectedPDFs: ChatPdfAttachment[];
@@ -30,7 +34,7 @@ export interface ChatComposerControls {
   isIncognito?: boolean;
 }
 
-function ComposerInput({ controls, initial }: { controls: ChatComposerControls; initial: boolean }) {
+const ComposerInput = memo(function ComposerInput({ controls, initial }: { controls: ChatComposerControls; initial: boolean }) {
   return (
     <ChatInput
       handleSubmit={controls.handleSubmit}
@@ -39,6 +43,8 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       selectedModelId={controls.selectedModelId}
       onSelectModel={controls.onSelectModel}
       handleFileUpload={controls.handleFileUpload}
+      attachments={controls.attachments}
+      removeAttachment={controls.removeAttachment}
       selectedImages={controls.selectedImages}
       removeImage={controls.removeImage}
       selectedPDFs={controls.selectedPDFs}
@@ -57,7 +63,7 @@ function ComposerInput({ controls, initial }: { controls: ChatComposerControls; 
       isIncognito={controls.isIncognito}
     />
   );
-}
+});
 
 export function InitialChatComposer({ controls, expanded, keyboardOffset }: {
   controls: ChatComposerControls;

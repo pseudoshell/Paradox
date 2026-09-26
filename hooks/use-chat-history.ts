@@ -1,4 +1,4 @@
-import { db, type ChatSession, type ChatMessage } from '@/lib/db';
+import { db, type ChatSession, type ChatMessage as DexieChatMessage } from '@/lib/db';
 import { artifactRepository } from '@/lib/artifacts/repository';
 import { remapArtifactReferences } from '@/lib/artifacts/reference';
 import {
@@ -11,6 +11,8 @@ import {
 import { MODELS_REGISTRY } from '@/lib/models';
 import { createProductId } from '@/lib/cloud/ids';
 import { cleanChatTitle } from '@/lib/chats/title-utils';
+import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import type { ChatMessage } from '@/app/(main)/chat/[[...chatId]]/_lib/types';
 
 export const createChatSession = async (
   modelMode: string,
@@ -48,7 +50,13 @@ export const createChatSession = async (
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
-      new CustomEvent('paradox:chat-created', { detail: { chatId: id } }),
+      new CustomEvent('paradox:chat-created', {
+        detail: {
+          chatId: id,
+          modelId: modelMode,
+          title,
+        },
+      }),
     );
   }
 
@@ -118,25 +126,39 @@ export const addMessageToSession = async (
   content: string,
   images?: string[],
   pdfs?: { name: string; data: string }[],
-  options?: { skipCloudAppend?: boolean }
+  options?: { skipCloudAppend?: boolean; attachmentDescriptors?: any[] }
 ): Promise<number> => {
   if (content && content.trim().length > 0 && !options?.skipCloudAppend) {
-    appendCloudMessage(chatId, { role, content }).catch((err) => {
-      console.warn('Cloud appendMessage failed, cached locally:', err);
-    });
+    appendCloudMessage(chatId, {
+      role,
+      content,
+      attachmentDescriptors: options?.attachmentDescriptors,
+    })
+      .then((res: any) => {
+        const cloudUpdatedAt = res?.message?.updatedAt || res?.message?.createdAt;
+        if (cloudUpdatedAt) {
+          db.chats.update(chatId, {
+            cloudUpdatedAt: String(cloudUpdatedAt),
+            lastSyncedAt: Date.now(),
+          }).catch(() => {});
+        }
+      })
+      .catch((err) => {
+        console.warn('Cloud appendMessage failed, cached locally:', err);
+      });
   }
 
 
 
-  const msg: ChatMessage = {
-
+  const msg: DexieChatMessage = {
     chatId,
     role,
     content,
     images,
     pdfs,
     createdAt: Date.now(),
-  };
+    ...(options?.attachmentDescriptors ? { attachments: options.attachmentDescriptors } : {}),
+  } as any;
 
   // Cache writes are best-effort mirrors of cloud state; failures must never
   // break the send path or surface as unhandled rejections.
@@ -199,27 +221,37 @@ export const addMessageToSession = async (
 };
 
 /**
- * Branch off a new chat from an existing conversation at a specific message index.
- * Deep-copies messages from index 0 through branchAtIndex (inclusive) plus their
- * associated library files and payloads into a new independent ChatSession.
+ * Branch off a new chat from an existing conversation at a specific message index or position.
+ * Deep-copies messages up to branchAtPosition into a new independent ChatSession,
+ * pre-seeds the in-memory chat cache for 0ms restoration, mirrors to Dexie,
+ * and notifies the sidebar optimistically.
  *
- * @param sourceChatId  The ID of the parent chat to branch from.
- * @param branchAtIndex The inclusive index of the last message to copy (0-based).
- * @param modelMode     The model ID to assign to the branched session.
+ * @param sourceChatId        The ID of the parent chat to branch from.
+ * @param branchAtPosition    The inclusive position/index of the last message to copy.
+ * @param modelMode           The model ID to assign to the branched session.
+ * @param sourceMessagesInMem Optional in-memory message slice for zero-latency cache hydration.
  * @returns The new chat's ID.
  */
 export const branchOffChat = async (
   sourceChatId: string,
-  branchAtIndex: number,
+  branchAtPosition: number,
   modelMode: string,
+  sourceMessagesInMem?: ChatMessage[],
 ): Promise<string> => {
   const generatedId = createProductId();
-  const validModelId = MODELS_REGISTRY.some(m => m.id === modelMode) ? modelMode : 'sonar';
-  let branchResult: { id: string; title: string; mode?: string; modelId?: string } | null = null;
+  const validModelId = MODELS_REGISTRY.some((m) => m.id === modelMode) ? modelMode : 'sonar';
+  let branchResult: {
+    createdAt?: string;
+    id: string;
+    mode?: string;
+    modelId?: string;
+    title: string;
+    updatedAt?: string;
+  } | null = null;
 
   try {
     const branch = await branchCloudChat(sourceChatId, {
-      branchAtPosition: Math.max(0, branchAtIndex),
+      branchAtPosition: Math.max(0, branchAtPosition),
       branchChatId: generatedId,
       modelId: validModelId,
     });
@@ -230,135 +262,186 @@ export const branchOffChat = async (
   }
 
   const newChatId = branchResult?.id || generatedId;
-
-  // 1. Read source messages in chronological order
-
-  const sourceMessages = await db.messages
-    .where('chatId')
-    .equals(sourceChatId)
-    .sortBy('createdAt');
-
-  // Clamp to valid bounds
-  const lastIndex = Math.min(branchAtIndex, sourceMessages.length - 1);
-
-  // Fetch the parent chat session details
-  const sourceChat = await db.chats.get(sourceChatId);
-  const cleanBaseTitle = cleanChatTitle(sourceChat?.title, 'Branch');
-
-  // 2. Create the branched session in Dexie
   const now = Date.now();
-  const session: ChatSession = {
-    id: newChatId,
-    title: `${cleanBaseTitle} (branch)`,
-    createdAt: now,
-    updatedAt: now,
-    modelMode,
-    branchedFromChatId: sourceChatId,
-    branchedAtIndex: lastIndex,
-  };
-  try {
-    await db.chats.add(session);
-  } catch {
-    // Dexie add
+  const nowIso = branchResult?.updatedAt || new Date().toISOString();
+
+  // Fetch parent chat session details for clean title naming
+  const sourceChat = await db.chats.get(sourceChatId).catch(() => null);
+  const cleanBaseTitle = cleanChatTitle(sourceChat?.title, 'Branch');
+  const sessionTitle = branchResult?.title || `${cleanBaseTitle} (branch)`;
+
+  // 1. Prepare branched messages from in-memory slice
+  let branchedSlice: ChatMessage[] = [];
+  if (sourceMessagesInMem && sourceMessagesInMem.length > 0) {
+    branchedSlice = sourceMessagesInMem.map((m, i) => ({
+      content: m.content,
+      id: m.id,
+      images: m.images ? [...m.images] : undefined,
+      pdfs: m.pdfs ? m.pdfs.map((p) => ({ ...p })) : undefined,
+      position: typeof m.position === 'number' ? m.position : i,
+      role: m.role as 'assistant' | 'system' | 'tool' | 'user',
+      status: m.status || 'completed',
+    }));
   }
 
-  // 3. Deep-copy messages 0..lastIndex with fresh timestamps to preserve ordering
+  // 2. Immediately seed chatMemoryCache so routing to /chat/${newChatId} renders in 0ms with zero flicker
+  if (branchedSlice.length > 0) {
+    setChatMemoryCache(newChatId, {
+      cloudUpdatedAt: nowIso,
+      hasMore: false,
+      messages: branchedSlice,
+      oldestPosition: branchedSlice[0]?.position ?? null,
+    });
+  }
+
+  // 3. Mirror session in Dexie
+  const session: ChatSession = {
+    branchedAtIndex: Math.max(0, branchAtPosition),
+    branchedFromChatId: sourceChatId,
+    cloudUpdatedAt: nowIso,
+    createdAt: now,
+    id: newChatId,
+    modelMode: validModelId,
+    title: sessionTitle,
+    updatedAt: now,
+  };
+  try {
+    await db.chats.put(session);
+  } catch {
+    // Dexie mirror non-blocking
+  }
+
+  // 4. Mirror messages in Dexie
   const baseTime = Date.now();
   const oldMessageIds: number[] = [];
   const messageIdMap = new Map<number, number>();
 
-  for (let i = 0; i <= lastIndex; i++) {
-    const src = sourceMessages[i];
-    if (!src) continue;
-    oldMessageIds.push(src.id!);
-
-    const newMsg: ChatMessage = {
-      chatId: newChatId,
-      role: src.role,
-      content: src.content,
-      images: src.images ? [...src.images] : undefined,
-      pdfs: src.pdfs ? src.pdfs.map((p) => ({ ...p })) : undefined,
-      createdAt: baseTime + i, // incremental to preserve sort order
-    };
+  if (branchedSlice.length > 0) {
+    for (let i = 0; i < branchedSlice.length; i++) {
+      const src = branchedSlice[i];
+      const newMsg: DexieChatMessage = {
+        chatId: newChatId,
+        content: src.content,
+        createdAt: baseTime + i,
+        images: src.images ? [...src.images] : undefined,
+        pdfs: src.pdfs ? src.pdfs.map((p) => ({ ...p })) : undefined,
+        role: src.role === 'assistant' ? 'assistant' : 'user',
+      };
+      try {
+        const newMessageId = (await db.messages.add(newMsg)) as number;
+        if (typeof src.id === 'number') {
+          messageIdMap.set(src.id, newMessageId);
+          oldMessageIds.push(src.id);
+        }
+      } catch {
+        // Dexie mirror non-blocking
+      }
+    }
+  } else {
     try {
-      const newMessageId = (await db.messages.add(newMsg)) as number;
-      messageIdMap.set(src.id!, newMessageId);
+      const sourceMessages = await db.messages
+        .where('chatId')
+        .equals(sourceChatId)
+        .sortBy('createdAt');
+      const lastIndex = Math.min(branchAtPosition, sourceMessages.length - 1);
+      for (let i = 0; i <= lastIndex; i++) {
+        const src = sourceMessages[i];
+        if (!src) continue;
+        if (src.id) oldMessageIds.push(src.id);
+        const newMsg: DexieChatMessage = {
+          chatId: newChatId,
+          content: src.content,
+          createdAt: baseTime + i,
+          images: src.images ? [...src.images] : undefined,
+          pdfs: src.pdfs ? src.pdfs.map((p) => ({ ...p })) : undefined,
+          role: src.role,
+        };
+        try {
+          const newMessageId = (await db.messages.add(newMsg)) as number;
+          if (src.id) messageIdMap.set(src.id, newMessageId);
+        } catch {
+          // Dexie mirror non-blocking
+        }
+      }
     } catch {
-      // Dexie add
+      // Fallback non-fatal
     }
   }
 
+  // 5. Copy associated library files & artifacts if any
+  try {
+    const sourceLibFiles = await db.library
+      .where('chatId')
+      .equals(sourceChatId)
+      .toArray();
 
-  // 4. Copy associated library files and their payloads
-  const sourceLibFiles = await db.library
-    .where('chatId')
-    .equals(sourceChatId)
-    .toArray();
+    const relevantFiles = sourceLibFiles.filter(
+      (f) => f.messageId !== undefined && oldMessageIds.includes(f.messageId),
+    );
 
-  const relevantFiles = sourceLibFiles.filter(
-    f => f.messageId !== undefined && oldMessageIds.includes(f.messageId)
-  );
+    for (const file of relevantFiles) {
+      const targetMessageId = file.messageId === undefined
+        ? undefined
+        : messageIdMap.get(file.messageId);
+      const newFileId = await db.library.add({
+        chatId: newChatId,
+        createdAt: Date.now(),
+        messageId: targetMessageId,
+        mimeType: file.mimeType,
+        name: file.name,
+        type: file.type,
+      });
 
-  for (const file of relevantFiles) {
-    const targetMessageId = file.messageId === undefined
-      ? undefined
-      : messageIdMap.get(file.messageId);
-    const newFileId = await db.library.add({
-      chatId: newChatId,
-      messageId: targetMessageId,
-      name: file.name,
-      type: file.type,
-      mimeType: file.mimeType,
-      createdAt: Date.now(),
-    });
-
-    // Copy the payload if it exists in the separate payloads table
-    if (file.id !== undefined) {
-      const payload = await db.libraryPayloads.get(file.id);
-      if (payload) {
-        await db.libraryPayloads.add({
-          fileId: newFileId as number,
-          data: payload.data,
-        });
+      if (file.id !== undefined) {
+        const payload = await db.libraryPayloads.get(file.id);
+        if (payload) {
+          await db.libraryPayloads.add({
+            data: payload.data,
+            fileId: newFileId as number,
+          });
+        }
       }
     }
-  }
 
-  const artifactIdMap = await artifactRepository.cloneForBranch(
-    sourceChatId,
-    newChatId,
-    messageIdMap,
-  );
-  if (artifactIdMap.size > 0) {
-    for (let i = 0; i <= lastIndex; i++) {
-      const sourceMessage = sourceMessages[i];
-      const targetMessageId = messageIdMap.get(sourceMessage.id!);
-      if (targetMessageId === undefined) continue;
-      const remappedContent = remapArtifactReferences(sourceMessage.content, artifactIdMap);
-      if (remappedContent !== sourceMessage.content) {
-        await db.messages.update(targetMessageId, { content: remappedContent });
+    const artifactIdMap = await artifactRepository.cloneForBranch(
+      sourceChatId,
+      newChatId,
+      messageIdMap,
+    );
+    if (artifactIdMap.size > 0) {
+      const branchedMsgs = await db.messages
+        .where('chatId')
+        .equals(newChatId)
+        .toArray();
+      for (const msg of branchedMsgs) {
+        if (!msg.id) continue;
+        const remapped = remapArtifactReferences(msg.content, artifactIdMap);
+        if (remapped !== msg.content) {
+          await db.messages.update(msg.id, { content: remapped });
+        }
       }
     }
+  } catch (err) {
+    console.warn('Artifact / library clone for branch non-fatal error:', err);
   }
 
+  // 6. Optimistic sidebar notification with full metadata
   if (typeof window !== 'undefined') {
-    const rawResultTitle = branchResult?.title || cleanBaseTitle;
-    const cleanEventTitle = cleanChatTitle(rawResultTitle, 'Branch');
-
     window.dispatchEvent(
       new CustomEvent('paradox:chat-created', {
         detail: {
           chatId: newChatId,
+          createdAt: branchResult?.createdAt || nowIso,
           modelId: validModelId,
           parentChatId: sourceChatId,
-          title: cleanEventTitle,
+          title: sessionTitle,
+          updatedAt: nowIso,
         },
       }),
     );
   }
 
   return newChatId;
-
 };
 
 

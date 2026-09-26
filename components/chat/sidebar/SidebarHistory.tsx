@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
@@ -25,36 +25,49 @@ export function SidebarHistory({
   onDeleteChat,
 }: SidebarHistoryProps) {
   const [historyCollapsed, setHistoryCollapsed] = useState(false);
-  const [highlightedChatId, setHighlightedChatId] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const lastScrollTopRef = useRef(0);
   const reduceMotion = Boolean(useReducedMotion());
   const {
     chats,
     groupedChats,
     totalChatCount,
     hasMore,
+    isLoadingMore,
     searchQuery,
     sentinelRef,
   } = history;
 
-  const renderChat = (chat: SidebarChatSession) => (
+  const handleScroll = () => {
+    if (scrollContainerRef.current) {
+      lastScrollTopRef.current = scrollContainerRef.current.scrollTop;
+    }
+  };
+
+  useLayoutEffect(() => {
+    const container = scrollContainerRef.current;
+    if (container && lastScrollTopRef.current > 0 && container.scrollTop !== lastScrollTopRef.current) {
+      container.scrollTop = lastScrollTopRef.current;
+    }
+  }, [chats]);
+
+  const renderChat = useCallback((chat: SidebarChatSession) => (
     <SidebarChatRow
       key={chat.id}
       chat={chat}
       isActive={chat.id === activeChatId}
-      highlighted={chat.id === highlightedChatId}
       reduceMotion={reduceMotion}
-      onHighlight={setHighlightedChatId}
       onSelectChat={onSelectChat}
       onRenameChat={onRenameChat}
       onDeleteChat={onDeleteChat}
     />
-  );
+  ), [activeChatId, onDeleteChat, onRenameChat, onSelectChat, reduceMotion]);
 
   return (
     <div
+      ref={scrollContainerRef}
       className="sidebar-scroll flex-1 select-none overflow-y-auto px-3 pb-24 pt-2"
-      onMouseLeave={() => setHighlightedChatId(null)}
-      onScroll={() => setHighlightedChatId(null)}
+      onScroll={handleScroll}
     >
       {chats === undefined ? (
         <div className="flex items-center justify-center py-16">
@@ -75,7 +88,7 @@ export function SidebarHistory({
         <>
           <button
             onClick={() => setHistoryCollapsed((collapsed) => !collapsed)}
-            className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
+            className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-[12px] font-medium text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
           >
             <span>History</span>
             <ChevronDown
@@ -113,7 +126,7 @@ export function SidebarHistory({
 
           {hasMore && (
             <div ref={sentinelRef} className="mt-3 flex h-6 items-center justify-center">
-              <Spinner className="!h-4 !w-4" />
+              {isLoadingMore && <Spinner className="!h-4 !w-4" />}
             </div>
           )}
         </>

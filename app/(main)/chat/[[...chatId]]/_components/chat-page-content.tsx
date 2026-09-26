@@ -24,7 +24,7 @@ interface MessageRowProps {
   setExpandedThinking: Dispatch<SetStateAction<number[]>>;
   selectedModelId: string;
   chatId: string | null;
-  onBranchOff?: (messageIndex: number) => void;
+  onBranchOff?: (messageIndex: number, position?: number) => void;
 }
 
 const ChatMessageRow = memo(function ChatMessageRow({
@@ -56,7 +56,20 @@ const ChatMessageRow = memo(function ChatMessageRow({
       </MessageAnimator>
     </div>
   );
-});
+}, (prev, next) => (
+  prev.message.id === next.message.id
+  && prev.message.content === next.message.content
+  && prev.message.role === next.message.role
+  && prev.message.position === next.message.position
+  && prev.message.model === next.message.model
+  && prev.isStreaming === next.isStreaming
+  && prev.isLatest === next.isLatest
+  && prev.isNew === next.isNew
+  && prev.index === next.index
+  && prev.selectedModelId === next.selectedModelId
+  && prev.chatId === next.chatId
+  && (prev.expandedThinking?.includes(prev.index) ?? false) === (next.expandedThinking?.includes(next.index) ?? false)
+));
 
 interface Props {
   isSearchActive: boolean;
@@ -77,11 +90,11 @@ interface Props {
   setExpandedThinking: Dispatch<SetStateAction<number[]>>;
   selectedModelId: string;
   chatId: string | null;
-  onBranchOff: (messageIndex: number) => void;
+  onBranchOff: (messageIndex: number, position?: number) => void;
   isIncognito?: boolean;
 }
 
-export function ChatPageContent(props: Props) {
+export const ChatPageContent = memo(function ChatPageContent(props: Props) {
   if (props.isSearchActive) {
     return <SearchPageContent onSelectChat={props.onSelectChat} />;
   }
@@ -140,7 +153,10 @@ export function ChatPageContent(props: Props) {
             index={index}
             isLatest={isLatest}
             isStreaming={isStreaming}
-            isNew={index >= props.initialMessageCount}
+            isNew={Boolean(
+              (props.streamingMessage && index === props.displayMessages.length - 1) ||
+              (props.initialMessageCount > 0 && index >= props.initialMessageCount)
+            )}
             expandedThinking={props.expandedThinking}
             setExpandedThinking={props.setExpandedThinking}
             selectedModelId={props.selectedModelId}
@@ -154,4 +170,4 @@ export function ChatPageContent(props: Props) {
       <div ref={props.messagesEndRef} className="h-px" />
     </div>
   );
-}
+});

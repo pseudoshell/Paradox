@@ -18,9 +18,9 @@ import type { SidebarChatSession } from './types';
 interface SidebarChatRowProps {
   chat: SidebarChatSession;
   isActive: boolean;
-  highlighted: boolean;
-  reduceMotion: boolean;
-  onHighlight: (chatId: string) => void;
+  highlighted?: boolean;
+  reduceMotion?: boolean;
+  onHighlight?: (chatId: string) => void;
   onSelectChat: (chatId: string) => void;
   onRenameChat: (id: string, title: string) => void;
   onDeleteChat: (id: string) => void;
@@ -50,9 +50,6 @@ const SHOW_ROW_TIMESTAMPS = false;
 export const SidebarChatRow = memo(function SidebarChatRow({
   chat,
   isActive,
-  highlighted,
-  reduceMotion,
-  onHighlight,
   onSelectChat,
   onRenameChat,
   onDeleteChat,
@@ -64,21 +61,13 @@ export const SidebarChatRow = memo(function SidebarChatRow({
   return (
     <div
       onClick={() => onSelectChat(chat.id)}
-      onMouseEnter={() => onHighlight(chat.id)}
       className={cn(
         "group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-3 text-[13px] transition-[background-color,color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]",
         isActive
           ? "bg-foreground/[0.07] font-medium text-foreground"
-          : "text-foreground/70 hover:bg-foreground/[0.035] hover:text-foreground"
+          : "text-foreground/70 hover:bg-foreground/[0.045] hover:text-foreground"
       )}
     >
-      {highlighted && (
-        <motion.span
-          layoutId="sidebar-history-highlight"
-          className="pointer-events-none absolute inset-0 rounded-[10px] bg-foreground/[0.04]"
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE_OUT }}
-        />
-      )}
 
       <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 pr-2">
         <span className="min-w-0 truncate">{displayTitle}</span>
@@ -108,7 +97,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
               onPointerDown={(event) => event.stopPropagation()}
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-[var(--motion-duration-fast)] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:opacity-100",
-                isActive || highlighted
+                isActive
                   ? "opacity-100"
                   : "md:opacity-0 md:group-hover:opacity-100"
               )}

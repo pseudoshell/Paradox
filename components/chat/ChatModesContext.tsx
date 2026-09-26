@@ -11,15 +11,13 @@ import {
   type ReactNode,
 } from 'react';
 
-const SEARCH_STORAGE_KEY = 'search-enabled';
-const RESEARCH_STORAGE_KEY = 'research-enabled';
-
 /**
- * Retired browser-local provider keys (model + search). Credentials now live
- * exclusively in the server-side vault or platform environment; stale copies
- * are wiped from storage on boot.
+ * Retired browser-local provider keys and legacy prompt mode toggles.
+ * Prompt modes are transient composer states, and provider credentials live
+ * exclusively in the server-side vault or platform environment. Stale copies
+ * are wiped from storage on boot and during auth cleanup.
  */
-const LEGACY_PROVIDER_KEY_STORAGE_ENTRIES = [
+const LEGACY_STORAGE_ENTRIES = [
   'gemini-api-key',
   'perplexity-api-key',
   'mistral-api-key',
@@ -29,10 +27,12 @@ const LEGACY_PROVIDER_KEY_STORAGE_ENTRIES = [
   'tavily-api-key',
   'exa-api-key',
   'firecrawl-api-key',
+  'search-enabled',
+  'research-enabled',
 ] as const;
 
-function purgeLegacyProviderKeys(): void {
-  for (const storageKey of LEGACY_PROVIDER_KEY_STORAGE_ENTRIES) {
+function purgeLegacyStorageEntries(): void {
+  for (const storageKey of LEGACY_STORAGE_ENTRIES) {
     try {
       localStorage.removeItem(storageKey);
     } catch {
@@ -48,6 +48,7 @@ interface ChatModesContextValue {
   researchEnabledRef: { current: boolean };
   handleToggleSearch: (enabled: boolean) => void;
   handleToggleResearch: (enabled: boolean) => void;
+  resetChatModes: () => void;
 }
 
 const ChatModesContext = createContext<ChatModesContextValue | null>(null);
@@ -58,38 +59,43 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
   const searchEnabledRef = useRef(false);
   const researchEnabledRef = useRef(false);
 
-  useEffect(() => {
-    purgeLegacyProviderKeys();
-    const storedResearch = localStorage.getItem(RESEARCH_STORAGE_KEY) === 'true';
-    const storedSearch = !storedResearch && localStorage.getItem(SEARCH_STORAGE_KEY) === 'true';
-
-    setSearchEnabled(storedSearch);
-    setResearchEnabled(storedResearch);
-    searchEnabledRef.current = storedSearch;
-    researchEnabledRef.current = storedResearch;
+  const resetChatModes = useCallback(() => {
+    setSearchEnabled(false);
+    setResearchEnabled(false);
+    searchEnabledRef.current = false;
+    researchEnabledRef.current = false;
   }, []);
+
+  useEffect(() => {
+    purgeLegacyStorageEntries();
+
+    const handleAuthChanged = () => {
+      resetChatModes();
+    };
+
+    window.addEventListener('paradox:auth-changed', handleAuthChanged);
+    return () => {
+      window.removeEventListener('paradox:auth-changed', handleAuthChanged);
+    };
+  }, [resetChatModes]);
 
   const handleToggleSearch = useCallback((enabled: boolean) => {
     setSearchEnabled(enabled);
     searchEnabledRef.current = enabled;
-    localStorage.setItem(SEARCH_STORAGE_KEY, String(enabled));
 
     if (enabled) {
       setResearchEnabled(false);
       researchEnabledRef.current = false;
-      localStorage.setItem(RESEARCH_STORAGE_KEY, 'false');
     }
   }, []);
 
   const handleToggleResearch = useCallback((enabled: boolean) => {
     setResearchEnabled(enabled);
     researchEnabledRef.current = enabled;
-    localStorage.setItem(RESEARCH_STORAGE_KEY, String(enabled));
 
     if (enabled) {
       setSearchEnabled(false);
       searchEnabledRef.current = false;
-      localStorage.setItem(SEARCH_STORAGE_KEY, 'false');
     }
   }, []);
 
@@ -100,11 +106,13 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
     researchEnabledRef,
     handleToggleSearch,
     handleToggleResearch,
+    resetChatModes,
   }), [
     searchEnabled,
     researchEnabled,
     handleToggleSearch,
     handleToggleResearch,
+    resetChatModes,
   ]);
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X, Loader2 } from 'lucide-react';
 import { listCloudChats } from '@/lib/chats/client';
 
 import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
@@ -22,6 +22,8 @@ interface SearchPageContentProps {
 export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
   const [query, setQuery] = useState('');
   const [chats, setChats] = useState<SearchChatResult[]>([]);
+  const [results, setResults] = useState<SearchChatResult[]>([]);
+  const [isSearchingServer, setIsSearchingServer] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -53,10 +55,51 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
     };
   }, []);
 
-  const results = chats.filter((chat) => {
-    if (!query.trim()) return true;
-    return chat.title.toLowerCase().includes(query.toLowerCase());
-  });
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setResults(chats);
+      setIsSearchingServer(false);
+      return;
+    }
+
+    const lower = trimmed.toLowerCase();
+    const local = chats.filter((chat) => chat.title.toLowerCase().includes(lower));
+    setResults(local);
+
+    setIsSearchingServer(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      listCloudChats({ query: trimmed, limit: 30, signal: controller.signal })
+        .then((page) => {
+          const serverMatches: SearchChatResult[] = page.chats.map((c) => ({
+            createdAt: new Date(c.createdAt).getTime(),
+            id: c.id,
+            parentChatId: c.parentChatId ?? null,
+            title: c.title,
+            updatedAt: new Date(c.updatedAt).getTime(),
+          }));
+          setResults((current) => {
+            const existing = new Set(current.map((c) => c.id));
+            const newOnes = serverMatches.filter((c) => !existing.has(c.id));
+            if (newOnes.length === 0) return current;
+            return [...current, ...newOnes].sort(
+              (a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt),
+            );
+          });
+          setIsSearchingServer(false);
+        })
+        .catch((err) => {
+          if (err?.name === 'AbortError') return;
+          setIsSearchingServer(false);
+        });
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, chats]);
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -81,6 +124,11 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
           type="text"
           value={query}
         />
+        {isSearchingServer && (
+          <div className="absolute right-9 top-1/2 -translate-y-1/2">
+            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+          </div>
+        )}
         {query && (
           <button
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"

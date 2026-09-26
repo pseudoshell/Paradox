@@ -2,17 +2,31 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
-import { listCloudMessages } from '@/lib/chats/client';
+import { listCloudMessages, CloudChatApiError } from '@/lib/chats/client';
 import { streamCloudRunEvents } from '@/lib/runs/client';
 import { db } from '@/lib/db';
+import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
+import { syncChatArtifactsFromCloud } from '@/lib/artifacts/client';
 
 import { MODELS_REGISTRY } from '@/lib/models';
+import type { SidebarChatSession } from '@/components/chat/sidebar/types';
+import {
+  chatMemoryCache,
+  getChatMemoryCache,
+  getFreshChatMemory,
+  isChatHistoryCompleteAndFresh,
+  getSidebarChatMetadata,
+  setChatMemoryCache,
+  deleteChatMemoryCache,
+} from '@/lib/chats/memory-cache';
+import type { AttachmentDescriptor } from '@/lib/attachments/types';
 import type { ChatMessage } from '../_lib/types';
 
 interface Options {
   chatId: string | null;
   clearAttachments: () => void;
   handleStop: () => void;
+  isIncognito?: boolean;
   isInitialView: boolean;
   isLoading: boolean;
   isLoadingRef: MutableRefObject<boolean>;
@@ -32,6 +46,31 @@ interface Options {
   setSelectedModelId: Dispatch<SetStateAction<string>>;
   setStreamingMessage: Dispatch<SetStateAction<ChatMessage | null>>;
   streamingMessage: ChatMessage | null;
+  isNewChatCreatedRef: MutableRefObject<boolean>;
+  initialMessageCountRef?: MutableRefObject<number>;
+}
+
+function deduplicateConsecutiveAssistantMessages<T extends { id?: string | number; role?: string; content?: string }>(
+  messages: T[],
+): T[] {
+  const result: T[] = [];
+  for (const msg of messages) {
+    const prev = result[result.length - 1];
+    if (prev) {
+      if (prev.id && msg.id && prev.id === msg.id) {
+        continue;
+      }
+      if (
+        prev.role === 'assistant' &&
+        msg.role === 'assistant' &&
+        (prev.content || '').trim() === (msg.content || '').trim()
+      ) {
+        continue;
+      }
+    }
+    result.push(msg);
+  }
+  return result;
 }
 
 export function useChatHistoryState(options: Options) {
@@ -39,6 +78,7 @@ export function useChatHistoryState(options: Options) {
     chatId,
     clearAttachments,
     handleStop,
+    isIncognito = false,
     isInitialView,
     isLoading,
     isLoadingRef,
@@ -52,18 +92,21 @@ export function useChatHistoryState(options: Options) {
     setSelectedModelId,
     setStreamingMessage,
     streamingMessage,
+    isNewChatCreatedRef,
   } = options;
 
   const [hasMore, setHasMore] = useState(false);
   const [oldestPosition, setOldestPosition] = useState<number | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(() => {
-    if (!chatId) return false;
+    if (!chatId || isIncognito) return false;
     if (
       typeof window !== 'undefined' &&
       sessionStorage.getItem(`pending-stream-${chatId}`)
     ) {
       return false;
     }
+    const freshMem = getFreshChatMemory(chatId);
+    if (freshMem) return false;
     return true;
   });
 
@@ -73,8 +116,8 @@ export function useChatHistoryState(options: Options) {
     null,
   );
   const conversationRef = useRef<ChatMessage[]>([]);
-  const initialMessageCountRef = useRef(0);
-  const isNewChatCreatedRef = useRef(false);
+  const localInitialMessageCountRef = useRef(0);
+  const initialMessageCountRef = options.initialMessageCountRef ?? localInitialMessageCountRef;
   const abortControllerRef = useRef<AbortController | null>(null);
 
   conversationRef.current = messages;
@@ -84,21 +127,54 @@ export function useChatHistoryState(options: Options) {
     isLoadingHistoryRef.current = value;
   }, []);
 
-  // Reset state on chatId change
+  // Switch or reset state on chatId change
   useEffect(() => {
-    const pendingKey = chatId ? `pending-stream-${chatId}` : '';
-    const hasPending = Boolean(pendingKey && sessionStorage.getItem(pendingKey));
-    if (!hasPending) handleStop();
-    setMessages([]);
-    setIsInitialView(!chatId);
-    setLoadingHistory(Boolean(chatId && !hasPending));
+    if (!chatId || isIncognito) {
+      handleStop();
+      setMessages([]);
+      setIsInitialView(true);
+      setLoadingHistory(false);
+      setOldestPosition(null);
+      setHasMore(false);
+      return;
+    }
+
+    if (isNewChatCreatedRef.current) {
+      setLoadingHistory(false);
+      return;
+    }
+
+    const pendingKey = `pending-stream-${chatId}`;
+    const hasPending = Boolean(sessionStorage.getItem(pendingKey));
+    const activeTurnKey = `paradox:active-turn:${chatId}`;
+    const hasActiveTurn = typeof window !== 'undefined' && Boolean(sessionStorage.getItem(activeTurnKey));
+
+    if (!hasPending && !hasActiveTurn) handleStop();
+
+    // Check in-memory session cache for verified, complete, zero-flicker restoration
+    const freshMem = getFreshChatMemory(chatId);
+    if (freshMem) {
+      if (freshMem.modelId) {
+        setSelectedModelId(freshMem.modelId);
+      }
+      initialMessageCountRef.current = freshMem.messages.length;
+      setMessages(freshMem.messages);
+      setHasMore(freshMem.hasMore);
+      setOldestPosition(freshMem.oldestPosition);
+      setIsInitialView(false);
+      setLoadingHistory(false);
+      return;
+    }
+
     setOldestPosition(null);
     setHasMore(false);
-  }, [chatId, handleStop, setIsInitialView, setLoadingHistory, setMessages]);
+    setIsInitialView(false);
+    setLoadingHistory(!hasPending && !hasActiveTurn);
+  }, [chatId, handleStop, isIncognito, isNewChatCreatedRef, setIsInitialView, setLoadingHistory, setMessages]);
 
   // Load message timeline
   useEffect(() => {
-    if (!chatId) {
+    if (!chatId || isIncognito) {
       handleStop();
       setMessages([]);
       setStreamingMessage(null);
@@ -110,13 +186,20 @@ export function useChatHistoryState(options: Options) {
       return;
     }
 
+    if (isNewChatCreatedRef.current) {
+      isNewChatCreatedRef.current = false;
+      setLoadingHistory(false);
+      return;
+    }
+
+    setError(null);
+
     const pendingKey = `pending-stream-${chatId}`;
     const pendingData = sessionStorage.getItem(pendingKey);
     if (pendingData) {
       sessionStorage.removeItem(pendingKey);
-      isNewChatCreatedRef.current = false;
       try {
-        const { modelId, promptImages, promptMessage, promptPDFs } =
+        const { modelId, promptImages, promptMessage, promptPDFs, promptAttachments } =
           JSON.parse(pendingData);
         const activeModelId = MODELS_REGISTRY.some(
           (model) => model.id === modelId,
@@ -135,6 +218,7 @@ export function useChatHistoryState(options: Options) {
             id: tempUserId,
             images: promptImages,
             pdfs: promptPDFs,
+            attachments: promptAttachments,
             role: 'user',
           },
         ]);
@@ -154,6 +238,7 @@ export function useChatHistoryState(options: Options) {
             id: tempUserId,
             images: promptImages,
             pdfs: promptPDFs,
+            attachments: promptAttachments,
             role: 'user',
           },
           tempAssistantId,
@@ -165,37 +250,133 @@ export function useChatHistoryState(options: Options) {
         setLoadingHistory(false);
       }
     }
-
-    if (isNewChatCreatedRef.current) {
-      isNewChatCreatedRef.current = false;
-      setLoadingHistory(false);
-      return;
-    }
     if (isLoadingRef.current) return;
 
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    // Fetch message history from cloud API
+    // 1. Anti-stale cache priming:
+    // Only check local Dexie cache if the chat is not already displayed from RAM
+    const sidebarMeta = getSidebarChatMetadata(chatId);
+    if (sidebarMeta?.modelId) {
+      setSelectedModelId(sidebarMeta.modelId);
+    }
+    db.chats.get(chatId).then((c) => {
+      if (c?.modelMode) setSelectedModelId(c.modelMode);
+    }).catch(() => {});
+
+    if (isLoadingHistoryRef.current && sidebarMeta?.updatedAt) {
+      db.chats.get(chatId).then((localChat) => {
+        // Strict anti-stale check:
+        // localChat must have a recorded cloudUpdatedAt that matches the cloud's updatedAt timestamp.
+        // If a message was sent on mobile or another device, the cloud's updatedAt will be newer,
+        // so isFresh is false and we wait for the authoritative cloud response.
+        const isFresh = Boolean(
+          localChat?.cloudUpdatedAt &&
+          String(localChat.cloudUpdatedAt) === String(sidebarMeta.updatedAt)
+        );
+
+        if (isFresh && !controller.signal.aborted) {
+          db.messages
+            .where('chatId')
+            .equals(chatId)
+            .sortBy('createdAt')
+            .then((cached) => {
+              if (
+                !controller.signal.aborted &&
+                cached.length > 0 &&
+                isLoadingHistoryRef.current
+              ) {
+                const mappedCached: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+                  cached.map((m, i) => ({
+                    content: m.content,
+                    id: m.id,
+                    images: m.images,
+                    pdfs: m.pdfs,
+                    position: i,
+                    role: m.role,
+                    attachments: (m as any).attachments,
+                  })),
+                );
+
+                // Strict completeness guard: never prime query pills alone
+                if (!isChatHistoryCompleteAndFresh(chatId, mappedCached, localChat?.cloudUpdatedAt)) {
+                  return;
+                }
+
+                initialMessageCountRef.current = mappedCached.length;
+                setMessages(mappedCached);
+                setIsInitialView(false);
+                setLoadingHistory(false);
+                setChatMemoryCache(chatId, {
+                  messages: mappedCached,
+                  cloudUpdatedAt: String(localChat?.cloudUpdatedAt ?? sidebarMeta.updatedAt),
+                  hasMore: false,
+                  oldestPosition: null,
+                });
+              }
+            })
+            .catch(() => {});
+        }
+      }).catch(() => {});
+    }
+
+    const requestGeneration = getAuthGeneration();
+
+    // 2. Fetch authoritative message history from cloud API
     listCloudMessages(chatId, {
       beforePosition: 'latest',
       limit: 20,
       signal: controller.signal,
     })
       .then((page) => {
-        if (page.messages.length > 0) {
-          const mapped: ChatMessage[] = page.messages.map((message) => ({
-            content: message.content,
-            id: message.id,
-            position: message.position,
-            role: message.role as 'assistant' | 'system' | 'tool' | 'user',
-            status: message.status,
-          }));
+        if (!isCurrentAuthGeneration(requestGeneration) || controller.signal.aborted) {
+          return;
+        }
 
-          initialMessageCountRef.current = mapped.length;
-          setMessages(mapped);
-          setStreamingMessage(null);
+        if (page.messages.length > 0) {
+          const mapped: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+            page.messages.map((message) => ({
+              content: message.content,
+              id: message.id,
+              position: message.position,
+              role: message.role as 'assistant' | 'system' | 'tool' | 'user',
+              status: message.status,
+              attachments: message.attachmentDescriptors as unknown as AttachmentDescriptor[],
+            })),
+          );
+
+          const hasAssistantInCloud = mapped.some((m) => m.role === 'assistant');
+          const currentHasAssistant = conversationRef.current.some((m) => m.role === 'assistant');
+          const hasActiveTurn = typeof window !== 'undefined' && Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`));
+
+          // If cloud only returned the user prompt while local state already has the assistant message (in-flight or primed),
+          // do NOT downgrade messages to user-only prompt during an active or resuming turn.
+          const shouldPreserveLocalAssistant = !hasAssistantInCloud && currentHasAssistant && (hasActiveTurn || isLoadingRef.current);
+
+          if (!shouldPreserveLocalAssistant) {
+            const hasChanged =
+              mapped.length !== conversationRef.current.length ||
+              mapped.some((msg, i) => {
+                const curr = conversationRef.current[i];
+                return (
+                  !curr ||
+                  curr.id !== msg.id ||
+                  curr.content !== msg.content ||
+                  curr.status !== msg.status
+                );
+              });
+
+            if (hasChanged) {
+              initialMessageCountRef.current = mapped.length;
+              setMessages(mapped);
+            }
+          }
+
+          if (hasAssistantInCloud || !hasActiveTurn) {
+            setStreamingMessage(null);
+          }
           setIsInitialView(false);
           setLoadingHistory(false);
 
@@ -209,22 +390,26 @@ export function useChatHistoryState(options: Options) {
              (lastMsg.content.includes('<research-step') && lastMsg.content.includes('</think>') && !lastMsg.content.endsWith('</think>')))
           );
 
+          const sessionRunId = typeof window !== 'undefined'
+            ? sessionStorage.getItem(`active-run-${chatId}`)
+            : null;
+
           if (
             lastMsg &&
             lastMsg.role === 'assistant' &&
             !isCompletedResearch &&
-            (lastMsg.status === 'streaming' || lastMsg.status === 'accepted')
+            (lastMsg.status === 'streaming' || (lastMsg.status === 'accepted' && Boolean(sessionRunId)))
           ) {
             const checkAndResumeActiveRun = async () => {
+              const resumeGeneration = getAuthGeneration();
               try {
                 let runIdToStream: string | null = null;
-                const sessionRunId = typeof window !== 'undefined'
-                  ? sessionStorage.getItem(`active-run-${chatId}`)
-                  : null;
 
                 if (sessionRunId) {
                   const checkRes = await fetch(`/api/runs?runId=${encodeURIComponent(sessionRunId)}`);
+                  if (!checkRes.ok || !isCurrentAuthGeneration(resumeGeneration) || controller.signal.aborted) return;
                   const checkData = await checkRes.json();
+                  if (!isCurrentAuthGeneration(resumeGeneration) || controller.signal.aborted) return;
                   if (checkData?.status === 'running' || checkData?.status === 'queued') {
                     runIdToStream = sessionRunId;
                   } else if (typeof window !== 'undefined') {
@@ -232,17 +417,19 @@ export function useChatHistoryState(options: Options) {
                   }
                 } else {
                   const checkRes = await fetch(`/api/runs?chatId=${encodeURIComponent(chatId)}`);
+                  if (!checkRes.ok || !isCurrentAuthGeneration(resumeGeneration) || controller.signal.aborted) return;
                   const checkData = await checkRes.json();
+                  if (!isCurrentAuthGeneration(resumeGeneration) || controller.signal.aborted) return;
                   if (checkData?.data?.status === 'running' || checkData?.data?.status === 'queued') {
                     runIdToStream = checkData.data.id;
                   }
                 }
 
-                if (!runIdToStream || controller.signal.aborted) return;
+                if (!isCurrentAuthGeneration(resumeGeneration) || !runIdToStream || controller.signal.aborted) return;
 
                 const completedMessages = mapped.slice(0, -1);
                 setMessages(completedMessages);
-                const initialCleanContent = (lastMsg.content || '').replace(/\n\n⚠️ Connection Error:.*$/s, '');
+                const initialCleanContent = (lastMsg.content || '').replace(/\n\n⚠️ (Connection Error|Error|An error occurred):.*$/s, '');
                 setStreamingMessage({
                   id: lastMsg.id,
                   role: 'assistant',
@@ -253,6 +440,9 @@ export function useChatHistoryState(options: Options) {
                 await streamCloudRunEvents(runIdToStream, {
                   afterSequence: 0,
                   onEvent: (event) => {
+                    if (!isCurrentAuthGeneration(resumeGeneration)) {
+                      return;
+                    }
                     if (
                       event.type === 'message.delta' &&
                       typeof event.payload?.delta === 'string'
@@ -269,22 +459,36 @@ export function useChatHistoryState(options: Options) {
                       }
                       listCloudMessages(chatId, { beforePosition: 'latest', limit: 20 })
                         .then((freshPage) => {
-                          const freshMapped: ChatMessage[] = freshPage.messages.map((m) => ({
-                            content: m.content,
-                            id: m.id,
-                            position: m.position,
-                            role: m.role as 'assistant' | 'system' | 'tool' | 'user',
-                            status: m.status,
-                          }));
+                          if (!isCurrentAuthGeneration(resumeGeneration)) {
+                            return;
+                          }
+                          const freshMapped: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+                            freshPage.messages.map((m) => ({
+                              content: m.content,
+                              id: m.id,
+                              position: m.position,
+                              role: m.role as 'assistant' | 'system' | 'tool' | 'user',
+                              status: m.status,
+                              attachments: m.attachmentDescriptors as unknown as AttachmentDescriptor[],
+                            })),
+                          );
                           setMessages(freshMapped);
                           setStreamingMessage(null);
                         })
                         .catch(() => {
-                          setMessages([...completedMessages, {
-                            id: lastMsg.id,
-                            role: 'assistant',
-                            content: accumulatedContent,
-                          }]);
+                          if (!isCurrentAuthGeneration(resumeGeneration)) {
+                            return;
+                          }
+                          setMessages(
+                            deduplicateConsecutiveAssistantMessages([
+                              ...completedMessages,
+                              {
+                                id: lastMsg.id,
+                                role: 'assistant',
+                                content: accumulatedContent,
+                              },
+                            ]),
+                          );
                           setStreamingMessage(null);
                         });
                     }
@@ -292,16 +496,21 @@ export function useChatHistoryState(options: Options) {
                   signal: controller.signal,
                 });
               } catch (err) {
+                if (!isCurrentAuthGeneration(resumeGeneration)) return;
                 // If stream was aborted or finished, update with latest messages
                 listCloudMessages(chatId, { beforePosition: 'latest', limit: 20 })
                   .then((freshPage) => {
-                    const freshMapped: ChatMessage[] = freshPage.messages.map((m) => ({
-                      content: m.content,
-                      id: m.id,
-                      position: m.position,
-                      role: m.role as 'assistant' | 'system' | 'tool' | 'user',
-                      status: m.status,
-                    }));
+                    if (!isCurrentAuthGeneration(resumeGeneration)) return;
+                    const freshMapped: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+                      freshPage.messages.map((m) => ({
+                        content: m.content,
+                        id: m.id,
+                        position: m.position,
+                        role: m.role as 'assistant' | 'system' | 'tool' | 'user',
+                        status: m.status,
+                        attachments: m.attachmentDescriptors as unknown as AttachmentDescriptor[],
+                      })),
+                    );
                     setMessages(freshMapped);
                     setStreamingMessage(null);
                   })
@@ -313,22 +522,88 @@ export function useChatHistoryState(options: Options) {
           }
 
 
-          // Asynchronously mirror cloud messages to Dexie
-          db.messages.bulkPut(
-            mapped.map((msg, idx) => ({
-              chatId,
-              content: msg.content,
-              createdAt: Date.now() - (mapped.length - idx) * 1000,
-              role: msg.role === 'assistant' ? 'assistant' : 'user',
-            })),
-          ).catch(() => {});
+          // Atomically mirror cloud messages to Dexie with strict freshness timestamp
+          const lastCloudMsg = page.messages[page.messages.length - 1];
+          const authoritativeUpdatedAt = String(
+            sidebarMeta?.updatedAt ??
+            lastCloudMsg?.updatedAt ??
+            lastCloudMsg?.createdAt ??
+            new Date().toISOString()
+          );
 
+          if (!shouldPreserveLocalAssistant) {
+            db.transaction('rw', [db.messages, db.chats], async () => {
+              if (!isCurrentAuthGeneration(requestGeneration)) return;
+              await db.messages.where('chatId').equals(chatId).delete();
+              if (!isCurrentAuthGeneration(requestGeneration)) return;
+              const deduplicatedCloudMsgs = deduplicateConsecutiveAssistantMessages(page.messages);
+              await db.messages.bulkAdd(
+                deduplicatedCloudMsgs.map((msg, idx) => {
+                  const parsedTime = msg.createdAt ? new Date(msg.createdAt).getTime() : NaN;
+                  const createdAt = Number.isNaN(parsedTime)
+                    ? Date.now() - (deduplicatedCloudMsgs.length - idx) * 1000
+                    : parsedTime;
+                  return {
+                    chatId,
+                    content: msg.content,
+                    createdAt,
+                    role: msg.role === 'assistant' ? 'assistant' : 'user',
+                    attachments: msg.attachmentDescriptors,
+                  };
+                }),
+              );
+              if (!isCurrentAuthGeneration(requestGeneration)) return;
+              const existingChat = await db.chats.get(chatId);
+              if (!isCurrentAuthGeneration(requestGeneration)) return;
+              await db.chats.put({
+                ...(existingChat ?? {}),
+                id: chatId,
+                title: sidebarMeta?.title ?? existingChat?.title ?? 'Chat',
+                modelMode: sidebarMeta?.mode ?? existingChat?.modelMode ?? 'chat',
+                createdAt: existingChat?.createdAt ?? Date.now(),
+                updatedAt: Date.now(),
+                cloudUpdatedAt: authoritativeUpdatedAt,
+                lastSyncedAt: Date.now(),
+              });
+            }).catch((syncErr) => {
+              console.warn('Failed to mirror cloud messages to Dexie:', syncErr);
+            });
+          } else {
+            db.chats.get(chatId).then((existingChat) => {
+              if (!isCurrentAuthGeneration(requestGeneration)) return;
+              return db.chats.put({
+                ...(existingChat ?? {}),
+                id: chatId,
+                title: sidebarMeta?.title ?? existingChat?.title ?? 'Chat',
+                modelMode: sidebarMeta?.mode ?? existingChat?.modelMode ?? 'chat',
+                createdAt: existingChat?.createdAt ?? Date.now(),
+                updatedAt: Date.now(),
+                cloudUpdatedAt: authoritativeUpdatedAt,
+                lastSyncedAt: Date.now(),
+              });
+            }).catch(() => {});
+          }
 
-          if (page.previousPosition !== null && mapped.length > 0) {
+          // Hydrate conversation artifacts from cloud into Dexie
+          void syncChatArtifactsFromCloud(chatId, requestGeneration, controller.signal);
+
+          const hasMoreMsgs = page.previousPosition !== null && mapped.length > 0;
+          const oldestPos = mapped[0]?.position ?? null;
+          if (hasMoreMsgs) {
             setHasMore(true);
-            setOldestPosition(mapped[0]?.position ?? null);
+            setOldestPosition(oldestPos);
           } else {
             setHasMore(false);
+          }
+
+          // Update memory cache with fresh authoritative cloud data
+          if (!shouldPreserveLocalAssistant) {
+            setChatMemoryCache(chatId, {
+              messages: mapped,
+              cloudUpdatedAt: authoritativeUpdatedAt,
+              hasMore: hasMoreMsgs,
+              oldestPosition: oldestPos,
+            });
           }
 
         } else {
@@ -338,43 +613,88 @@ export function useChatHistoryState(options: Options) {
           setStreamingMessage(null);
           setIsInitialView(true);
           setLoadingHistory(false);
+          chatMemoryCache.delete(chatId);
+
+          // Clean up any stale Dexie data for this chat
+          db.transaction('rw', [db.messages, db.chats], async () => {
+            await db.messages.where('chatId').equals(chatId).delete();
+            await db.chats.delete(chatId);
+          }).catch(() => {});
         }
       })
       .catch((error) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        console.warn(
-          'Cloud message fetch failed, checking local Dexie cache:',
-          error,
-        );
+        const isAbort =
+          (error instanceof DOMException && error.name === 'AbortError') ||
+          error?.name === 'AbortError' ||
+          error?.message === 'Aborted' ||
+          String(error?.message || '').toLowerCase().includes('abort');
+        if (isAbort) return;
+        if (!isCurrentAuthGeneration(requestGeneration)) return;
 
-        // Local Dexie fallback
-        db.messages
-          .where('chatId')
-          .equals(chatId)
-          .reverse()
-          .limit(20)
-          .toArray()
-          .then((stored) => {
-            const ordered = stored.reverse();
-            initialMessageCountRef.current = ordered.length;
-            if (ordered.length > 0) {
-              setMessages(
-                ordered.map((message) => ({
-                  content: message.content,
-                  id: message.id,
-                  images: message.images,
-                  pdfs: message.pdfs,
-                  role: message.role,
-                })),
-              );
-              setIsInitialView(false);
+        const status = error instanceof CloudChatApiError ? error.status : (error as any)?.status;
+        const isAuthOrNotFoundError = status === 401 || status === 403 || status === 404;
+
+        if (isAuthOrNotFoundError) {
+          // Security boundary: authorization and not-found errors must NEVER fall back to local Dexie.
+          setMessages([]);
+          setStreamingMessage(null);
+          setIsInitialView(true);
+          setLoadingHistory(false);
+          setError(status === 403 ? 'You do not have permission to access this chat.' : 'Chat not found.');
+          chatMemoryCache.delete(chatId);
+          db.transaction('rw', [db.messages, db.chats], async () => {
+            await db.messages.where('chatId').equals(chatId).delete();
+            await db.chats.delete(chatId);
+          }).catch(() => {});
+          return;
+        }
+
+        // Offline transport fallback: ONLY if genuinely offline and verified against sidebar metadata
+        if (typeof navigator !== 'undefined' && !navigator.onLine && sidebarMeta?.updatedAt) {
+          db.chats.get(chatId).then((localChat) => {
+            if (
+              localChat?.cloudUpdatedAt &&
+              String(localChat.cloudUpdatedAt) === String(sidebarMeta.updatedAt)
+            ) {
+              db.messages
+                .where('chatId')
+                .equals(chatId)
+                .sortBy('createdAt')
+                .then((stored) => {
+                  if (!isCurrentAuthGeneration(requestGeneration)) return;
+                  initialMessageCountRef.current = stored.length;
+                  if (stored.length > 0) {
+                    setMessages(
+                      deduplicateConsecutiveAssistantMessages(
+                        stored.map((message, idx) => ({
+                          content: message.content,
+                          id: message.id,
+                          images: message.images,
+                          pdfs: message.pdfs,
+                          position: idx,
+                          role: message.role,
+                          attachments: (message as any).attachments,
+                        })),
+                      ),
+                    );
+                    setIsInitialView(false);
+                  }
+                  setStreamingMessage(null);
+                  setLoadingHistory(false);
+                })
+                .catch(() => {
+                  setLoadingHistory(false);
+                });
+            } else {
+              setLoadingHistory(false);
             }
-            setStreamingMessage(null);
-            setLoadingHistory(false);
-          })
-          .catch(() => {
+          }).catch(() => {
             setLoadingHistory(false);
           });
+          return;
+        }
+
+        setLoadingHistory(false);
       });
 
 
@@ -385,6 +705,7 @@ export function useChatHistoryState(options: Options) {
     chatId,
     clearAttachments,
     handleStop,
+    isIncognito,
     isLoadingRef,
     runStreaming,
     setError,
@@ -404,7 +725,8 @@ export function useChatHistoryState(options: Options) {
       isLoadingHistory ||
       isLoading ||
       oldestPosition === null ||
-      !chatId
+      !chatId ||
+      isIncognito
     ) {
       return;
     }
@@ -413,10 +735,19 @@ export function useChatHistoryState(options: Options) {
       (entries) => {
         if (!entries[0].isIntersecting) return;
 
-        const firstId = conversationRef.current[0]?.id ?? 0;
         const container = scrollContainerRef.current;
-        const anchor = container?.querySelector(`#msg-${firstId}`);
-        if (container && anchor) {
+        if (!container) return;
+
+        // Guard against false triggering on initial mount or when anchored near bottom:
+        // Only trigger older message pagination if container actually has overflow AND user is near top (< 200px)
+        const hasScrollOverflow = container.scrollHeight > container.clientHeight + 40;
+        if (hasScrollOverflow && container.scrollTop > 200) {
+          return;
+        }
+
+        const firstId = conversationRef.current[0]?.id ?? 0;
+        const anchor = container.querySelector(`#msg-${firstId}`);
+        if (anchor) {
           scrollAnchorRef.current = {
             id: firstId,
             relativeTop:
@@ -426,21 +757,28 @@ export function useChatHistoryState(options: Options) {
         }
 
         setLoadingHistory(true);
+        const paginationGeneration = getAuthGeneration();
         listCloudMessages(chatId, {
           beforePosition: oldestPosition,
           limit: 20,
         })
           .then((page) => {
-            const older: ChatMessage[] = page.messages.map((message) => ({
-              content: message.content,
-              id: message.id,
-              position: message.position,
-              role: message.role as 'assistant' | 'system' | 'tool' | 'user',
-              status: message.status,
-            }));
+            if (!isCurrentAuthGeneration(paginationGeneration)) {
+              return;
+            }
+            const older: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+              page.messages.map((message) => ({
+                content: message.content,
+                id: message.id,
+                position: message.position,
+                role: message.role as 'assistant' | 'system' | 'tool' | 'user',
+                status: message.status,
+                attachments: message.attachmentDescriptors as unknown as AttachmentDescriptor[],
+              })),
+            );
 
             if (older.length > 0) {
-              setMessages((prev) => [...older, ...prev]);
+              setMessages((prev) => deduplicateConsecutiveAssistantMessages([...older, ...prev]));
               setOldestPosition(older[0]?.position ?? null);
               setHasMore(page.previousPosition !== null);
             } else {
@@ -448,7 +786,9 @@ export function useChatHistoryState(options: Options) {
             }
           })
           .finally(() => {
-            setLoadingHistory(false);
+            if (isCurrentAuthGeneration(paginationGeneration)) {
+              setLoadingHistory(false);
+            }
           });
       },
       { threshold: 0.1 },
@@ -462,6 +802,7 @@ export function useChatHistoryState(options: Options) {
   }, [
     chatId,
     hasMore,
+    isIncognito,
     isInitialView,
     isLoading,
     isLoadingHistory,
@@ -493,6 +834,20 @@ export function useChatHistoryState(options: Options) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages.length, Boolean(streamingMessage), messagesEndRef]);
+
+  // Maintain in-memory session cache for active chat conversations
+  useEffect(() => {
+    if (chatId && messages.length > 0) {
+      const existing = chatMemoryCache.get(chatId);
+      const sidebarMeta = getSidebarChatMetadata(chatId);
+      setChatMemoryCache(chatId, {
+        messages,
+        cloudUpdatedAt: existing?.cloudUpdatedAt ?? (sidebarMeta?.updatedAt != null ? String(sidebarMeta.updatedAt) : undefined),
+        hasMore: existing?.hasMore ?? hasMore,
+        oldestPosition: existing?.oldestPosition ?? oldestPosition,
+      });
+    }
+  }, [chatId, messages, hasMore, oldestPosition]);
 
   return {
     conversationRef,

@@ -5,7 +5,10 @@ import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'reac
 import { useRouter } from 'next/navigation';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { addMessageToSession, branchOffChat, createChatSession } from '@/hooks/use-chat-history';
+import { setChatMemoryCache } from '@/lib/chats/memory-cache';
 import type { ChatMessage, ChatPdfAttachment } from '../_lib/types';
+import type { ChatAttachmentItem, AttachmentDescriptor } from '@/lib/attachments/types';
+import { formatInlinedTextAttachment } from '@/lib/attachments/text-file-reader';
 
 interface Options {
   chatId: string | null;
@@ -13,6 +16,7 @@ interface Options {
   streamingMessage: ChatMessage | null;
   selectedModelId: string;
   setSelectedModelId: Dispatch<SetStateAction<string>>;
+  attachments?: ChatAttachmentItem[];
   selectedImages: string[];
   selectedPDFs: ChatPdfAttachment[];
   clearAttachments: () => void;
@@ -23,6 +27,7 @@ interface Options {
   setError: Dispatch<SetStateAction<string | null>>;
   setIsLoading: (value: boolean) => void;
   handleStop: () => void;
+  handleLocalStop?: () => void;
   runStreaming: (chatId: string, modelId: string, history: ChatMessage[], user: ChatMessage, assistantId: number) => Promise<void>;
   triggerTitleGeneration: (chatId: string, query: string, modelId: string) => Promise<void>;
   conversationRef: MutableRefObject<ChatMessage[]>;
@@ -31,6 +36,8 @@ interface Options {
   messagesEndRef: RefObject<HTMLDivElement | null>;
   closeSidebarSurfaces: () => void;
   isIncognito: boolean;
+  researchEnabledRef?: { current: boolean };
+  onChatCreated?: (chatId: string | null) => void;
 }
 
 export function useChatActions(options: Options) {
@@ -45,20 +52,31 @@ export function useChatActions(options: Options) {
 
   const resetToNewChat = useCallback((replaceRoute: boolean) => {
     const current = optionsRef.current;
-    current.handleStop();
+    try {
+      if (current.handleLocalStop) {
+        current.handleLocalStop();
+      } else {
+        current.handleStop();
+      }
+    } catch {}
     current.closeSidebarSurfaces();
-    if (replaceRoute) {
-      router.replace('/chat');
-    } else {
-      router.push('/chat');
+    if (typeof window !== 'undefined') {
+      if (replaceRoute) {
+        window.history.replaceState(null, '', '/chat');
+      } else {
+        window.history.pushState(null, '', '/chat');
+      }
     }
+    current.isNewChatCreatedRef.current = false;
+    current.onChatCreated?.(null);
     current.setMessages([]);
+    current.setStreamingMessage(null);
     current.setError(null);
     current.setIsInitialView(true);
     current.clearAttachments();
     current.setSelectedModelId('sonar');
     current.initialMessageCountRef.current = 0;
-  }, [router]);
+  }, []);
 
   const handleNewChat = useCallback(() => {
     resetToNewChat(false);
@@ -70,17 +88,72 @@ export function useChatActions(options: Options) {
 
   const handleSubmit = useCallback(async (text: string) => {
     const current = optionsRef.current;
-    if (!text.trim() && current.selectedImages.length === 0 && current.selectedPDFs.length === 0) return;
+    const promptAttachments = current.attachments ? [...current.attachments] : [];
+    const hasAttachments = promptAttachments.length > 0;
+    if (!text.trim() && current.selectedImages.length === 0 && current.selectedPDFs.length === 0 && !hasAttachments) return;
 
-    const promptMessage = text;
-    const promptImages = current.selectedImages.length > 0 ? [...current.selectedImages] : undefined;
-    const promptPDFs = current.selectedPDFs.length > 0 ? [...current.selectedPDFs] : undefined;
+    // Await any in-flight uploading attachments
+    if (promptAttachments.some(a => a.status === 'uploading' || a.status === 'compressing')) {
+      const waitStart = Date.now();
+      while (
+        current.attachments?.some(a => a.status === 'uploading' || a.status === 'compressing') &&
+        Date.now() - waitStart < 6000
+      ) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+    }
+
+    // Inline text/code files directly into the prompt so 100% of models can read them
+    let promptMessage = text;
+    for (const item of promptAttachments) {
+      if (item.inlinedText) {
+        promptMessage = formatInlinedTextAttachment(promptMessage, item.name, item.inlinedText);
+      }
+    }
+
+    // Build descriptors safely without leaking browser-local blob: URLs or heavy base64 data: URLs
+    // Media binaries live strictly in cloud storage. Stored descriptors contain only lightweight metadata (<200 bytes).
+    const isUuid = (val?: string) => typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+    const promptDescriptors: AttachmentDescriptor[] = promptAttachments.map((a) => {
+      const fileId = a.descriptor?.fileId
+        || (isUuid(a.descriptor?.id) ? a.descriptor?.id : undefined)
+        || (isUuid(a.id) ? a.id : undefined);
+
+      // In incognito mode, keep ephemeral preview in memory; for cloud persistence, strictly strip data: and blob: URLs
+      const safeDescriptorUrl = current.isIncognito
+        ? (a.dataUrl || (a.previewUrl?.startsWith('data:') ? a.previewUrl : a.descriptor?.url))
+        : (a.descriptor?.url && !a.descriptor.url.startsWith('data:') && !a.descriptor.url.startsWith('blob:')
+            ? a.descriptor.url
+            : undefined);
+
+      return {
+        id: a.descriptor?.id || a.id,
+        fileId,
+        name: a.name,
+        size: a.size,
+        mimeType: a.mimeType,
+        category: a.category,
+        storageObjectKey: a.descriptor?.storageObjectKey,
+        url: safeDescriptorUrl,
+      };
+    });
+
+    const safeImages = current.selectedImages.filter(
+      (img) => typeof img === 'string' && !img.startsWith('blob:')
+    );
+    const promptImages = safeImages.length > 0 ? [...safeImages] : undefined;
+
+    const safePDFs = current.selectedPDFs.filter(
+      (pdf) => pdf && typeof pdf.data === 'string' && !pdf.data.startsWith('blob:')
+    );
+    const promptPDFs = safePDFs.length > 0 ? [...safePDFs] : undefined;
     current.clearAttachments();
     current.setError(null);
     const isNewChat = !current.chatId
       || (current.messages.length === 0 && !current.streamingMessage);
 
-    const isResearch = typeof window !== 'undefined' && localStorage.getItem('research-enabled') === 'true';
+    const isResearch = Boolean(current.researchEnabledRef?.current);
 
     // Strictly isolated Temporary Chat path: zero storage writes
     if (current.isIncognito) {
@@ -95,10 +168,11 @@ export function useChatActions(options: Options) {
         content: promptMessage,
         images: promptImages,
         pdfs: promptPDFs,
+        attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
       };
 
       current.setMessages(previous => [...previous, userMessage]);
-      current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '' });
+      current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '', model: current.selectedModelId });
       setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
 
       const completedHistory = current.messages.map(message => ({
@@ -107,6 +181,7 @@ export function useChatActions(options: Options) {
         content: message.content,
         images: message.images,
         pdfs: message.pdfs,
+        attachments: message.attachments,
       }));
 
       await current.runStreaming(
@@ -120,38 +195,104 @@ export function useChatActions(options: Options) {
     }
 
     if (isNewChat) {
+      const userMessageId = Date.now();
+      const assistantMessageId = userMessageId + 1;
+
+      const userMessage: ChatMessage = {
+        id: userMessageId,
+        position: 0,
+        role: 'user',
+        content: promptMessage,
+        images: promptImages,
+        pdfs: promptPDFs,
+        attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+      };
+
+      // 1. Optimistically mount the turn on Frame 1 (identical smooth flow as temporary chat)
       current.setIsInitialView(false);
       current.setIsLoading(true);
-      const title = promptMessage.trim().substring(0, 30) || 'New Chat';
-      const newChatId = await createChatSession(current.selectedModelId, title);
-      current.isNewChatCreatedRef.current = true;
-      await addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
-        skipCloudAppend: isResearch,
+      current.setMessages([userMessage]);
+      current.setStreamingMessage({
+        id: assistantMessageId,
+        position: 1,
+        role: 'assistant',
+        content: '',
+        model: current.selectedModelId,
       });
-      await addMessageToSession(newChatId, 'assistant', '');
-      current.persistIntegrationsForChat(newChatId);
-      sessionStorage.setItem(`pending-stream-${newChatId}`, JSON.stringify({
-        promptMessage,
-        promptImages,
-        promptPDFs,
-        modelId: current.selectedModelId,
-      }));
-      router.push(`/chat/${newChatId}`);
+      current.initialMessageCountRef.current = 0;
+      setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+
+      const title = text.trim().substring(0, 30) || (promptAttachments[0]?.name ? `File: ${promptAttachments[0].name.substring(0, 24)}` : 'New Chat');
+
+      try {
+        const newChatId = await createChatSession(current.selectedModelId, title);
+        current.isNewChatCreatedRef.current = true;
+        current.persistIntegrationsForChat(newChatId);
+
+        // Pre-populate chat memory cache so any cache lookups find this turn
+        setChatMemoryCache(newChatId, {
+          cloudUpdatedAt: new Date().toISOString(),
+          hasMore: false,
+          messages: [userMessage],
+          oldestPosition: 0,
+        });
+
+        // Update the browser URL smoothly without triggering an unmount or route flash
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', `/chat/${newChatId}`);
+        }
+        current.onChatCreated?.(newChatId);
+
+        // Persist messages in background without blocking stream launch
+        void addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
+          skipCloudAppend: isResearch,
+          attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+        });
+        void addMessageToSession(newChatId, 'assistant', '');
+
+        // Launch streaming
+        await current.runStreaming(
+          newChatId,
+          current.selectedModelId,
+          [],
+          userMessage,
+          assistantMessageId,
+        );
+      } catch (error) {
+        console.error('Failed to initialize new chat:', error);
+        current.isNewChatCreatedRef.current = false;
+        current.setError('Failed to create new conversation');
+        current.setIsLoading(false);
+      }
       return;
     }
 
     const userMessageId = Date.now();
     const assistantMessageId = userMessageId + 1;
 
+    const lastMessage = current.messages[current.messages.length - 1];
+    const nextUserPosition = typeof lastMessage?.position === 'number'
+      ? lastMessage.position + 1
+      : current.messages.length;
+    const nextAssistantPosition = nextUserPosition + 1;
+
     current.setIsLoading(true);
     current.setMessages(previous => [...previous, {
       id: userMessageId,
+      position: nextUserPosition,
       role: 'user',
       content: promptMessage,
       images: promptImages,
       pdfs: promptPDFs,
+      attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
     }]);
-    current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '' });
+    current.setStreamingMessage({
+      id: assistantMessageId,
+      position: nextAssistantPosition,
+      role: 'assistant',
+      content: '',
+      model: current.selectedModelId,
+    });
     setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
 
     // Persist to local store and cloud asynchronously without blocking stream launch
@@ -161,35 +302,52 @@ export function useChatActions(options: Options) {
       promptMessage,
       promptImages,
       promptPDFs,
-      { skipCloudAppend: isResearch },
+      {
+        skipCloudAppend: isResearch,
+        attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+      },
     );
     void addMessageToSession(current.chatId!, 'assistant', '');
 
     const userMessage: ChatMessage = {
       id: userMessageId,
+      position: nextUserPosition,
       role: 'user',
       content: promptMessage,
       images: promptImages,
       pdfs: promptPDFs,
+      attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
     };
     const completedHistory = current.messages.map(message => ({
       id: message.id,
+      position: message.position,
       role: message.role as 'user' | 'assistant',
       content: message.content,
       images: message.images,
       pdfs: message.pdfs,
+      attachments: message.attachments,
     }));
 
-    await current.runStreaming(
-      current.chatId!,
-      current.selectedModelId,
-      completedHistory,
-      userMessage,
-      assistantMessageId,
-    );
+    try {
+      await current.runStreaming(
+        current.chatId!,
+        current.selectedModelId,
+        completedHistory,
+        userMessage,
+        assistantMessageId,
+      );
+    } catch (err: any) {
+      const isAbort =
+        err?.name === 'AbortError' ||
+        err?.message === 'Aborted' ||
+        String(err?.message || '').toLowerCase().includes('abort');
+      if (!isAbort) {
+        console.error('Streaming failed in handleSubmit:', err);
+      }
+    }
   }, [router]);
 
-  const handleBranchOff = useCallback(async (messageIndex: number) => {
+  const handleBranchOff = useCallback(async (messageIndex: number, position?: number) => {
     const current = optionsRef.current;
     if (current.isIncognito) {
       showToast({
@@ -201,17 +359,34 @@ export function useChatActions(options: Options) {
     }
     if (!current.chatId) return;
     try {
+      const targetMsg = current.messages[messageIndex];
+      const branchPosition = typeof position === 'number'
+        ? position
+        : (typeof targetMsg?.position === 'number' ? targetMsg.position : messageIndex);
+
+      const sliceEndIndex = messageIndex >= 0 && messageIndex < current.messages.length
+        ? messageIndex
+        : current.messages.findIndex(m => m.position === branchPosition);
+
+      const sourceSlice = sliceEndIndex >= 0
+        ? current.messages.slice(0, sliceEndIndex + 1)
+        : current.messages;
+
       const newChatId = await branchOffChat(
         current.chatId,
-        messageIndex,
+        branchPosition,
         selectedModelIdRef.current,
+        sourceSlice,
       );
       showToast({
         title: 'Conversation branched',
         message: 'New chat created preserving history up to this point.',
         type: 'success',
       });
-      router.push(`/chat/${newChatId}`);
+      if (typeof window !== 'undefined') {
+        window.history.pushState(null, '', `/chat/${newChatId}`);
+      }
+      current.onChatCreated?.(newChatId);
 
     } catch (error) {
       console.error('Failed to branch off chat:', error);
@@ -221,7 +396,7 @@ export function useChatActions(options: Options) {
         type: 'error',
       });
     }
-  }, [router, showToast]);
+  }, [showToast]);
 
   return { handleNewChat, handleActiveChatDeleted, handleSubmit, handleBranchOff };
 }

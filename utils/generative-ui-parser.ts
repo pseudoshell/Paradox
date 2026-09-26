@@ -15,6 +15,10 @@ export function parseGenerativeUIContent(content: string): {
   blocks: GenerativeUIBlock[];
   cleanText: string;
 } {
+  if (!content.includes('[')) {
+    return { blocks: [{ type: 'text', content }], cleanText: content };
+  }
+
   const blocks: GenerativeUIBlock[] = [];
   let cleanText = '';
   

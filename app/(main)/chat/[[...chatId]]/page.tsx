@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
@@ -14,8 +14,10 @@ import { useChatActions } from './_hooks/use-chat-actions';
 import { useChatHistoryState } from './_hooks/use-chat-history-state';
 import { useChatIntegrations } from './_hooks/use-chat-integrations';
 import { useChatModes } from './_hooks/use-chat-modes';
-import { useChatScroll } from './_hooks/use-chat-scroll';
+import { saveChatScrollPosition, useChatScroll } from './_hooks/use-chat-scroll';
 import { useChatStreaming } from './_hooks/use-chat-streaming';
+import { useParadoxAutoResume } from './_hooks/use-paradox-auto-resume';
+import { getFreshChatMemory, getSidebarChatMetadata } from '@/lib/chats/memory-cache';
 import type { ChatMessage, OpenSettingsTab } from './_lib/types';
 
 export default function ChatPage() {
@@ -23,18 +25,29 @@ export default function ChatPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useCustomToast();
-  const chatId = useMemo(() => {
-    if (!params?.chatId) return null;
-    return Array.isArray(params.chatId) ? params.chatId[0] : params.chatId;
-  }, [params?.chatId]);
-
   const [isIncognito, setIsIncognito] = useState(() => searchParams?.get('temp') === 'true');
 
+  const routeChatId = useMemo(() => {
+    if (isIncognito) return null;
+    if (!params?.chatId) return null;
+    return Array.isArray(params.chatId) ? params.chatId[0] : params.chatId;
+  }, [params?.chatId, isIncognito]);
+
+  const [createdChatId, setCreatedChatId] = useState<string | null | undefined>(undefined);
+
   useEffect(() => {
-    if (searchParams?.get('temp') === 'true') {
-      setIsIncognito(true);
+    setCreatedChatId(undefined);
+  }, [routeChatId]);
+
+  const chatId = isIncognito ? null : (createdChatId !== undefined ? createdChatId : routeChatId);
+
+  useEffect(() => {
+    const isTemp = searchParams?.get('temp') === 'true';
+    setIsIncognito(isTemp);
+    if (isTemp && params?.chatId) {
+      router.replace('/chat?temp=true');
     }
-  }, [searchParams]);
+  }, [params?.chatId, router, searchParams]);
 
   const {
     isSidebarCollapsed,
@@ -49,12 +62,59 @@ export default function ChatPage() {
   const { bottomOffset: keyboardOffset } = useVisualViewport();
   const [mounted, setMounted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (isIncognito || !chatId) return [];
+    return getFreshChatMemory(chatId)?.messages ?? [];
+  });
+  const [prevChatId, setPrevChatId] = useState(chatId);
   const [streamingMessage, setStreamingMessage] = useState<ChatMessage | null>(null);
-  const [selectedModelId, setSelectedModelId] = useState('sonar');
-  const [isInitialView, setIsInitialView] = useState(() => !chatId);
+  const [selectedModelId, setSelectedModelId] = useState<string>(() => {
+    if (typeof window !== 'undefined' && chatId) {
+      const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
+      if (activeTurnModel) return activeTurnModel;
+      const sidebarMeta = getSidebarChatMetadata(chatId);
+      if (sidebarMeta?.modelId) return sidebarMeta.modelId;
+      const mem = getFreshChatMemory(chatId);
+      if (mem?.modelId) return mem.modelId;
+    }
+    return 'sonar';
+  });
+  const [isInitialView, setIsInitialView] = useState(() => isIncognito || !chatId);
   const [isInputExpanded, setIsInputExpanded] = useState(false);
   const [expandedThinking, setExpandedThinking] = useState<number[]>([]);
+  const isNewChatCreatedRef = useRef(false);
+  const initialMessageCountRef = useRef(0);
+
+  // Synchronously swap messages during render when chatId changes:
+  // This eliminates any paint delay, spinner flash, or previous-chat ghost frame.
+  if (chatId !== prevChatId) {
+    setPrevChatId(chatId);
+    setError(null);
+    if (isNewChatCreatedRef.current) {
+      // Retain optimistic message and active stream during new chat URL sync
+      setIsInitialView(false);
+    } else {
+      const cached = (!isIncognito && chatId) ? getFreshChatMemory(chatId) : null;
+      if (cached) {
+        setMessages(cached.messages);
+        initialMessageCountRef.current = cached.messages.length;
+        setIsInitialView(false);
+      } else {
+        setMessages([]);
+        initialMessageCountRef.current = 0;
+        setIsInitialView(isIncognito || !chatId);
+      }
+      setStreamingMessage(null);
+      if (typeof window !== 'undefined' && chatId) {
+        const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
+        const sidebarMeta = getSidebarChatMetadata(chatId);
+        const nextModel = activeTurnModel || sidebarMeta?.modelId || cached?.modelId;
+        if (nextModel) {
+          setSelectedModelId(nextModel);
+        }
+      }
+    }
+  }
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
@@ -76,18 +136,21 @@ export default function ChatPage() {
     persistForChat,
   } = useChatIntegrations(chatId);
   const {
+    attachments,
     selectedImages,
     selectedPDFs,
     handleFileUpload,
+    removeAttachment,
     removeImage,
     removePDF,
     clearAttachments,
-  } = useChatAttachments({ selectedModelId, setError });
+  } = useChatAttachments({ selectedModelId, setError, chatId, isIncognito });
   const {
     isLoading,
     isLoadingRef,
     setIsLoadingState,
     handleStop,
+    handleLocalStop,
     runStreaming,
     triggerTitleGeneration,
   } = useChatStreaming({
@@ -106,13 +169,11 @@ export default function ChatPage() {
     contentRef,
     showScrollButton,
     scrollToBottom,
-  } = useChatScroll({ chatId, isInitialView, isLoadingRef });
+  } = useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCount: messages.length });
   const {
     isLoadingHistory,
     sentinelRef,
     conversationRef,
-    initialMessageCountRef,
-    isNewChatCreatedRef,
   } = useChatHistoryState({
     chatId,
     messages,
@@ -125,21 +186,37 @@ export default function ChatPage() {
     isLoading,
     isInitialView,
     isLoadingRef,
-    handleStop,
+    handleStop: handleLocalStop,
     clearAttachments,
     runStreaming,
     scrollContainerRef,
     messagesEndRef,
+    isIncognito,
+    isNewChatCreatedRef,
+    initialMessageCountRef,
   });
 
-  const displayMessages = streamingMessage
-    ? [
-        ...messages.filter(message => (
-          message.id === undefined || String(message.id) !== String(streamingMessage.id)
-        )),
-        streamingMessage,
-      ]
-    : messages;
+  useParadoxAutoResume({
+    chatId,
+    isIncognito,
+    messages,
+    setMessages,
+    setStreamingMessage,
+    setSelectedModelId,
+    setIsLoadingState,
+    isLoadingRef,
+    isNewChatCreatedRef,
+  });
+
+  const displayMessages = useMemo(() => {
+    if (!streamingMessage) return messages;
+    return [
+      ...messages.filter(message => (
+        message.id === undefined || String(message.id) !== String(streamingMessage.id)
+      )),
+      streamingMessage,
+    ];
+  }, [messages, streamingMessage]);
 
   useEffect(() => {
     if (messages.length + (streamingMessage ? 1 : 0) > 0 && isInitialView) {
@@ -148,11 +225,26 @@ export default function ChatPage() {
   }, [messages.length, Boolean(streamingMessage), isInitialView]);
 
   const selectChat = useCallback((id: string) => {
+    if (id === chatId) {
+      setIsSearchActive(false);
+      setIsSettingsActive(false);
+      return;
+    }
+    if (chatId && scrollContainerRef.current) {
+      const c = scrollContainerRef.current;
+      const isAtBottom = c.scrollHeight - (c.scrollTop + c.clientHeight) <= 80;
+      saveChatScrollPosition(chatId, isAtBottom ? -1 : c.scrollTop);
+    }
+    handleLocalStop();
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', `/chat/${id}`);
+    }
+    isNewChatCreatedRef.current = false;
+    setCreatedChatId(id);
     setIsIncognito(false);
     setIsSearchActive(false);
     setIsSettingsActive(false);
-    router.push(`/chat/${id}`);
-  }, [router, setIsSearchActive, setIsSettingsActive]);
+  }, [chatId, handleLocalStop, scrollContainerRef, setIsSearchActive, setIsSettingsActive]);
 
   const closeSidebarSurfaces = useCallback(() => {
     setIsSearchActive(false);
@@ -173,6 +265,7 @@ export default function ChatPage() {
     streamingMessage,
     selectedModelId,
     setSelectedModelId,
+    attachments,
     selectedImages,
     selectedPDFs,
     clearAttachments,
@@ -183,6 +276,7 @@ export default function ChatPage() {
     setError,
     setIsLoading: setIsLoadingState,
     handleStop,
+    handleLocalStop,
     runStreaming,
     triggerTitleGeneration,
     conversationRef,
@@ -191,24 +285,35 @@ export default function ChatPage() {
     messagesEndRef,
     closeSidebarSurfaces,
     isIncognito,
+    researchEnabledRef,
+    onChatCreated: setCreatedChatId,
   });
 
   const handleNewChat = useCallback(() => {
+    if (chatId && scrollContainerRef.current) {
+      const c = scrollContainerRef.current;
+      const isAtBottom = c.scrollHeight - (c.scrollTop + c.clientHeight) <= 80;
+      saveChatScrollPosition(chatId, isAtBottom ? -1 : c.scrollTop);
+    }
+    setCreatedChatId(null);
     if (isIncognito) {
-      handleStop();
+      try { handleLocalStop(); } catch {}
       clearAttachments();
       setMessages([]);
       setError(null);
       setIsInitialView(true);
       initialMessageCountRef.current = 0;
-      router.push('/chat?temp=true');
+      if (typeof window !== 'undefined') {
+        window.history.pushState(null, '', '/chat?temp=true');
+      }
       return;
     }
     actionsHandleNewChat();
-  }, [isIncognito, handleStop, clearAttachments, setMessages, setError, setIsInitialView, initialMessageCountRef, router, actionsHandleNewChat]);
+  }, [chatId, scrollContainerRef, isIncognito, handleLocalStop, clearAttachments, setMessages, setError, setIsInitialView, initialMessageCountRef, actionsHandleNewChat]);
 
   const handleToggleIncognito = useCallback(() => {
-    handleStop();
+    setCreatedChatId(null);
+    try { handleStop(); } catch {}
     clearAttachments();
     setMessages([]);
     setError(null);
@@ -234,6 +339,57 @@ export default function ChatPage() {
   }, [handleStop, clearAttachments, setMessages, setError, setIsInitialView, initialMessageCountRef, isIncognito, router, showToast]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('paradox:active-chat-changed', { detail: { chatId } }));
+    }
+  }, [chatId]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const pathname = window.location.pathname;
+      const isTemp = new URLSearchParams(window.location.search).get('temp') === 'true';
+      setIsIncognito(isTemp);
+      if (pathname === '/chat' || pathname === '/') {
+        setCreatedChatId(null);
+        handleLocalStop();
+        clearAttachments();
+        setMessages([]);
+        setError(null);
+        setIsInitialView(true);
+        initialMessageCountRef.current = 0;
+      } else if (pathname.startsWith('/chat/')) {
+        const id = pathname.slice('/chat/'.length).split('/')[0];
+        if (id) {
+          isNewChatCreatedRef.current = false;
+          setCreatedChatId(id);
+          setIsInitialView(false);
+        }
+      }
+    };
+
+    const handleSelectChatEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<{ chatId?: string }>;
+      if (customEvent.detail?.chatId) {
+        selectChat(customEvent.detail.chatId);
+      }
+    };
+
+    const handleNewChatEvent = () => {
+      handleNewChat();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('paradox:select-chat', handleSelectChatEvent);
+    window.addEventListener('paradox:new-chat', handleNewChatEvent);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('paradox:select-chat', handleSelectChatEvent);
+      window.removeEventListener('paradox:new-chat', handleNewChatEvent);
+    };
+  }, [handleLocalStop, clearAttachments, initialMessageCountRef, selectChat, handleNewChat]);
+
+  useEffect(() => {
     const handleChatDeleted = (event: Event) => {
       const customEvent = event as CustomEvent<{ chatId?: string }>;
       if (customEvent.detail?.chatId && customEvent.detail.chatId === chatId) {
@@ -246,13 +402,15 @@ export default function ChatPage() {
     };
   }, [chatId, handleActiveChatDeleted]);
 
-  const composerControls: ChatComposerControls = {
+  const composerControls = useMemo<ChatComposerControls>(() => ({
     handleSubmit,
     onStop: handleStop,
     isLoading,
     selectedModelId,
     onSelectModel: setSelectedModelId,
     handleFileUpload,
+    attachments,
+    removeAttachment,
     selectedImages,
     removeImage,
     selectedPDFs,
@@ -267,11 +425,35 @@ export default function ChatPage() {
     selectedMcpIds: isIncognito ? [] : selectedMcpIds,
     onToggleMcpId: isIncognito ? () => {} : handleToggleMcpId,
     isIncognito,
-  };
+  }), [
+    handleSubmit,
+    handleStop,
+    isLoading,
+    selectedModelId,
+    setSelectedModelId,
+    handleFileUpload,
+    attachments,
+    removeAttachment,
+    selectedImages,
+    removeImage,
+    selectedPDFs,
+    removePDF,
+    error,
+    searchEnabled,
+    handleToggleSearch,
+    researchEnabled,
+    handleToggleResearch,
+    setIsInputExpanded,
+    handleOpenSettingsTab,
+    isIncognito,
+    selectedMcpIds,
+    handleToggleMcpId,
+  ]);
 
   const isComposerExpanded = isInputExpanded
     || searchEnabled
     || researchEnabled
+    || attachments.length > 0
     || selectedImages.length > 0
     || selectedPDFs.length > 0;
   return (

@@ -3,6 +3,7 @@ import {
   ChatStreamDecoder,
   type ChatStreamEvent,
 } from '@/lib/streaming/chat-stream-protocol';
+import { isPageUnloading } from '@/lib/client-unload';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
 import type { CloudChatExecutionReference } from '@/lib/chats/execution-contract';
@@ -36,6 +37,7 @@ export const streamChatContent = async (
   artifactContext?: readonly ArtifactRequestDocument[],
   cloudExecution?: CloudChatExecutionReference,
   isTemporary?: boolean,
+  chatId?: string,
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
 
@@ -55,10 +57,12 @@ export const streamChatContent = async (
         content: msg.content,
         images: msg.images,
         pdfs: msg.pdfs,
+        attachments: msg.attachments,
         toolCalls: msg.toolCalls
       })),
       model,
       connectorInstallationIds: isTemporary ? [] : connectorInstallationIds,
+      ...(chatId && !isTemporary ? { chatId } : {}),
       ...(artifactContext?.length ? { artifactContext } : {}),
       ...(cloudExecution && !isTemporary ? { cloudExecution } : {}),
       ...(isTemporary ? { isTemporary: true } : {}),
@@ -73,9 +77,12 @@ export const streamChatContent = async (
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(
+    const httpError = new Error(
       errorData.error || errorData.message || `API error: ${response.statusText}`,
     );
+    (httpError as any).isHttpError = true;
+    (httpError as any).status = response.status;
+    throw httpError;
   }
 
   const protocol = response.headers.get('X-Paradox-Stream-Protocol');
@@ -88,11 +95,18 @@ export const streamChatContent = async (
 
   const textDecoder = new TextDecoder();
   const streamDecoder = new ChatStreamDecoder();
+  let serverCompletion: { messageId?: string; position?: number } | undefined;
   const dispatchEvent = (event: ChatStreamEvent) => {
     if (event.type === 'content') {
       onToken(event.content);
-    } else {
+    } else if (event.type === 'artifact') {
       onArtifactEvent?.(event.artifact);
+    } else if (event.type === 'done') {
+      serverCompletion = { messageId: event.messageId, position: event.position };
+    } else if (event.type === 'error') {
+      const streamErr = new Error(event.error);
+      (streamErr as any).isStreamError = true;
+      throw streamErr;
     }
   };
 
@@ -131,14 +145,29 @@ export const streamChatContent = async (
       for (const event of streamDecoder.push(chunkText)) dispatchEvent(event);
     }
   } catch (err: any) {
+    const isUnloading = isPageUnloading();
     // Re-throw AbortError so the caller can distinguish user-stop from errors
-    const isAbort = err?.name === 'AbortError' || 
+    const isAbort =
+      signal?.aborted ||
+      isUnloading ||
+      err?.name === 'AbortError' || 
       err?.message === 'Aborted' || 
       String(err?.message || '').toLowerCase().includes('abort');
     if (isAbort) throw err;
-    console.error('Error reading chat stream:', err);
+    if (err?.isHttpError || err?.isStreamError) {
+      console.error('Chat stream error:', err);
+      throw err;
+    }
+    // Normal client-side stream interruption (page refresh, socket drop, etc.)
+    // Log as warn rather than error to avoid polluting Next.js dev overlay or alarm monitoring
+    console.warn('Chat stream disconnected on client:', err?.message || err);
     throw err;
   } finally {
-    try { reader.cancel(); } catch {}
+    try {
+      void reader.cancel().catch(() => {});
+    } catch {}
   }
+
+
+  return serverCompletion;
 };

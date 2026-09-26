@@ -1,4 +1,5 @@
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
+import type { ChatAttachmentItem } from '@/lib/attachments/types';
 
 
 export interface ChatInputProps {
@@ -10,6 +11,8 @@ export interface ChatInputProps {
   selectedModelId: string;
   onSelectModel: (modelId: string) => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  attachments?: ChatAttachmentItem[];
+  removeAttachment?: (id: string) => void;
   selectedImages: string[];
   removeImage: (index: number) => void;
   selectedPDFs: { name: string; data: string }[];

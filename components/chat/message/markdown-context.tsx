@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 export interface MessageMarkdownContextValue {
   searchMap: Map<string, { title: string; content: string }> | null;
   isStreaming: boolean;
-  messageContent: string;
+  messageContent?: string;
   messageIndex: number;
 }
 
