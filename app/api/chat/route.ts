@@ -1,6 +1,9 @@
 export const runtime = 'nodejs';
+export const maxDuration = 3600; // 1 hour for long-running tool and MCP sessions
 
+import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
+import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
 import {
@@ -22,6 +25,7 @@ import {
   ChatExecutionAlreadyClaimedError,
   ChatExecutionValidationError,
 } from '@/lib/chats/execution-contract';
+import { ChatApiRequestError } from '@/lib/chats/pagination';
 import {
   auditChatTurnCompleted,
   auditChatTurnStarted,
@@ -31,15 +35,21 @@ import {
   chatRunExecutionService,
   type PreparedChatExecution,
 } from '@/lib/chats/execution-service.server';
-import { requireChatSameOrigin } from '@/lib/chats/http.server';
+import {
+  readChatTurnJson,
+  requireChatSameOrigin,
+} from '@/lib/chats/http.server';
 import { ChatRepositoryError } from '@/lib/chats/repository';
 import { RunRepositoryError } from '@/lib/runs/repository';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
+import { streamLogger } from '@/lib/streaming/stream-logger';
 
 export async function POST(req: Request) {
   let execution: PreparedChatExecution | null = null;
   let executionStarted = false;
   let cloudExecutionRequested = false;
+  let cleanupActiveStream: (() => Promise<void>) | null = null;
+  let resolveCompletion: () => void = () => {};
   try {
     const security = await enforceRequestSecurity(req, {
       bucketPrefix: 'api.chat',
@@ -47,9 +57,10 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const rawBody = (await req.json()) as ChatRequestBody & { isTemporary?: boolean };
+    const rawBody = (await readChatTurnJson(req)) as ChatRequestBody & { isTemporary?: boolean };
     const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
     let {
+      chatId,
       cloudExecution,
       messages,
       model,
@@ -57,6 +68,8 @@ export async function POST(req: Request) {
       connectorInstallationIds,
       artifactContext,
     } = rawBody;
+
+    const effectiveChatId = isTemporary ? undefined : (chatId || cloudExecution?.chatId);
 
     if (isTemporary) {
       // Server-side hard override: strictly block MCP connectors and cloud execution in temporary chat
@@ -83,15 +96,6 @@ export async function POST(req: Request) {
 
     if (cloudExecution) {
       requireChatSameOrigin(req);
-      if (
-        requestHeaders.searchEnabled ||
-        (connectorInstallationIds?.length ?? 0) > 0 ||
-        (artifactContext?.length ?? 0) > 0
-      ) {
-        throw new ChatExecutionValidationError(
-          'This cloud chat execution mode is not available for tool-backed turns yet.',
-        );
-      }
       execution = await chatRunExecutionService.prepare(
         cloudExecution,
         modelConfig.id,
@@ -121,28 +125,17 @@ export async function POST(req: Request) {
       const credentialResponse = credentialErrorResponse(error);
       if (credentialResponse) return credentialResponse;
       console.error(`[CHAT] Model creation failed: ${error.message}`);
-      return new Response(JSON.stringify({ error: error.message }), { status: 400 });
+      return new Response(
+        JSON.stringify({ error: 'The requested model service could not be initialized.' }),
+        { status: 400 },
+      );
     }
 
     const formattedMessages = injectArtifactRequestContext(
-      formatMessagesForModel(execution?.messages || messages || []),
+      formatMessagesForModel(execution?.messages || messages || [], model),
       execution ? undefined : artifactContext,
     );
-    console.log(
-      '[CHAT formattedMessages]',
-      JSON.stringify(
-        formattedMessages.map((message: any) => ({
-          role: message.role,
-          contentType: typeof message.content,
-          snippet:
-            typeof message.content === 'string'
-              ? message.content.substring(0, 80)
-              : 'parts',
-        })),
-        null,
-        2,
-      ),
-    );
+    streamLogger.logFormattedMessages(formattedMessages);
 
     const {
       tools,
@@ -191,6 +184,26 @@ export async function POST(req: Request) {
         runId: execution.runId,
       });
     }
+    const streamId = crypto.randomUUID();
+    const turnAbortController = new AbortController();
+
+    if (effectiveChatId) {
+      cleanupActiveStream = await registerActiveStream(
+        effectiveChatId,
+        streamId,
+        turnAbortController,
+        model,
+      );
+    }
+
+    const streamCompletionPromise = new Promise<void>((resolve) => {
+      resolveCompletion = resolve;
+    });
+
+    after(async () => {
+      await streamCompletionPromise;
+    });
+
     const result = streamText({
       model: aiModel,
       messages: formattedMessages,
@@ -199,7 +212,7 @@ export async function POST(req: Request) {
       includeRawChunks: true,
       ...toolsConfig,
       providerOptions,
-      ...(execution ? { abortSignal: req.signal } : {}),
+      abortSignal: turnAbortController.signal,
     });
 
     const streamResponse = createChatStreamResponse({
@@ -208,9 +221,23 @@ export async function POST(req: Request) {
       formattedMessages,
       finalSystemPrompt,
       providerOptions,
+      chatId: effectiveChatId,
+      actorContext: security.context,
+      isTemporary,
+      streamId,
+      model,
+      abortSignal: turnAbortController.signal,
+      onStreamFinished: async () => {
+        try {
+          if (cleanupActiveStream) {
+            await cleanupActiveStream();
+          }
+        } finally {
+          resolveCompletion();
+        }
+      },
       ...(execution
         ? {
-            abortSignal: req.signal,
             lifecycle: {
               onCompleted: async (content: string, bytes: number) => {
                 const receipt = await chatRunExecutionService.complete(
@@ -277,6 +304,10 @@ export async function POST(req: Request) {
     }
     return streamResponse;
   } catch (error: any) {
+    if (cleanupActiveStream) {
+      await cleanupActiveStream().catch(() => {});
+    }
+    resolveCompletion();
     if (execution && !(error instanceof ChatExecutionAlreadyClaimedError)) {
       try {
         const receipt = executionStarted
@@ -309,13 +340,19 @@ export async function POST(req: Request) {
       );
     }
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
+      JSON.stringify({ error: 'An unexpected error occurred while processing the chat request.' }),
       { status: 500 },
     );
   }
 }
 
 function chatExecutionErrorResponse(error: unknown): Response | null {
+  if (error instanceof ChatApiRequestError) {
+    return Response.json(
+      { code: error.code, error: error.message, retryable: error.retryable },
+      { status: error.status },
+    );
+  }
   if (
     error instanceof ChatExecutionValidationError ||
     error instanceof ChatExecutionAlreadyClaimedError

@@ -153,9 +153,9 @@ export async function synthesizeResearch(options: SynthesizeResearchOptions): Pr
           hasThinkingStarted = false;
         }
         console.error('[DEEP RESEARCH SYNTHESIS STREAM ERROR]:', part.error);
-        emit(
-        `\n\n⚠️ Error: ${part.error instanceof Error ? part.error.message : String(part.error)}`,
-        );
+        throw part.error instanceof Error
+          ? part.error
+          : new Error('The research synthesis stream failed.');
       }
     }
   } catch (error) {

@@ -70,7 +70,13 @@ function hasAnySearchKey(searchKeys: SearchKeys): boolean {
 }
 
 export function modelSupportsCustomTools(modelConfig: ModelConfig): boolean {
-  return modelConfig.provider !== 'perplexity' || modelConfig.id.includes('/');
+  if (modelConfig.provider === 'perplexity') return false;
+  if (modelConfig.tags.includes('Tool Use')) return true;
+  if (modelConfig.provider === 'google' || modelConfig.provider === 'mistral') return true;
+  if (modelConfig.id.includes('nemotron-3.5-lightning') || modelConfig.id.includes('mini-4b')) {
+    return false;
+  }
+  return true;
 }
 
 async function bindMcpTools(
@@ -135,7 +141,7 @@ export async function buildChatTools({
 }: BuildChatToolsOptions): Promise<ChatToolsResult> {
   const resolvedSearchKeys = resolvePlatformSearchKeys();
   const canUseSearchTools =
-    modelConfig.provider !== 'perplexity'
+    modelSupportsCustomTools(modelConfig)
     && hasAnySearchKey(resolvedSearchKeys)
     && searchEnabled;
   const canCreateArtifacts =

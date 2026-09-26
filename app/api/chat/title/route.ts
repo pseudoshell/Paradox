@@ -9,6 +9,8 @@ import {
   providerKeysForResolvedCredential,
   resolveRequestModelCredential,
 } from '../_lib/model-credentials.server';
+import { readChatTurnJson } from '@/lib/chats/http.server';
+import { ChatApiRequestError } from '@/lib/chats/pagination';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 
 export const runtime = 'nodejs';
@@ -22,18 +24,22 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const { firstQuery, modelMode } = await req.json();
+    const rawBody = (await readChatTurnJson(req)) as { firstQuery?: unknown; modelMode?: unknown; fallbackTitle?: unknown } | null;
+    const firstQuery = typeof rawBody?.firstQuery === 'string' ? rawBody.firstQuery : '';
+    const fallbackParam = typeof rawBody?.fallbackTitle === 'string' ? rawBody.fallbackTitle : '';
+    const modelMode = typeof rawBody?.modelMode === 'string' ? rawBody.modelMode : undefined;
 
-    if (!firstQuery || !firstQuery.trim()) {
-      return new Response(JSON.stringify({ error: 'First query is required' }), { status: 400 });
-    }
+    const cleanQuery = (firstQuery.trim() || fallbackParam.trim() || 'New Chat').slice(0, 2000);
+    const boundedQuery = cleanQuery.slice(0, 2000);
 
     // Quick fallback title from the query itself (used when all model calls fail)
-    fallbackTitle = firstQuery.trim().split(/\s+/).slice(0, 4).join(' ').substring(0, 30) || 'New Chat';
+    fallbackTitle = cleanQuery.split(/\s+/).slice(0, 4).join(' ').substring(0, 30) || 'New Chat';
 
     const modelConfig =
       MODELS_REGISTRY.find(m => m.id === modelMode) ||
-      MODELS_REGISTRY.find(m => m.id === 'gemini-3-flash-preview')!;
+      MODELS_REGISTRY.find(m => m.id === 'google/gemini-3-flash-preview') ||
+      MODELS_REGISTRY.find(m => m.id === 'gemini-2.5-flash') ||
+      MODELS_REGISTRY[0];
     const credential = await resolveRequestModelCredential(
       req,
       modelConfig.provider,
@@ -106,7 +112,7 @@ export async function POST(req: Request) {
         schema: z.object({
           title: z.string().max(40).describe('A short, descriptive, 2-4 word title summarizing the user query. Do not include quotes, markdown, or punctuation.'),
         }),
-        prompt: `Generate a short, clean, descriptive chat title of 2 to 4 words summarizing this first user query. Do not include quotes, markdown, or punctuation:\n\n"${firstQuery}"`,
+        prompt: `Generate a short, clean, descriptive chat title of 2 to 4 words summarizing this first user query. Do not include quotes, markdown, or punctuation:\n\n"${boundedQuery}"`,
       });
       title = object.title;
     } catch (err) {
@@ -115,7 +121,7 @@ export async function POST(req: Request) {
         const { text } = await generateText({
           model: aiModel,
           maxRetries: 1,
-          prompt: `Generate a short, clean, descriptive chat title of 2 to 4 words summarizing this first user query. Return ONLY the title itself, with no quotes, markdown, or punctuation. Do not write anything else:\n\n"${firstQuery}"`,
+          prompt: `Generate a short, clean, descriptive chat title of 2 to 4 words summarizing this first user query. Return ONLY the title itself, with no quotes, markdown, or punctuation. Do not write anything else:\n\n"${boundedQuery}"`,
         });
         title = text.trim().replace(/^["']|["']$/g, '');
       } catch (fallbackErr) {
@@ -129,6 +135,12 @@ export async function POST(req: Request) {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error: any) {
+    if (error instanceof ChatApiRequestError) {
+      return Response.json(
+        { code: error.code, error: error.message, retryable: error.retryable },
+        { status: error.status },
+      );
+    }
     // Never return 500 for title generation — always return a usable title
     console.error('Error generating title:', error);
     return new Response(JSON.stringify({ title: fallbackTitle }), {

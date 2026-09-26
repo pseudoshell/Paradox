@@ -4,6 +4,7 @@ import {
   CHAT_STREAM_PROTOCOL,
   encodeChatStreamComment,
   encodeChatStreamContent,
+  encodeChatStreamError,
 } from '@/lib/streaming/chat-stream-protocol';
 import { executeResearchPlan } from './executor';
 import { planResearch } from './planner';
@@ -97,8 +98,11 @@ export function createResearchStreamResponse({
         }
         console.error('[Deep Research Stream Exception]:', error);
         try {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
-          emit(`\n\n⚠️ Error: ${errorMessage}`);
+          safeEnqueue(
+            encodeChatStreamError(
+              'The research response could not be completed. Please try again.',
+            ),
+          );
         } catch {}
       } finally {
         clearInterval(heartbeatInterval);

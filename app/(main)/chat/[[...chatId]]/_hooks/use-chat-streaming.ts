@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { streamChatContent } from '@/lib/chat-client';
+import { isPageUnloading } from '@/lib/client-unload';
 import { db } from '@/lib/db';
 import { MODELS_REGISTRY } from '@/lib/models';
 import { pruneChatHistory } from '@/utils/chat-context';
@@ -21,10 +22,40 @@ import {
 } from '@/lib/credentials/model-credential-preferences';
 import { appendCloudMessage, renameCloudChat, reserveCloudResearchTurn } from '@/lib/chats/client';
 import { cancelCloudRun, streamCloudRunEvents } from '@/lib/runs/client';
+import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 
 import type { ChatMessage } from '../_lib/types';
 
 
+
+function sanitizeClientErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'Failed to generate response. Please try again.';
+  }
+  const msg = error.message.toLowerCase();
+  if (
+    msg.includes('network') ||
+    msg.includes('fetch') ||
+    msg.includes('timeout') ||
+    msg.includes('connection') ||
+    msg.includes('terminated') ||
+    msg.includes('closed')
+  ) {
+    return 'Connection was interrupted. Please check your network and try again.';
+  }
+  if (
+    error.message.startsWith('The model response') ||
+    error.message.startsWith('The requested model') ||
+    error.message.startsWith('The response completed') ||
+    error.message.startsWith('The research') ||
+    error.message.startsWith('An unexpected error') ||
+    error.message.startsWith('Failed to generate')
+  ) {
+    return error.message;
+  }
+  return 'The model response could not be completed. Please try again.';
+}
 
 interface UseChatStreamingOptions {
   chatId: string | null;
@@ -57,24 +88,44 @@ export function useChatStreaming({
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
 
+  const currentChatIdRef = useRef(chatId);
+  useEffect(() => {
+    currentChatIdRef.current = chatId;
+  }, [chatId]);
+
   const setIsLoadingState = useCallback((value: boolean) => {
     setIsLoading(value);
     isLoadingRef.current = value;
   }, []);
 
+  const handleLocalStop = useCallback(() => {
+    if (abortControllerRef.current) {
+      try {
+        abortControllerRef.current.abort();
+      } catch {}
+      abortControllerRef.current = null;
+    }
+    setIsLoadingState(false);
+  }, [setIsLoadingState]);
+
   const handleStop = useCallback(() => {
+    if (chatId) {
+      fetch(`/api/chat/${encodeURIComponent(chatId)}/stop`, { method: 'POST' }).catch((err) => {
+        console.warn('Failed to stop cloud chat stream:', err);
+      });
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
+        sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+      }
+    }
     if (activeRunIdRef.current) {
       cancelCloudRun(activeRunIdRef.current).catch((err) => {
         console.warn('Failed to cancel cloud run:', err);
       });
       activeRunIdRef.current = null;
     }
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    setIsLoadingState(false);
-  }, [setIsLoadingState]);
+    handleLocalStop();
+  }, [chatId, handleLocalStop]);
 
   const triggerTitleGeneration = useCallback(async (
     chatId: string,
@@ -132,8 +183,8 @@ export function useChatStreaming({
     userMsg: ChatMessage,
     assistantMessageId: number,
   ) => {
-    const isSearch = searchEnabledRef.current || localStorage.getItem('search-enabled') === 'true';
-    const isResearch = researchEnabledRef.current || localStorage.getItem('research-enabled') === 'true';
+    const isSearch = searchEnabledRef.current;
+    const isResearch = researchEnabledRef.current;
 
     const activeModel = MODELS_REGISTRY.find(model => model.id === modelId) || MODELS_REGISTRY[0];
     const modelCredentialPreference: ModelCredentialPreference = getModelCredentialPreference(
@@ -142,6 +193,7 @@ export function useChatStreaming({
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const requestGeneration = getAuthGeneration();
     setIsLoadingState(true);
     setError(null);
 
@@ -155,15 +207,20 @@ export function useChatStreaming({
           fallbackTitle: userMsg.content,
         })
       : null;
+    const isEphemeral = isIncognito || chatId === 'temporary';
     const documentProjector = createArtifactStreamProjector({
       chatId,
       messageId: assistantMessageId,
+      ephemeral: isEphemeral,
     });
-    const isEphemeral = isIncognito || chatId === 'temporary';
     const streamedArtifactIds = new Set<string>();
     let artifactPersistenceQueue = Promise.resolve();
 
     const persistArtifact = (bundle: ArtifactBundle): Promise<void> => {
+      if (!isCurrentAuthGeneration(requestGeneration)) {
+        return Promise.resolve();
+      }
+
       if (isEphemeral) {
         publishArtifactSnapshot(bundle);
         return Promise.resolve();
@@ -203,6 +260,10 @@ export function useChatStreaming({
     };
 
     try {
+      if (typeof window !== 'undefined' && chatId && !isEphemeral) {
+        sessionStorage.setItem(`paradox:active-turn:${chatId}`, 'true');
+        sessionStorage.setItem(`paradox:active-turn-model:${chatId}`, modelId);
+      }
       const userAssistantHistory = history.filter(
         (msg): msg is ChatMessage & { role: 'user' | 'assistant' } =>
           msg.role === 'user' || msg.role === 'assistant',
@@ -210,7 +271,13 @@ export function useChatStreaming({
       const historyPruned = pruneChatHistory(userAssistantHistory, 500, 4);
       const payload = [
         ...historyPruned,
-        { content: userMsg.content, images: userMsg.images, pdfs: userMsg.pdfs, role: userMsg.role },
+        {
+          content: userMsg.content,
+          images: userMsg.images,
+          pdfs: userMsg.pdfs,
+          attachments: userMsg.attachments,
+          role: userMsg.role,
+        },
       ];
 
       const artifactContext = await buildArtifactRequestContext(payload, userMsg.content);
@@ -225,13 +292,13 @@ export function useChatStreaming({
       let pendingFlush = false;
 
       const doFlush = () => {
-        if (!pendingFlush) return;
+        if (!pendingFlush || !isCurrentAuthGeneration(requestGeneration)) return;
         pendingFlush = false;
         const content = accumulatedContent;
         setStreamingMessage(previous => {
-          if (!previous) return { id: assistantMessageId, role: 'assistant', content };
-          if (previous.content === content) return previous;
-          return { ...previous, content };
+          if (!previous) return { id: assistantMessageId, role: 'assistant', content, model: modelId };
+          if (previous.content === content && (previous.model || modelId) === previous.model) return previous;
+          return { ...previous, content, model: previous.model || modelId };
         });
         projectArtifact(content);
       };
@@ -290,6 +357,11 @@ export function useChatStreaming({
       }
 
       accumulatedContent = '';
+      setStreamingMessage(previous => {
+        if (!previous) return { id: assistantMessageId, role: 'assistant', content: '', model: modelId };
+        return { ...previous, model: modelId };
+      });
+      let completionResult: { messageId?: string; position?: number } | void = undefined;
 
       if (isResearch && chatId && !isEphemeral) {
         try {
@@ -385,13 +457,14 @@ export function useChatStreaming({
               artifactContext,
               undefined,
               isEphemeral,
+              chatId,
             );
           } else {
             throw researchErr;
           }
         }
       } else {
-        await streamChatContent(
+        completionResult = await streamChatContent(
           payload,
           modelId,
           modelCredentialPreference,
@@ -424,6 +497,7 @@ export function useChatStreaming({
           artifactContext,
           undefined,
           isEphemeral,
+          chatId,
         );
       }
 
@@ -446,35 +520,126 @@ export function useChatStreaming({
         researchDuration = (Date.now() - researchStartTime) / 1000;
         finalContent += `<researchTime>${researchDuration.toFixed(1)}</researchTime>`;
       }
+      if (!isCurrentAuthGeneration(requestGeneration)) {
+        return;
+      }
       const finalArtifact = projectArtifact(finalContent, { force: true });
       if (finalArtifact) await persistArtifact(finalArtifact);
+      if (!isCurrentAuthGeneration(requestGeneration)) return;
+
+      let serverPosition: number | undefined = completionResult?.position;
+      let authoritativeUpdatedAt: string | undefined;
       if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
-        try {
-          await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
-        } catch (err) {
-          console.warn('Cloud assistant appendMessage failed, cached locally:', err);
+        if (!completionResult?.messageId) {
+          try {
+            const cloudResult: any = await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
+            if (!isCurrentAuthGeneration(requestGeneration)) return;
+            serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
+            const cloudUpdatedAt = cloudResult?.message?.updatedAt || cloudResult?.message?.createdAt;
+            if (cloudUpdatedAt) {
+              authoritativeUpdatedAt = String(cloudUpdatedAt);
+              await db.chats.update(chatId, {
+                cloudUpdatedAt: authoritativeUpdatedAt,
+                lastSyncedAt: Date.now(),
+                updatedAt: Date.now(),
+              }).catch(() => {});
+            }
+          } catch (err) {
+            console.warn('Cloud assistant appendMessage failed, cached locally:', err);
+          }
         }
       }
 
+      if (!isCurrentAuthGeneration(requestGeneration)) return;
+
       if (!isEphemeral) {
         await db.chats.update(chatId, { updatedAt: Date.now() });
+        if (!isCurrentAuthGeneration(requestGeneration)) return;
+        try {
+          const existing = await db.messages
+            .where('chatId')
+            .equals(chatId)
+            .reverse()
+            .first();
+          if (existing && existing.role === 'assistant' && !existing.content) {
+            await db.messages.update(existing.id!, {
+              content: finalContent,
+            });
+          } else if (
+            existing &&
+            existing.role === 'assistant' &&
+            existing.content.trim() === finalContent.trim()
+          ) {
+            // Already recorded in local cache with identical content
+          } else {
+            await db.messages.add({
+              chatId,
+              content: finalContent,
+              createdAt: Date.now(),
+              role: 'assistant',
+            });
+          }
+        } catch {
+          // Ignore best-effort cache write errors
+        }
       }
 
-      setMessages(previous => [...previous, {
-        id: assistantMessageId,
-        role: 'assistant',
-        content: finalContent,
-      }]);
+      if (!isCurrentAuthGeneration(requestGeneration)) return;
+
+      setMessages(previous => {
+        const lastMsg = previous[previous.length - 1];
+        const nextPos = serverPosition ?? (typeof lastMsg?.position === 'number' ? lastMsg.position + 1 : undefined);
+        const updated = [...previous, {
+          content: finalContent,
+          id: assistantMessageId,
+          position: nextPos,
+          role: 'assistant' as const,
+        }];
+        if (chatId && !isEphemeral) {
+          setChatMemoryCache(chatId, {
+            cloudUpdatedAt: authoritativeUpdatedAt || new Date().toISOString(),
+            hasMore: false,
+            messages: updated,
+            oldestPosition: updated[0]?.position ?? null,
+            modelId,
+          });
+        }
+        return updated;
+      });
       setStreamingMessage(null);
+      if (typeof window !== 'undefined' && chatId) {
+        sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
+        sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+      }
       if (history.length === 0 && !isEphemeral) {
-        void triggerTitleGeneration(chatId, userMsg.content, modelId);
+        const titleQuery = userMsg.content.trim() ||
+          (userMsg.attachments?.[0]?.name ? `File: ${userMsg.attachments[0].name}` : '') ||
+          (userMsg.images?.[0] ? 'Image Query' : '') ||
+          (userMsg.pdfs?.[0]?.name ? `Document: ${userMsg.pdfs[0].name}` : 'New Chat');
+        void triggerTitleGeneration(chatId, titleQuery, modelId);
       }
     } catch (error: any) {
+      const isUnloading = isPageUnloading();
+      if (isUnloading) {
+        // Page is actively reloading or navigating away; cleanly bail without modifying React state
+        return;
+      }
+
       const isAbort = error?.name === 'AbortError'
         || error?.message === 'Aborted'
         || String(error?.message || '').toLowerCase().includes('abort');
       if (isAbort) {
-        await documentProjector.settle('failed');
+        if (!isCurrentAuthGeneration(requestGeneration) || (currentChatIdRef.current && currentChatIdRef.current !== chatId)) {
+          setStreamingMessage(null);
+          return;
+        }
+        try {
+          await documentProjector.settle('failed');
+        } catch {}
+        if (!isCurrentAuthGeneration(requestGeneration) || (currentChatIdRef.current && currentChatIdRef.current !== chatId)) {
+          setStreamingMessage(null);
+          return;
+        }
         const stoppedContent = ensureArtifactReferences(
           ensureReportArtifactTerminalStatus(accumulatedContent, 'failed'),
           streamedArtifactIds,
@@ -484,22 +649,43 @@ export function useChatStreaming({
           status: 'failed',
         });
         if (stoppedArtifact) {
-          await persistArtifact(stoppedArtifact);
+          try {
+            await persistArtifact(stoppedArtifact);
+          } catch {}
+          if (!isCurrentAuthGeneration(requestGeneration) || (currentChatIdRef.current && currentChatIdRef.current !== chatId)) {
+            setStreamingMessage(null);
+            return;
+          }
           setMessages(previous => [...previous, {
             id: assistantMessageId,
             role: 'assistant',
             content: stoppedContent,
           }]);
-          setStreamingMessage(null);
         }
+        setStreamingMessage(null);
         console.log('Stream stopped by user');
         return;
       }
+      if (!isCurrentAuthGeneration(requestGeneration)) {
+        return;
+      }
+
+      const isRealFailure = Boolean(error?.isHttpError || error?.isStreamError);
+
+      // In non-ephemeral (cloud) mode or deep research, a client disconnection
+      // is NOT an application failure — the background worker / Redis stream continues generating!
+      if (!isRealFailure && (isResearch || !isEphemeral)) {
+        console.info('[Paradox Stream] Client stream disconnected; background generation continues in Cloud.');
+        setStreamingMessage(null);
+        return;
+      }
+
       console.error('Error generating response:', error);
       await documentProjector.settle('failed');
-      const errorMessage = error instanceof Error
-        ? error.message
-        : 'Failed to generate response. Please try again.';
+      if (!isCurrentAuthGeneration(requestGeneration)) {
+        return;
+      }
+      const errorMessage = sanitizeClientErrorMessage(error);
       setError(errorMessage);
       accumulatedContent = ensureArtifactReferences(
         ensureReportArtifactTerminalStatus(accumulatedContent, 'failed'),
@@ -514,9 +700,13 @@ export function useChatStreaming({
         setStreamingMessage(null);
         return;
       }
+      if (!isEphemeral) {
+        console.info('[Paradox Stream] Client stream disconnected; background generation continues in Cloud Redis.');
+        setStreamingMessage(null);
+        return;
+      }
       if (isEphemeral) {
         if (accumulatedContent.trim()) {
-          accumulatedContent += `\n\n⚠️ Connection Error: ${errorMessage}`;
           setMessages(previous => [...previous, {
             id: assistantMessageId,
             role: 'assistant',
@@ -527,11 +717,13 @@ export function useChatStreaming({
         return;
       }
       if (accumulatedContent.trim()) {
-        accumulatedContent += `\n\n⚠️ Connection Error: ${errorMessage}`;
         try {
           await appendCloudMessage(chatId, { role: 'assistant', content: accumulatedContent });
         } catch (err) {
           console.warn('Cloud assistant appendMessage failed on stream error:', err);
+        }
+        if (!isCurrentAuthGeneration(requestGeneration)) {
+          return;
         }
         setMessages(previous => [...previous, {
           id: assistantMessageId,
@@ -541,6 +733,9 @@ export function useChatStreaming({
         setStreamingMessage(null);
         await db.chats.update(chatId, { updatedAt: Date.now() });
       } else {
+        if (!isCurrentAuthGeneration(requestGeneration)) {
+          return;
+        }
         setStreamingMessage(null);
         await db.messages.delete(assistantMessageId);
       }
@@ -558,6 +753,7 @@ export function useChatStreaming({
 
   return {
     handleStop,
+    handleLocalStop,
     isLoading,
     isLoadingRef,
     runStreaming,

@@ -1,0 +1,348 @@
+"use client";
+
+import { useEffect, useRef } from 'react';
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import {
+  CHAT_STREAM_PROTOCOL,
+  ChatStreamDecoder,
+} from '@/lib/streaming/chat-stream-protocol';
+import { appendCloudMessage } from '@/lib/chats/client';
+import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { isPageUnloading } from '@/lib/client-unload';
+import { db } from '@/lib/db';
+import type { ChatMessage } from '../_lib/types';
+
+interface UseParadoxAutoResumeOptions {
+  chatId: string | null;
+  isIncognito?: boolean;
+  messages: ChatMessage[];
+  setMessages: Dispatch<SetStateAction<ChatMessage[]>>;
+  setStreamingMessage: Dispatch<SetStateAction<ChatMessage | null>>;
+  setIsLoadingState: (loading: boolean) => void;
+  isLoadingRef?: MutableRefObject<boolean>;
+  isNewChatCreatedRef?: MutableRefObject<boolean>;
+  setSelectedModelId?: Dispatch<SetStateAction<string>> | ((model: string) => void);
+}
+
+export function useParadoxAutoResume({
+  chatId,
+  isIncognito = false,
+  messages,
+  setMessages,
+  setStreamingMessage,
+  setIsLoadingState,
+  isLoadingRef,
+  isNewChatCreatedRef,
+  setSelectedModelId,
+}: UseParadoxAutoResumeOptions) {
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const lastReceivedSequenceRef = useRef<number>(-1);
+  useEffect(() => {
+    lastReceivedSequenceRef.current = -1;
+  }, [chatId]);
+
+  // Track attempted chat IDs to avoid duplicate attempts for the same chat during a single view
+  const attemptedChatIdsRef = useRef<Set<string>>(new Set());
+
+  // If active turn changes or is cleared, update tracking
+  useEffect(() => {
+    const handleActiveChatChanged = (event: Event) => {
+      const customEvent = event as CustomEvent<{ chatId?: string }>;
+      const targetId = customEvent.detail?.chatId;
+      if (targetId) {
+        attemptedChatIdsRef.current.delete(targetId);
+      }
+    };
+    window.addEventListener('paradox:active-chat-changed', handleActiveChatChanged);
+    return () => {
+      window.removeEventListener('paradox:active-chat-changed', handleActiveChatChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!chatId || isIncognito) return;
+
+    // If local stream is already active (driven by handleSubmit/runStreaming),
+    // or a new chat is being freshly created, do not start parallel auto-resume!
+    if (isLoadingRef?.current || isNewChatCreatedRef?.current) {
+      return;
+    }
+
+    if (attemptedChatIdsRef.current.has(chatId)) return;
+
+    const sessionKey = `paradox:active-turn:${chatId}`;
+    const hasActiveSession =
+      typeof window !== 'undefined' && Boolean(sessionStorage.getItem(sessionKey));
+    const currentMessages = messagesRef.current;
+    const lastMessage = currentMessages[currentMessages.length - 1];
+
+    // If the last message is ALREADY a complete assistant response,
+    // the turn is fully finished. Clear any residual session marker and exit!
+    if (
+      lastMessage &&
+      lastMessage.role === 'assistant' &&
+      lastMessage.content.trim().length > 0 &&
+      lastMessage.status !== 'streaming'
+    ) {
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(sessionKey);
+      }
+      return;
+    }
+
+    const isUnfinishedAssistant =
+      lastMessage?.role === 'assistant' &&
+      (lastMessage.status === 'streaming' || lastMessage.content.trim().length === 0);
+
+    // Only attempt auto-resume if:
+    // 1) This browser tab had an active stream marker before reload/navigation
+    // 2) Or the last message in history was a user message (unanswered/in-flight)
+    // 3) Or the last message was an empty/in-progress assistant placeholder
+    if (lastMessage && lastMessage.role !== 'user' && !isUnfinishedAssistant && !hasActiveSession) {
+      return;
+    }
+
+    attemptedChatIdsRef.current.add(chatId);
+    const resumeController = new AbortController();
+
+    async function attemptStreamResumption() {
+      const modelSessionKey = `paradox:active-turn-model:${chatId}`;
+      try {
+        const initialModel = typeof window !== 'undefined'
+          ? sessionStorage.getItem(modelSessionKey)
+          : null;
+        if (initialModel && setSelectedModelId) {
+          setSelectedModelId(initialModel);
+        }
+
+        const cursorQuery = lastReceivedSequenceRef.current >= 0
+          ? `?afterSequence=${lastReceivedSequenceRef.current}`
+          : '';
+        const response = await fetch(`/api/chat/${encodeURIComponent(chatId!)}/stream${cursorQuery}`, {
+          signal: resumeController.signal,
+          headers: {
+            Accept: 'text/event-stream',
+            ...(lastReceivedSequenceRef.current >= 0
+              ? { 'Last-Event-ID': String(lastReceivedSequenceRef.current) }
+              : {}),
+          },
+        });
+
+        if (response.status === 204 || !response.ok) {
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+          return;
+        }
+
+        const protocol = response.headers.get('X-Paradox-Stream-Protocol');
+        if (protocol !== CHAT_STREAM_PROTOCOL || !response.body) {
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+          return;
+        }
+
+        const streamModel = response.headers.get('X-Paradox-Stream-Model') || initialModel || undefined;
+        if (streamModel && setSelectedModelId) {
+          setSelectedModelId(streamModel);
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem(modelSessionKey, streamModel);
+          }
+        }
+
+        const reader = response.body.getReader();
+
+        // Check if history loaded a complete assistant response while fetch was connecting
+        const currentMsgs = messagesRef.current;
+        const tailMsg = currentMsgs[currentMsgs.length - 1];
+        if (
+          tailMsg?.role === 'assistant' &&
+          tailMsg.content.trim().length > 0 &&
+          tailMsg.status !== 'streaming'
+        ) {
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+          reader.cancel().catch(() => {});
+          return;
+        }
+
+        setIsLoadingState(true);
+
+        // Deduplicate streaming ID against any tail assistant message in memory
+        const assistantMessageId = (tailMsg?.role === 'assistant' && tailMsg.id !== undefined)
+          ? tailMsg.id
+          : Date.now();
+
+        setStreamingMessage({
+          id: assistantMessageId,
+          role: 'assistant',
+          content: '',
+          status: 'streaming',
+          model: streamModel,
+        });
+
+        const textDecoder = new TextDecoder();
+        const streamDecoder = new ChatStreamDecoder();
+        let accumulatedContent = '';
+        let serverSavedMessageId: string | undefined;
+        let hasStreamError = false;
+        let streamErrorMessage: string | null = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const textChunk = textDecoder.decode(value, { stream: true });
+          const events = streamDecoder.push(textChunk);
+
+          for (const event of events) {
+            if (typeof event.id === 'number') {
+              lastReceivedSequenceRef.current = Math.max(lastReceivedSequenceRef.current, event.id);
+            }
+            if (event.type === 'content') {
+              accumulatedContent += event.content;
+              setStreamingMessage({
+                id: assistantMessageId,
+                role: 'assistant',
+                content: accumulatedContent,
+                status: 'streaming',
+                model: streamModel,
+              });
+            } else if (event.type === 'error') {
+              hasStreamError = true;
+              streamErrorMessage = event.error || 'The model response was interrupted.';
+            } else if (event.type === 'done' && event.messageId) {
+              serverSavedMessageId = event.messageId;
+            }
+          }
+        }
+
+        const remainingEvents = streamDecoder.finish();
+        for (const event of remainingEvents) {
+          if (typeof event.id === 'number') {
+            lastReceivedSequenceRef.current = Math.max(lastReceivedSequenceRef.current, event.id);
+          }
+          if (event.type === 'content') {
+            accumulatedContent += event.content;
+          } else if (event.type === 'error') {
+            hasStreamError = true;
+            streamErrorMessage = event.error || 'The model response was interrupted.';
+          } else if (event.type === 'done' && event.messageId) {
+            serverSavedMessageId = event.messageId;
+          }
+        }
+
+        if (hasStreamError) {
+          console.warn('[Paradox Stream] Auto-resume stopped due to stream error:', streamErrorMessage);
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+          setStreamingMessage(null);
+          setIsLoadingState(false);
+          return;
+        }
+
+        if (accumulatedContent.trim()) {
+          try {
+            // Only persist to cloud if the server didn't already save it
+            if (!serverSavedMessageId) {
+              const cloudRes: any = await appendCloudMessage(chatId!, {
+                role: 'assistant',
+                content: accumulatedContent,
+              });
+              if (cloudRes?.message?.id) {
+                serverSavedMessageId = cloudRes.message.id;
+              }
+            }
+            const existingLocal = await db.messages
+              .where('chatId')
+              .equals(chatId!)
+              .reverse()
+              .first();
+            if (
+              !existingLocal ||
+              existingLocal.role !== 'assistant' ||
+              existingLocal.content.trim() !== accumulatedContent.trim()
+            ) {
+              await db.messages.add({
+                chatId: chatId!,
+                role: 'assistant',
+                content: accumulatedContent,
+                createdAt: Date.now(),
+              });
+            }
+            await db.chats.update(chatId!, { updatedAt: Date.now() });
+          } catch (persistErr) {
+            console.warn('[Paradox Stream] Auto-resume cloud persistence warning:', persistErr);
+          }
+
+          // Atomically update messages without destructive slicing
+          setMessages((prev) => {
+            const lastIndex = prev.length - 1;
+            const hasTailAssistant = lastIndex >= 0 && prev[lastIndex]?.role === 'assistant';
+            const resolvedId = serverSavedMessageId ?? assistantMessageId;
+            const finalMsg: ChatMessage = {
+              id: resolvedId,
+              role: 'assistant',
+              content: accumulatedContent,
+            };
+
+            const nextMsgs = hasTailAssistant
+              ? [...prev.slice(0, lastIndex), finalMsg]
+              : [...prev, finalMsg];
+
+            // Refresh the in-memory cache with the completed turn
+            setChatMemoryCache(chatId!, {
+              cloudUpdatedAt: new Date().toISOString(),
+              hasMore: false,
+              messages: nextMsgs,
+              oldestPosition: nextMsgs[0]?.position ?? null,
+              modelId: streamModel,
+            });
+
+            return nextMsgs;
+          });
+        }
+
+        setStreamingMessage(null);
+        setIsLoadingState(false);
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem(sessionKey);
+          sessionStorage.removeItem(modelSessionKey);
+        }
+      } catch (err) {
+        const isUnloading = isPageUnloading();
+        if (!resumeController.signal.aborted && !isUnloading) {
+          console.warn('[Paradox Stream] Auto-resume failed or completed:', err);
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+        }
+        setIsLoadingState(false);
+        setStreamingMessage(null);
+      }
+    }
+
+    void attemptStreamResumption().catch(() => {});
+
+    return () => {
+      try {
+        resumeController.abort();
+      } catch {}
+      if (chatId) {
+        attemptedChatIdsRef.current.delete(chatId);
+      }
+    };
+  }, [chatId, isIncognito, isLoadingRef, isNewChatCreatedRef, setIsLoadingState, setMessages, setStreamingMessage, setSelectedModelId]);
+}

@@ -3,8 +3,10 @@ import type { ArtifactStreamEvent } from '../artifacts/stream';
 export const CHAT_STREAM_PROTOCOL = 'paradox-sse-json-v1';
 
 export type ChatStreamEvent =
-  | { type: 'content'; content: string }
-  | { type: 'artifact'; artifact: ArtifactStreamEvent };
+  | { type: 'content'; content: string; id?: string | number }
+  | { type: 'artifact'; artifact: ArtifactStreamEvent; id?: string | number }
+  | { type: 'done'; messageId?: string; position?: number; id?: string | number }
+  | { type: 'error'; error: string; id?: string | number };
 
 const FRAME_SEPARATOR = '\n\n';
 
@@ -41,12 +43,28 @@ function findFrameBoundary(buffer: string): { index: number; length: number } | 
   return { index: lfIndex, length: FRAME_SEPARATOR.length };
 }
 
-export function encodeChatStreamContent(content: string): string {
-  return `event: content\ndata: ${JSON.stringify(content)}${FRAME_SEPARATOR}`;
+export function encodeChatStreamContent(
+  content: string,
+  options?: { id?: number | string },
+): string {
+  const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: content\ndata: ${JSON.stringify(content)}${FRAME_SEPARATOR}`;
 }
 
-export function encodeChatStreamArtifact(artifact: ArtifactStreamEvent): string {
-  return `event: artifact\ndata: ${JSON.stringify(artifact)}${FRAME_SEPARATOR}`;
+export function encodeChatStreamArtifact(
+  artifact: ArtifactStreamEvent,
+  options?: { id?: number | string },
+): string {
+  const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: artifact\ndata: ${JSON.stringify(artifact)}${FRAME_SEPARATOR}`;
+}
+
+export function encodeChatStreamError(
+  error: string,
+  options?: { id?: number | string },
+): string {
+  const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: error\ndata: ${JSON.stringify(error)}${FRAME_SEPARATOR}`;
 }
 
 export function encodeChatStreamComment(label: string, paddingLength = 0): string {
@@ -57,11 +75,14 @@ function parseFrame(frame: string): ChatStreamEvent | null {
   if (frame.length === 0 || frame.startsWith(':')) return null;
 
   let eventType = '';
+  let rawEventId: string | undefined;
   const dataLines: string[] = [];
 
   for (const line of frame.split('\n')) {
     if (line.startsWith('event:')) {
       eventType = line.slice('event:'.length).trim();
+    } else if (line.startsWith('id:')) {
+      rawEventId = line.slice('id:'.length).trim();
     } else if (line.startsWith('data:')) {
       const value = line.slice('data:'.length);
       dataLines.push(value.startsWith(' ') ? value.slice(1) : value);
@@ -70,14 +91,37 @@ function parseFrame(frame: string): ChatStreamEvent | null {
 
   if (dataLines.length === 0) return null;
 
+  const parsedId = rawEventId !== undefined
+    ? (!Number.isNaN(Number(rawEventId)) ? Number(rawEventId) : rawEventId)
+    : undefined;
+
   const parsed: unknown = JSON.parse(dataLines.join('\n'));
   if (eventType === 'content') {
     if (typeof parsed !== 'string') throw new Error('Invalid chat stream content frame');
-    return { type: 'content', content: parsed };
+    return { type: 'content', content: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
   }
   if (eventType === 'artifact') {
     if (!isArtifactStreamEvent(parsed)) throw new Error('Invalid artifact stream frame');
-    return { type: 'artifact', artifact: parsed };
+    return { type: 'artifact', artifact: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
+  }
+  if (eventType === 'done') {
+    if (typeof parsed === 'object' && parsed !== null) {
+      const data = parsed as Record<string, unknown>;
+      return {
+        type: 'done',
+        messageId: typeof data.messageId === 'string' ? data.messageId : undefined,
+        position: typeof data.position === 'number' ? data.position : undefined,
+        ...(parsedId !== undefined ? { id: parsedId } : {}),
+      };
+    }
+    return { type: 'done', ...(parsedId !== undefined ? { id: parsedId } : {}) };
+  }
+  if (eventType === 'error') {
+    if (typeof parsed !== 'string' && (typeof parsed !== 'object' || !parsed)) {
+      throw new Error('Invalid chat stream error frame');
+    }
+    const message = typeof parsed === 'string' ? parsed : (parsed as any).message || 'Streaming error';
+    return { type: 'error', error: message, ...(parsedId !== undefined ? { id: parsedId } : {}) };
   }
   return null;
 }

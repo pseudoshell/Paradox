@@ -11,6 +11,7 @@ import type {
   ResearchPlanResult,
   ResearchStreamEmitter,
 } from './types';
+import { streamLogger } from '@/lib/streaming/stream-logger';
 
 interface PlanResearchOptions {
   formattedMessages: any[];
@@ -63,7 +64,7 @@ Rules:
 3. Keep the query search-engine friendly, detailed, and focused.
 4. If no pronouns/references can be resolved or if they are not in the history, output the original query as-is.
 `;
-    console.log('[DEEP RESEARCH PLANNER] Resolving pronouns for query:', cleaned);
+    streamLogger.logResearchPlanning('Resolving pronouns for query', cleaned);
     const deRefResponse = await generateText({
       model: aiModel,
       system: deRefPrompt,
@@ -73,7 +74,7 @@ Rules:
 
     const resolved = cleanResolvedQuery(deRefResponse.text);
     if (resolved && resolved.length > 5) {
-      console.log(`[DEEP RESEARCH PLANNER] Resolved query: "${cleaned}" -> "${resolved}"`);
+      streamLogger.logResearchPlanning('Resolved query', `${cleaned} -> ${resolved}`, resolved.length);
       return resolved;
     }
   } catch (error) {
@@ -141,7 +142,7 @@ async function generatePlan(
   let lastPlanningError: unknown;
 
   try {
-    console.log('[DEEP RESEARCH PLANNER] Invoking planner model for query:', lastUserQuery);
+    streamLogger.logResearchPlanning('Invoking planner model for query', lastUserQuery);
     const plannerResponse = await generateText({
       model: aiModel,
       system: plannerSystemPrompt,
@@ -177,7 +178,7 @@ async function generatePlan(
       abortSignal: signal,
     });
 
-    console.log('[DEEP RESEARCH PLANNER] Planned:', JSON.stringify(plannerResponse.output, null, 2));
+    streamLogger.logResearchPlanning('Planned', JSON.stringify(plannerResponse.output, null, 2), plannerResponse.output.plan.length);
     return validateResearchPlan(plannerResponse.output);
   } catch (plannerError) {
     if (isAbortError(plannerError)) throw plannerError;
@@ -236,9 +237,10 @@ Do NOT include markdown formatting, markdown code blocks (such as \`\`\`json), o
         scrapeUrls: typeof step.scrapeUrls === 'boolean' ? step.scrapeUrls : true,
       })),
     };
-    console.log(
-      '[DEEP RESEARCH PLANNER] Text fallback planned successfully:',
+    streamLogger.logResearchPlanning(
+      'Text fallback planned successfully',
       JSON.stringify(planResult, null, 2),
+      planResult.plan.length,
     );
     return validateResearchPlan(planResult);
   } catch (fallbackError) {
@@ -278,7 +280,7 @@ export async function planResearch({
     );
 
     if (planResult.plan.length > 0) {
-      console.log('[DEEP RESEARCH PLANNER] Pre-cleaning/de-referencing planned queries...');
+      streamLogger.logResearchPlanning('Pre-cleaning/de-referencing planned queries');
       planResult.plan = await Promise.all(
         planResult.plan.map(async (step) => ({
           ...step,
@@ -286,9 +288,10 @@ export async function planResearch({
         })),
       );
       planResult = validateResearchPlan(planResult);
-      console.log(
-        '[DEEP RESEARCH PLANNER] Cleaned plan queries:',
+      streamLogger.logResearchPlanning(
+        'Cleaned plan queries',
         JSON.stringify(planResult.plan, null, 2),
+        planResult.plan.length,
       );
     }
   } catch (error) {

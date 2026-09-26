@@ -19,6 +19,8 @@ import {
 } from './_lib/providers';
 import { createResearchStreamResponse } from './_lib/stream-response';
 import type { ResearchRequestBody } from './_lib/types';
+import { readChatTurnJson } from '@/lib/chats/http.server';
+import { ChatApiRequestError } from '@/lib/chats/pagination';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 
 export async function POST(req: Request) {
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const rawBody = (await req.json()) as ResearchRequestBody & { isTemporary?: boolean };
+    const rawBody = (await readChatTurnJson(req)) as ResearchRequestBody & { isTemporary?: boolean };
     const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
     const { messages, model, systemPrompt, artifactContext } = rawBody;
     console.log(`[DEEP RESEARCH API] Request: model=${model}, messages=${messages?.length}`);
@@ -60,8 +62,11 @@ export async function POST(req: Request) {
     } catch (error: unknown) {
       const credentialResponse = credentialErrorResponse(error);
       if (credentialResponse) return credentialResponse;
-      const msg = error instanceof Error ? error.message : 'Invalid provider configuration';
-      return new Response(JSON.stringify({ error: msg }), { status: 400 });
+      console.error('[Deep Research] Provider initialization failed:', error);
+      return new Response(
+        JSON.stringify({ error: 'The research service could not be initialized.' }),
+        { status: 400 },
+      );
     }
 
     const formattedMessages = injectArtifactRequestContext(
@@ -87,10 +92,15 @@ export async function POST(req: Request) {
     }
     return response;
   } catch (error: unknown) {
+    if (error instanceof ChatApiRequestError) {
+      return Response.json(
+        { code: error.code, error: error.message, retryable: error.retryable },
+        { status: error.status },
+      );
+    }
     console.error('[Deep Research API] Top-level error:', error);
-    const msg = error instanceof Error ? error.message : 'Internal server error';
     return new Response(
-      JSON.stringify({ error: msg }),
+      JSON.stringify({ error: 'An unexpected error occurred while processing the research request.' }),
       { status: 500 },
     );
   }

@@ -12,8 +12,10 @@ import {
   encodeChatStreamComment,
   encodeChatStreamContent,
   encodeChatStreamArtifact,
+  encodeChatStreamError,
 } from '@/lib/streaming/chat-stream-protocol';
 import { SearchTaskStreamTracker } from '@/lib/streaming/search-task-stream';
+import { streamLogger } from '@/lib/streaming/stream-logger';
 import {
   DurableChatOutput,
   isChatStreamInterruption,
@@ -22,9 +24,26 @@ import {
   normalizeExternalSourceUrl,
   normalizeSourceCollection,
 } from '@/lib/research/source-normalization';
-import { extractTitleFromMarkdown, getFriendlyTitleFromUrl } from './source-utils';
+import type { ActorContext } from '@/lib/auth/context';
+import { cloudArtifactPersistenceService } from '@/lib/artifacts/cloud/service.server';
+import {
+  buildPerplexitySearchResults,
+  extractTitleFromMarkdown,
+  findCitations,
+  findSearchResults,
+  getFriendlyTitleFromUrl,
+} from './source-utils';
 import type { SearchResultData } from './types';
 import { streamArtifactDocument } from './artifact-writer';
+import {
+  publishStreamChunk,
+  finishStreamPublishing,
+  abortStreamPublishing,
+  encodeDoneFrame,
+} from '@/lib/streaming/paradox-resumable-stream.server';
+import { chatMessageRepository } from '@/lib/chats/repository.server';
+import { parseAppendMessageCommand } from '@/lib/chats/validation';
+import { createProductId } from '@/lib/cloud/ids';
 
 interface CreateChatStreamResponseOptions {
   abortSignal?: AbortSignal;
@@ -34,6 +53,12 @@ interface CreateChatStreamResponseOptions {
   finalSystemPrompt: string;
   providerOptions?: any;
   lifecycle?: ChatStreamLifecycle;
+  chatId?: string;
+  actorContext?: ActorContext;
+  isTemporary?: boolean;
+  streamId?: string;
+  model?: string;
+  onStreamFinished?: () => Promise<void>;
 }
 
 interface ChatStreamLifecycle {
@@ -47,22 +72,6 @@ interface QueuedArtifact {
   request: ArtifactRequest;
 }
 
-function findCitations(value: any): string[] | null {
-  if (!value || typeof value !== 'object') return null;
-  if (Array.isArray(value.citations)) {
-    return value.citations.every((item: any) => typeof item === 'string')
-      ? value.citations
-      : null;
-  }
-  for (const key of Object.keys(value)) {
-    const child = value[key];
-    if (child && typeof child === 'object') {
-      const found = findCitations(child);
-      if (found) return found;
-    }
-  }
-  return null;
-}
 
 export function createChatStreamResponse({
   abortSignal,
@@ -72,19 +81,43 @@ export function createChatStreamResponse({
   finalSystemPrompt,
   providerOptions,
   lifecycle,
+  chatId,
+  actorContext,
+  isTemporary,
+  streamId,
+  model,
+  onStreamFinished,
 }: CreateChatStreamResponseOptions): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       let isControllerClosed = false;
-      const durableOutput = lifecycle ? new DurableChatOutput() : null;
+      const durableOutput = new DurableChatOutput();
+      let chunkSequence = 0;
+      let isStreamError = false;
+      let redisPublishChain: Promise<void> = Promise.resolve();
       const safeEnqueue = (data: string) => {
+        let framedData = data;
+        let seq: number | undefined;
+        if (!data.startsWith(':')) {
+          seq = chunkSequence++;
+          if (!data.startsWith('id:')) {
+            framedData = `id: ${seq}\n${data}`;
+          }
+        }
         if (!isControllerClosed) {
           try {
-            controller.enqueue(encoder.encode(data));
+            controller.enqueue(encoder.encode(framedData));
           } catch {
             isControllerClosed = true;
           }
+        }
+        if (chatId && streamId && !isTemporary && !data.startsWith(':')) {
+          redisPublishChain = redisPublishChain
+            .then(() => publishStreamChunk(chatId, streamId, framedData, seq))
+            .catch((err) => {
+              console.warn('[Paradox Stream] Error buffering chunk to Redis:', err);
+            });
         }
       };
       const emit = (content: string) => {
@@ -115,9 +148,17 @@ export function createChatStreamResponse({
       let lastSearchResultData: SearchResultData | null = null;
       let repetitionBuffer = '';
       let repetitionCount = 0;
-      const accumulatedCitations = new Set<string>();
+      const orderedCitationUrls = new Set<string>();
+      const harvestedSourcesMap = new Map<string, { content?: string; title?: string }>();
       const queuedArtifacts: QueuedArtifact[] = [];
       const searchTaskStream = new SearchTaskStreamTracker();
+      let persistedMessageId: string | undefined;
+      let persistedPosition: number | undefined;
+      const isUuidChatId =
+        typeof chatId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          chatId,
+        );
       const emitSearchTaskStart = (label: string, toolCallId?: string, fallbackKey?: string) => {
         const marker = searchTaskStream.start({ label, toolCallId, fallbackKey });
         if (marker) emit(marker);
@@ -125,9 +166,9 @@ export function createChatStreamResponse({
 
       try {
         for await (const part of result.fullStream) {
-          console.log(`[CHAT] Part type: ${part.type}`);
+          streamLogger.logPartType(part.type);
           if (part.type === 'reasoning-delta') {
-            console.log(`[CHAT reasoning-delta] text: "${part.text}"`);
+            streamLogger.logReasoningDelta(part.text);
             sawReasoningDelta = true;
             if (!hasThinkingStarted) {
               emit('<think>');
@@ -136,7 +177,7 @@ export function createChatStreamResponse({
             }
             emit(part.text);
           } else if (part.type === 'text-delta') {
-            console.log(`[CHAT text-delta] text: "${part.text}"`);
+            streamLogger.logTextDelta(part.text);
             if (hasThinkingStarted && isReasoningDeltaActive) {
               emit('</think>');
               hasThinkingStarted = false;
@@ -168,16 +209,9 @@ export function createChatStreamResponse({
               gotTextAfterSearch = true;
             }
           } else if (part.type === 'tool-input-delta') {
-            console.log(
-              `[CHAT] Tool input delta: delta="${(part as any).delta}", type=${typeof (part as any).delta}`,
-            );
+            streamLogger.logToolInputDelta((part as any).delta);
           } else if (part.type === 'tool-call') {
-            console.log('[CHAT] Tool call part object keys:', Object.keys(part));
-            console.log('[CHAT] Tool call part object JSON:', JSON.stringify(part));
-            console.log(
-              `[CHAT] Tool call: name=${part.toolName}, input=`,
-              JSON.stringify((part as any).input),
-            );
+            streamLogger.logToolCall(part.toolName, part, (part as any).input);
             if (hasThinkingStarted) {
               emit('</think>');
               hasThinkingStarted = false;
@@ -208,33 +242,32 @@ export function createChatStreamResponse({
               const toolInput = (part as any).input || {};
               const query = typeof toolInput === 'string' ? toolInput : toolInput.query || '';
               if (query) {
-                console.log(`[CHAT] Enqueuing search-loading for query: "${query}"`);
+                streamLogger.logEnqueuedSearch('webSearch', query);
                 emitSearchTaskStart(query, (part as any).toolCallId);
               } else {
-                console.warn('[CHAT] Tool call query is empty!', JSON.stringify(toolInput));
+                streamLogger.logWarnEmptyToolQuery(toolInput);
               }
             } else if (part.toolName === 'browsePage') {
               const toolInput = (part as any).input || {};
               const url = toolInput.url || '';
               if (url) {
-                console.log(`[CHAT] Enqueuing search-loading for browsePage: "${url}"`);
+                streamLogger.logEnqueuedSearch('browsePage', url);
                 emitSearchTaskStart(`Reading ${url}`, (part as any).toolCallId);
               }
             } else if (part.toolName === 'mapWebsite') {
               const toolInput = (part as any).input || {};
               const url = toolInput.url || '';
               if (url) {
-                console.log(`[CHAT] Enqueuing search-loading for mapWebsite: "${url}"`);
+                streamLogger.logEnqueuedSearch('mapWebsite', url);
                 emitSearchTaskStart(`Mapping ${url}`, (part as any).toolCallId);
               }
             } else {
               const toolName = part.toolName;
-              console.log(`[CHAT] Enqueuing search-loading for proxy tool: "${toolName}"`);
+              streamLogger.logEnqueuedSearch(toolName);
               emitSearchTaskStart(`Executing ${toolName}...`, (part as any).toolCallId);
             }
           } else if (part.type === 'tool-result') {
-            console.log('[CHAT] Tool result part object JSON:', JSON.stringify(part));
-            console.log(`[CHAT] Tool result: name=${part.toolName}`);
+            streamLogger.logToolResult(part.toolName, part);
             if (hasThinkingStarted) {
               emit('</think>');
               hasThinkingStarted = false;
@@ -369,10 +402,28 @@ export function createChatStreamResponse({
               }
 
               const citations = findCitations(rawData);
-              citations?.forEach((url) => {
-                const normalizedUrl = normalizeExternalSourceUrl(url);
-                if (normalizedUrl) accumulatedCitations.add(normalizedUrl);
-              });
+              if (citations) {
+                for (const url of citations) {
+                  const normalizedUrl = normalizeExternalSourceUrl(url);
+                  if (normalizedUrl) {
+                    orderedCitationUrls.add(normalizedUrl);
+                  }
+                }
+              }
+
+              const searchResults = findSearchResults(rawData);
+              if (searchResults) {
+                for (const item of searchResults) {
+                  const normalizedUrl = normalizeExternalSourceUrl(item.url);
+                  if (normalizedUrl) {
+                    const existing = harvestedSourcesMap.get(normalizedUrl);
+                    harvestedSourcesMap.set(normalizedUrl, {
+                      title: item.title || existing?.title,
+                      content: item.content || existing?.content,
+                    });
+                  }
+                }
+              }
             }
           } else if (part.type === 'error') {
             if (hasThinkingStarted) {
@@ -381,15 +432,9 @@ export function createChatStreamResponse({
               isReasoningDeltaActive = false;
             }
             console.error('[Stream Error Part]:', part.error);
-            if (lifecycle) {
-              throw part.error instanceof Error
-                ? part.error
-                : new Error('The model stream failed.');
-            }
-            const errorMessage = `\n\n⚠️ An error occurred: ${
-              part.error instanceof Error ? part.error.message : String(part.error)
-            }`;
-            emit(errorMessage);
+            throw part.error instanceof Error
+              ? part.error
+              : new Error('The model stream failed.');
           } else if (part.type === 'abort') {
             const interruption = new Error('The model stream was interrupted.');
             interruption.name = 'ChatStreamInterruptedError';
@@ -401,25 +446,19 @@ export function createChatStreamResponse({
           emit('</think>');
         }
 
-        if (accumulatedCitations.size > 0) {
-          const citationsList = Array.from(accumulatedCitations);
-          console.log(`[CHAT] Emitting ${citationsList.length} Perplexity citations to client`);
-          const mockResults = citationsList.map((url) => {
-            let title = 'Source';
-            try {
-              title = new URL(url).hostname.replace('www.', '');
-            } catch {}
-            return {
-              title,
-              url,
-              content: 'Grounded search source cited by Perplexity.',
-            };
-          });
+        if (orderedCitationUrls.size > 0 || harvestedSourcesMap.size > 0) {
+          const perplexityResults = buildPerplexitySearchResults(
+            orderedCitationUrls,
+            harvestedSourcesMap,
+          );
+          console.log(
+            `[CHAT] Emitting ${perplexityResults.length} rich Perplexity sources to client`,
+          );
           emitSearchTaskStart('Perplexity Search', undefined, 'provider-native-search');
           emit(
             `<search-results>${JSON.stringify({
               query: 'Perplexity Search',
-              results: mockResults,
+              results: perplexityResults,
             })}</search-results>`,
           );
         }
@@ -474,22 +513,65 @@ export function createChatStreamResponse({
         }
 
         for (const queuedArtifact of queuedArtifacts) {
+          let artifactContent = '';
+          const isUuidChatId =
+            typeof chatId === 'string' &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+              chatId,
+            );
+
           try {
             await streamArtifactDocument({
               model: aiModel,
               messages: formattedMessages,
               request: queuedArtifact.request,
               providerOptions,
-              onDelta: (delta) => emitArtifact({
-                type: 'delta',
-                artifactId: queuedArtifact.artifactId,
-                delta,
-              }),
+              onDelta: (delta) => {
+                artifactContent += delta;
+                emitArtifact({
+                  type: 'delta',
+                  artifactId: queuedArtifact.artifactId,
+                  delta,
+                });
+              },
             });
             emitArtifact({
               type: 'complete',
               artifactId: queuedArtifact.artifactId,
             });
+
+            if (
+              !isTemporary &&
+              isUuidChatId &&
+              actorContext &&
+              artifactContent.trim().length > 0
+            ) {
+              try {
+                await cloudArtifactPersistenceService.create(
+                  {
+                    artifactId: queuedArtifact.artifactId,
+                    chatId,
+                    title: queuedArtifact.request.title,
+                    kind: 'markdown-document',
+                    status: 'complete',
+                    content: artifactContent,
+                    contentFormat: 'markdown',
+                    idempotencyKey: crypto.randomUUID(),
+                    artifactMetadata: {},
+                    versionMetadata: {},
+                  },
+                  actorContext,
+                );
+                console.log(
+                  `[Artifact Cloud] Persisted artifact ${queuedArtifact.artifactId} to cloud for chat ${chatId}`,
+                );
+              } catch (cloudPersistenceError) {
+                console.warn(
+                  '[Artifact Cloud] Failed to persist completed artifact to cloud:',
+                  cloudPersistenceError,
+                );
+              }
+            }
           } catch (artifactError) {
             console.error('[Artifact Writer Error]:', artifactError);
             emitArtifact({
@@ -499,6 +581,42 @@ export function createChatStreamResponse({
                 ? artifactError.message
                 : 'The artifact could not be completed.',
             });
+
+            if (
+              !isTemporary &&
+              isUuidChatId &&
+              actorContext
+            ) {
+              try {
+                await cloudArtifactPersistenceService.create(
+                  {
+                    artifactId: queuedArtifact.artifactId,
+                    chatId,
+                    title: queuedArtifact.request.title,
+                    kind: 'markdown-document',
+                    status: 'failed',
+                    content: artifactContent || '',
+                    contentFormat: 'markdown',
+                    idempotencyKey: crypto.randomUUID(),
+                    artifactMetadata: {
+                      error: artifactError instanceof Error
+                        ? artifactError.message
+                        : 'The artifact could not be completed.',
+                    },
+                    versionMetadata: {},
+                  },
+                  actorContext,
+                );
+                console.log(
+                  `[Artifact Cloud] Persisted failed artifact ${queuedArtifact.artifactId} to cloud for chat ${chatId}`,
+                );
+              } catch (cloudPersistenceError) {
+                console.warn(
+                  '[Artifact Cloud] Failed to persist failed artifact to cloud:',
+                  cloudPersistenceError,
+                );
+              }
+            }
           }
         }
 
@@ -507,19 +625,51 @@ export function createChatStreamResponse({
         );
         if (lifecycle && durableOutput) {
           try {
-            await lifecycle.onCompleted(
+            const receipt = await lifecycle.onCompleted(
               durableOutput.toString(),
               durableOutput.byteLength,
             );
+            persistedMessageId = (receipt as any)?.outputMessageId;
+            persistedPosition = (receipt as any)?.outputMessagePosition;
           } catch (persistenceError) {
             console.error('[CHAT] Completion persistence failed:', persistenceError);
-            emitTransient('\n\nThe response completed, but could not be saved.');
+            safeEnqueue(encodeChatStreamError('The response completed, but could not be saved.'));
+          }
+        } else if (!isTemporary && isUuidChatId && actorContext && durableOutput) {
+          const finalContent = durableOutput.toString().trim();
+          if (finalContent.length > 0) {
+            try {
+              const command = parseAppendMessageCommand(
+                {
+                  chatId,
+                  role: 'assistant',
+                  content: finalContent,
+                },
+                createProductId(),
+              );
+              const saved = await chatMessageRepository.appendMessage(actorContext, command);
+              persistedMessageId = saved.id;
+              persistedPosition = saved.position;
+              console.log(
+                `[CHAT Server] Persisted completed assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
+              );
+            } catch (saveErr) {
+              console.warn('[CHAT Server] Failed to persist assistant message to cloud:', saveErr);
+            }
           }
         }
+
+        safeEnqueue(
+          encodeDoneFrame({
+            messageId: persistedMessageId,
+            position: persistedPosition,
+          }),
+        );
       } catch (error) {
+        const interrupted = isChatStreamInterruption(error, abortSignal);
+        isStreamError = !interrupted;
         console.error('[Stream Exception]:', error);
         if (lifecycle && durableOutput) {
-          const interrupted = isChatStreamInterruption(error, abortSignal);
           try {
             await (interrupted ? lifecycle.onInterrupted : lifecycle.onFailed)(
               durableOutput.toString(),
@@ -529,17 +679,69 @@ export function createChatStreamResponse({
             console.error('[CHAT] Terminal persistence failed:', persistenceError);
           }
           if (!interrupted) {
-            emitTransient('\n\nThe model response could not be completed.');
+            safeEnqueue(encodeChatStreamError('The model response could not be completed. Please try again.'));
           }
         } else {
-          try {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown streaming error';
-          emit(`\n\n⚠️ Error: ${errorMessage}`);
-          } catch {}
+          if (interrupted && !isTemporary && isUuidChatId && actorContext && durableOutput) {
+            const partialContent = durableOutput.toString().trim();
+            if (partialContent.length > 0) {
+              try {
+                const command = parseAppendMessageCommand(
+                  {
+                    chatId,
+                    role: 'assistant',
+                    content: partialContent,
+                  },
+                  createProductId(),
+                );
+                const saved = await chatMessageRepository.appendMessage(actorContext, command);
+                persistedMessageId = saved.id;
+                persistedPosition = saved.position;
+                console.log(
+                  `[CHAT Server] Persisted interrupted assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
+                );
+              } catch (saveErr) {
+                console.warn('[CHAT Server] Failed to persist interrupted assistant message to cloud:', saveErr);
+              }
+            }
+          }
+          if (!interrupted) {
+            try {
+              safeEnqueue(encodeChatStreamError('The model response could not be completed. Please try again.'));
+            } catch {}
+          }
         }
       } finally {
         clearInterval(heartbeatInterval);
         isControllerClosed = true;
+        if (chatId && streamId && !isTemporary) {
+          try {
+            await redisPublishChain;
+            if (isStreamError) {
+              await abortStreamPublishing(
+                chatId,
+                streamId,
+                'The model response could not be completed. Please try again.',
+                chunkSequence++,
+              );
+            } else {
+              await finishStreamPublishing(
+                chatId,
+                streamId,
+                {
+                  messageId: persistedMessageId,
+                  position: persistedPosition,
+                },
+                chunkSequence++,
+              );
+            }
+          } catch {}
+        }
+        if (onStreamFinished) {
+          try {
+            await onStreamFinished();
+          } catch {}
+        }
         try {
           controller.close();
         } catch {}
@@ -556,6 +758,8 @@ export function createChatStreamResponse({
       'X-Accel-Buffering': 'no',
       'Content-Encoding': 'none',
       'X-Paradox-Stream-Protocol': CHAT_STREAM_PROTOCOL,
+      ...(streamId ? { 'X-Paradox-Stream-Id': streamId } : {}),
+      ...(model ? { 'X-Paradox-Stream-Model': model } : {}),
     },
   });
 }

@@ -6,11 +6,13 @@ export interface ChatRequestMessage {
   content?: any;
   images?: string[];
   pdfs?: Array<{ name: string; data: string }>;
+  attachments?: any[];
   toolCalls?: any[];
   toolName?: string;
 }
 
 export interface ChatRequestBody {
+  chatId?: string;
   cloudExecution?: CloudChatExecutionReference;
   messages?: ChatRequestMessage[];
   model: string;

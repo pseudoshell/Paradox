@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { executeScrapePage, executeMapPage } from '../research/client';
-import { normalizeSourceCollection } from '../research/source-normalization';
+import { isPublicWebUrl, normalizeSourceCollection } from '../research/source-normalization';
 
 export interface SearchResult {
   title: string;
@@ -192,6 +192,10 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
 
   // Intercept direct URLs and scrape directly
   if (isUrl(query)) {
+    if (!isPublicWebUrl(query)) {
+      console.warn(`[webSearch] Direct URL is private or internal: ${query}, skipping direct scrape.`);
+      return [];
+    }
     try {
       console.log(`[webSearch] Query is a direct URL. Scraping content directly: ${query}`);
       const content = await executeScrapePage(query, keys);
@@ -308,6 +312,12 @@ export const createBrowsePageTool = (keys: SearchKeys) => {
       url: z.string().url().describe('The absolute URL of the web page to scrape.'),
     }),
     execute: async ({ url }: { url: string }) => {
+      if (!isPublicWebUrl(url)) {
+        return {
+          url,
+          error: 'Target URL is a private, internal, or restricted network address and cannot be accessed.'
+        };
+      }
       try {
         const content = await executeScrapePage(url, keys);
         return {
@@ -332,6 +342,12 @@ export const createMapWebsiteTool = (keys: SearchKeys) => {
       limit: z.number().optional().default(20).describe('Maximum number of URLs/links to return.'),
     }),
     execute: async ({ url, limit }: { url: string; limit: number }) => {
+      if (!isPublicWebUrl(url)) {
+        return {
+          url,
+          error: 'Target URL is a private, internal, or restricted network address and cannot be mapped.'
+        };
+      }
       try {
         const links = await executeMapPage(url, keys, limit);
         return {
