@@ -197,33 +197,97 @@ export function useParadoxAutoResume({
         let hasStreamError = false;
         let streamErrorMessage: string | null = null;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        let flushRafId: number | null = null;
+        let flushTimerId: ReturnType<typeof setTimeout> | null = null;
+        let pendingFlush = false;
 
-          const textChunk = textDecoder.decode(value, { stream: true });
-          const events = streamDecoder.push(textChunk);
+        const doFlush = () => {
+          if (!pendingFlush || resumeController.signal.aborted) return;
+          pendingFlush = false;
+          const content = accumulatedContent;
+          setStreamingMessage(previous => {
+            if (!previous) return { id: assistantMessageId, role: 'assistant', content, status: 'streaming', model: streamModel };
+            if (previous.content === content) return previous;
+            return { ...previous, content };
+          });
+        };
 
-          for (const event of events) {
-            if (typeof event.id === 'number') {
-              lastReceivedSequenceRef.current = Math.max(lastReceivedSequenceRef.current, event.id);
+        const scheduleFlush = () => {
+          if (flushRafId !== null || flushTimerId !== null) return;
+          flushRafId = requestAnimationFrame(() => {
+            flushRafId = null;
+            if (flushTimerId !== null) {
+              clearTimeout(flushTimerId);
+              flushTimerId = null;
             }
-            if (event.type === 'content') {
-              accumulatedContent += event.content;
-              setStreamingMessage({
-                id: assistantMessageId,
-                role: 'assistant',
-                content: accumulatedContent,
-                status: 'streaming',
-                model: streamModel,
-              });
-            } else if (event.type === 'error') {
-              hasStreamError = true;
-              streamErrorMessage = event.error || 'The model response was interrupted.';
-            } else if (event.type === 'done' && event.messageId) {
-              serverSavedMessageId = event.messageId;
+            doFlush();
+          });
+          flushTimerId = setTimeout(() => {
+            flushTimerId = null;
+            if (flushRafId !== null) {
+              cancelAnimationFrame(flushRafId);
+              flushRafId = null;
             }
+            doFlush();
+          }, 250);
+        };
+
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible' && pendingFlush) {
+            if (flushRafId !== null) {
+              cancelAnimationFrame(flushRafId);
+              flushRafId = null;
+            }
+            if (flushTimerId !== null) {
+              clearTimeout(flushTimerId);
+              flushTimerId = null;
+            }
+            doFlush();
           }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        let isDone = false;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            const textChunk = textDecoder.decode(value, { stream: true });
+            const events = streamDecoder.push(textChunk);
+
+            for (const event of events) {
+              if (typeof event.id === 'number') {
+                lastReceivedSequenceRef.current = Math.max(lastReceivedSequenceRef.current, event.id);
+              }
+              if (event.type === 'content') {
+                accumulatedContent += event.content;
+                pendingFlush = true;
+                scheduleFlush();
+              } else if (event.type === 'error') {
+                hasStreamError = true;
+                streamErrorMessage = event.error || 'The model response was interrupted.';
+                isDone = true;
+                break;
+              } else if (event.type === 'done') {
+                if (event.messageId) {
+                  serverSavedMessageId = event.messageId;
+                }
+                isDone = true;
+                break;
+              }
+            }
+
+            if (isDone) break;
+          }
+
+          if (isDone) {
+            reader.cancel().catch(() => {});
+          }
+        } finally {
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          if (flushRafId !== null) cancelAnimationFrame(flushRafId);
+          if (flushTimerId !== null) clearTimeout(flushTimerId);
         }
 
         const remainingEvents = streamDecoder.finish();
@@ -253,48 +317,18 @@ export function useParadoxAutoResume({
         }
 
         if (accumulatedContent.trim()) {
-          try {
-            // Only persist to cloud if the server didn't already save it
-            if (!serverSavedMessageId) {
-              const cloudRes: any = await appendCloudMessage(chatId!, {
-                role: 'assistant',
-                content: accumulatedContent,
-              });
-              if (cloudRes?.message?.id) {
-                serverSavedMessageId = cloudRes.message.id;
-              }
-            }
-            const existingLocal = await db.messages
-              .where('chatId')
-              .equals(chatId!)
-              .reverse()
-              .first();
-            if (
-              !existingLocal ||
-              existingLocal.role !== 'assistant' ||
-              existingLocal.content.trim() !== accumulatedContent.trim()
-            ) {
-              await db.messages.add({
-                chatId: chatId!,
-                role: 'assistant',
-                content: accumulatedContent,
-                createdAt: Date.now(),
-              });
-            }
-            await db.chats.update(chatId!, { updatedAt: Date.now() });
-          } catch (persistErr) {
-            console.warn('[Paradox Stream] Auto-resume cloud persistence warning:', persistErr);
-          }
+          const resolvedId = serverSavedMessageId ?? assistantMessageId;
+          const capturedContent = accumulatedContent;
+          const currentModel = streamModel;
 
-          // Atomically update messages without destructive slicing
+          // 1. Instant UI finalization: clear cursor and reveal action buttons immediately
           setMessages((prev) => {
             const lastIndex = prev.length - 1;
             const hasTailAssistant = lastIndex >= 0 && prev[lastIndex]?.role === 'assistant';
-            const resolvedId = serverSavedMessageId ?? assistantMessageId;
             const finalMsg: ChatMessage = {
               id: resolvedId,
               role: 'assistant',
-              content: accumulatedContent,
+              content: capturedContent,
             };
 
             const nextMsgs = hasTailAssistant
@@ -307,18 +341,64 @@ export function useParadoxAutoResume({
               hasMore: false,
               messages: nextMsgs,
               oldestPosition: nextMsgs[0]?.position ?? null,
-              modelId: streamModel,
+              modelId: currentModel,
             });
 
             return nextMsgs;
           });
-        }
 
-        setStreamingMessage(null);
-        setIsLoadingState(false);
-        if (typeof window !== 'undefined') {
-          sessionStorage.removeItem(sessionKey);
-          sessionStorage.removeItem(modelSessionKey);
+          setStreamingMessage(null);
+          setIsLoadingState(false);
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
+
+          // 2. Asynchronous background persistence — never blocks UI responsiveness
+          void (async () => {
+            try {
+              let finalServerId = serverSavedMessageId;
+              // Only persist to cloud if the server didn't already save it
+              if (!finalServerId && chatId) {
+                const cloudRes: any = await appendCloudMessage(chatId, {
+                  role: 'assistant',
+                  content: capturedContent,
+                });
+                if (cloudRes?.message?.id) {
+                  finalServerId = cloudRes.message.id;
+                }
+              }
+              if (chatId) {
+                const existingLocal = await db.messages
+                  .where('chatId')
+                  .equals(chatId)
+                  .reverse()
+                  .first();
+                if (
+                  !existingLocal ||
+                  existingLocal.role !== 'assistant' ||
+                  existingLocal.content.trim() !== capturedContent.trim()
+                ) {
+                  await db.messages.add({
+                    chatId,
+                    role: 'assistant',
+                    content: capturedContent,
+                    createdAt: Date.now(),
+                  });
+                }
+                await db.chats.update(chatId, { updatedAt: Date.now() });
+              }
+            } catch (persistErr) {
+              console.warn('[Paradox Stream] Auto-resume cloud persistence warning:', persistErr);
+            }
+          })();
+        } else {
+          setStreamingMessage(null);
+          setIsLoadingState(false);
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(sessionKey);
+            sessionStorage.removeItem(modelSessionKey);
+          }
         }
       } catch (err) {
         const isUnloading = isPageUnloading();

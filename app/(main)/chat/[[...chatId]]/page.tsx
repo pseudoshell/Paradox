@@ -169,7 +169,13 @@ export default function ChatPage() {
     contentRef,
     showScrollButton,
     scrollToBottom,
-  } = useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCount: messages.length });
+  } = useChatScroll({
+    chatId,
+    isInitialView,
+    isLoadingRef,
+    isLoading,
+    messagesCount: messages.length,
+  });
   const {
     isLoadingHistory,
     sentinelRef,

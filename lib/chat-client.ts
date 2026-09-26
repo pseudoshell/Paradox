@@ -96,6 +96,7 @@ export const streamChatContent = async (
   const textDecoder = new TextDecoder();
   const streamDecoder = new ChatStreamDecoder();
   let serverCompletion: { messageId?: string; position?: number } | undefined;
+  let isStreamDone = false;
   const dispatchEvent = (event: ChatStreamEvent) => {
     if (event.type === 'content') {
       onToken(event.content);
@@ -103,6 +104,7 @@ export const streamChatContent = async (
       onArtifactEvent?.(event.artifact);
     } else if (event.type === 'done') {
       serverCompletion = { messageId: event.messageId, position: event.position };
+      isStreamDone = true;
     } else if (event.type === 'error') {
       const streamErr = new Error(event.error);
       (streamErr as any).isStreamError = true;
@@ -142,7 +144,11 @@ export const streamChatContent = async (
       }
 
       const chunkText = textDecoder.decode(value, { stream: true });
-      for (const event of streamDecoder.push(chunkText)) dispatchEvent(event);
+      for (const event of streamDecoder.push(chunkText)) {
+        dispatchEvent(event);
+        if (isStreamDone) break;
+      }
+      if (isStreamDone) break;
     }
   } catch (err: any) {
     const isUnloading = isPageUnloading();

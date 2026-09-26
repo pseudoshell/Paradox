@@ -501,7 +501,6 @@ export function useChatStreaming({
         );
       }
 
-      await documentProjector.settle();
       if (visibilityChangeHandler) {
         document.removeEventListener('visibilitychange', visibilityChangeHandler);
         visibilityChangeHandler = null;
@@ -523,68 +522,10 @@ export function useChatStreaming({
       if (!isCurrentAuthGeneration(requestGeneration)) {
         return;
       }
-      const finalArtifact = projectArtifact(finalContent, { force: true });
-      if (finalArtifact) await persistArtifact(finalArtifact);
-      if (!isCurrentAuthGeneration(requestGeneration)) return;
 
+      // 1. Instant UI completion: finalize state immediately so cursor vanishes and action bar reveals with zero delay
       let serverPosition: number | undefined = completionResult?.position;
       let authoritativeUpdatedAt: string | undefined;
-      if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
-        if (!completionResult?.messageId) {
-          try {
-            const cloudResult: any = await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
-            if (!isCurrentAuthGeneration(requestGeneration)) return;
-            serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
-            const cloudUpdatedAt = cloudResult?.message?.updatedAt || cloudResult?.message?.createdAt;
-            if (cloudUpdatedAt) {
-              authoritativeUpdatedAt = String(cloudUpdatedAt);
-              await db.chats.update(chatId, {
-                cloudUpdatedAt: authoritativeUpdatedAt,
-                lastSyncedAt: Date.now(),
-                updatedAt: Date.now(),
-              }).catch(() => {});
-            }
-          } catch (err) {
-            console.warn('Cloud assistant appendMessage failed, cached locally:', err);
-          }
-        }
-      }
-
-      if (!isCurrentAuthGeneration(requestGeneration)) return;
-
-      if (!isEphemeral) {
-        await db.chats.update(chatId, { updatedAt: Date.now() });
-        if (!isCurrentAuthGeneration(requestGeneration)) return;
-        try {
-          const existing = await db.messages
-            .where('chatId')
-            .equals(chatId)
-            .reverse()
-            .first();
-          if (existing && existing.role === 'assistant' && !existing.content) {
-            await db.messages.update(existing.id!, {
-              content: finalContent,
-            });
-          } else if (
-            existing &&
-            existing.role === 'assistant' &&
-            existing.content.trim() === finalContent.trim()
-          ) {
-            // Already recorded in local cache with identical content
-          } else {
-            await db.messages.add({
-              chatId,
-              content: finalContent,
-              createdAt: Date.now(),
-              role: 'assistant',
-            });
-          }
-        } catch {
-          // Ignore best-effort cache write errors
-        }
-      }
-
-      if (!isCurrentAuthGeneration(requestGeneration)) return;
 
       setMessages(previous => {
         const lastMsg = previous[previous.length - 1];
@@ -607,17 +548,81 @@ export function useChatStreaming({
         return updated;
       });
       setStreamingMessage(null);
+      setIsLoadingState(false);
+
       if (typeof window !== 'undefined' && chatId) {
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
       }
-      if (history.length === 0 && !isEphemeral) {
-        const titleQuery = userMsg.content.trim() ||
-          (userMsg.attachments?.[0]?.name ? `File: ${userMsg.attachments[0].name}` : '') ||
-          (userMsg.images?.[0] ? 'Image Query' : '') ||
-          (userMsg.pdfs?.[0]?.name ? `Document: ${userMsg.pdfs[0].name}` : 'New Chat');
-        void triggerTitleGeneration(chatId, titleQuery, modelId);
-      }
+
+      // 2. Asynchronous background persistence — never blocks UI responsiveness
+      void (async () => {
+        try {
+          await documentProjector.settle();
+          const finalArtifact = projectArtifact(finalContent, { force: true });
+          if (finalArtifact) await persistArtifact(finalArtifact);
+
+          if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
+            if (!completionResult?.messageId) {
+              try {
+                const cloudResult: any = await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
+                if (!isCurrentAuthGeneration(requestGeneration)) return;
+                serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
+                const cloudUpdatedAt = cloudResult?.message?.updatedAt || cloudResult?.message?.createdAt;
+                if (cloudUpdatedAt) {
+                  authoritativeUpdatedAt = String(cloudUpdatedAt);
+                  await db.chats.update(chatId, {
+                    cloudUpdatedAt: authoritativeUpdatedAt,
+                    lastSyncedAt: Date.now(),
+                    updatedAt: Date.now(),
+                  }).catch(() => {});
+                }
+              } catch (err) {
+                console.warn('Cloud assistant appendMessage failed, cached locally:', err);
+              }
+            }
+          }
+
+          if (!isEphemeral) {
+            await db.chats.update(chatId, { updatedAt: Date.now() });
+            try {
+              const existing = await db.messages
+                .where('chatId')
+                .equals(chatId)
+                .reverse()
+                .first();
+              if (existing && existing.role === 'assistant' && !existing.content) {
+                await db.messages.update(existing.id!, {
+                  content: finalContent,
+                });
+              } else if (
+                !existing ||
+                existing.role !== 'assistant' ||
+                existing.content.trim() !== finalContent.trim()
+              ) {
+                await db.messages.add({
+                  chatId,
+                  content: finalContent,
+                  createdAt: Date.now(),
+                  role: 'assistant',
+                });
+              }
+            } catch {
+              // Ignore best-effort cache write errors
+            }
+          }
+
+          if (history.length === 0 && !isEphemeral) {
+            const titleQuery = userMsg.content.trim() ||
+              (userMsg.attachments?.[0]?.name ? `File: ${userMsg.attachments[0].name}` : '') ||
+              (userMsg.images?.[0] ? 'Image Query' : '') ||
+              (userMsg.pdfs?.[0]?.name ? `Document: ${userMsg.pdfs[0].name}` : 'New Chat');
+            void triggerTitleGeneration(chatId, titleQuery, modelId);
+          }
+        } catch (err) {
+          console.warn('[Paradox Stream] Background persistence completed with warning:', err);
+        }
+      })();
     } catch (error: any) {
       const isUnloading = isPageUnloading();
       if (isUnloading) {

@@ -37,6 +37,7 @@ import type { SearchResultData } from './types';
 import { streamArtifactDocument } from './artifact-writer';
 import {
   publishStreamChunk,
+  publishStreamChunks,
   finishStreamPublishing,
   abortStreamPublishing,
   encodeDoneFrame,
@@ -96,6 +97,7 @@ export function createChatStreamResponse({
       let chunkSequence = 0;
       let isStreamError = false;
       let redisPublishChain: Promise<void> = Promise.resolve();
+      let pendingRedisChunks: { chunk: string; sequenceNumber?: number }[] = [];
       const safeEnqueue = (data: string) => {
         let framedData = data;
         let seq: number | undefined;
@@ -113,8 +115,14 @@ export function createChatStreamResponse({
           }
         }
         if (chatId && streamId && !isTemporary && !data.startsWith(':')) {
+          pendingRedisChunks.push({ chunk: framedData, sequenceNumber: seq });
           redisPublishChain = redisPublishChain
-            .then(() => publishStreamChunk(chatId, streamId, framedData, seq))
+            .then(async () => {
+              if (pendingRedisChunks.length === 0) return;
+              const batch = pendingRedisChunks;
+              pendingRedisChunks = [];
+              await publishStreamChunks(chatId, streamId, batch);
+            })
             .catch((err) => {
               console.warn('[Paradox Stream] Error buffering chunk to Redis:', err);
             });

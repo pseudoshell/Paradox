@@ -217,12 +217,22 @@ const streamTtlRefreshMap = new Map<string, number>();
  * long-running streams (like Deep Research) never expire mid-stream, while avoiding
  * excessive per-token EXPIRE overhead on Upstash.
  */
-export async function publishStreamChunk(
+export interface StreamChunkPayload {
+  chunk: string;
+  sequenceNumber?: number;
+}
+
+/**
+ * Publishes a batch of stream frames into Cloud Redis buffer and broadcasts to subscribers.
+ * Uses Redis pipelining (multi) to send rPush and publish for the entire batch in a single round-trip,
+ * eliminating the 20-30 tokens/second sequential network RTT bottleneck on Upstash.
+ */
+export async function publishStreamChunks(
   chatId: string,
   streamId: string,
-  chunk: string,
-  sequenceNumber?: number,
+  items: StreamChunkPayload[],
 ): Promise<void> {
+  if (items.length === 0) return;
   const clients = await getRedisStreamClients();
   if (!clients) return;
 
@@ -231,9 +241,11 @@ export async function publishStreamChunk(
   const pubSubKey = getStreamPubSubKey(chatId, streamId);
   const activeKey = getActiveStreamKey(chatId);
 
-  const framedChunk = (sequenceNumber !== undefined && !chunk.startsWith('id:'))
-    ? `id: ${sequenceNumber}\n${chunk}`
-    : chunk;
+  const framedChunks = items.map(({ chunk, sequenceNumber }) =>
+    sequenceNumber !== undefined && !chunk.startsWith('id:')
+      ? `id: ${sequenceNumber}\n${chunk}`
+      : chunk,
+  );
 
   const now = Date.now();
   const lastRefresh = streamTtlRefreshMap.get(bufferKey) ?? 0;
@@ -241,8 +253,10 @@ export async function publishStreamChunk(
 
   try {
     const multi = publisher.multi();
-    multi.rPush(bufferKey, framedChunk);
-    multi.publish(pubSubKey, framedChunk);
+    multi.rPush(bufferKey, framedChunks);
+    for (const framedChunk of framedChunks) {
+      multi.publish(pubSubKey, framedChunk);
+    }
     if (shouldRefreshTtl) {
       streamTtlRefreshMap.set(bufferKey, now);
       multi.expire(bufferKey, PARADOX_STREAM_TTL_SECONDS);
@@ -250,8 +264,21 @@ export async function publishStreamChunk(
     }
     await multi.exec();
   } catch (err) {
-    console.warn('[Paradox Stream] Failed to publish stream chunk:', err);
+    console.warn('[Paradox Stream] Failed to publish stream chunks:', err);
   }
+}
+
+/**
+ * Publishes a single stream frame into Cloud Redis buffer and broadcasts to subscribers.
+ * Delegates to publishStreamChunks for consistent, pipelined handling.
+ */
+export async function publishStreamChunk(
+  chatId: string,
+  streamId: string,
+  chunk: string,
+  sequenceNumber?: number,
+): Promise<void> {
+  return publishStreamChunks(chatId, streamId, [{ chunk, sequenceNumber }]);
 }
 
 /**

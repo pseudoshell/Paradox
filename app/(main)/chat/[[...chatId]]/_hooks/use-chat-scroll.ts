@@ -7,6 +7,7 @@ interface Options {
   chatId: string | null;
   isInitialView: boolean;
   isLoadingRef: MutableRefObject<boolean>;
+  isLoading?: boolean;
   messagesCount?: number;
 }
 
@@ -17,7 +18,7 @@ export function saveChatScrollPosition(chatId: string | null, scrollTop: number)
   chatScrollPositions.set(chatId, scrollTop);
 }
 
-export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCount = 0 }: Options) {
+export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, messagesCount = 0 }: Options) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -25,6 +26,8 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
   const initialScrollDoneRef = useRef<string | null>(null);
   const showButtonRef = useRef(false);
   const userTouchingRef = useRef(false);
+  const isProgrammaticScrollingRef = useRef(false);
+  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const measurementFrameRef = useRef<number | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
@@ -41,7 +44,9 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
         container.scrollHeight - (container.scrollTop + container.clientHeight),
       );
       const isAtBottom = distance <= 80;
-      isAutoScrollLockedRef.current = isAtBottom;
+      if (!isProgrammaticScrollingRef.current) {
+        isAutoScrollLockedRef.current = isAtBottom;
+      }
 
       const next = distance > 200 && container.scrollHeight > container.clientHeight + 200;
       if (next !== showButtonRef.current) {
@@ -60,6 +65,19 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
     setShowScrollButton(false);
     isAutoScrollLockedRef.current = true;
   }, [chatId]);
+
+  // When a new generation begins, re-lock auto-scroll to bottom
+  const prevLoadingRef = useRef(false);
+  useEffect(() => {
+    if (isLoading && !prevLoadingRef.current) {
+      isAutoScrollLockedRef.current = true;
+      const c = scrollContainerRef.current;
+      if (c) {
+        c.scrollTop = c.scrollHeight;
+      }
+    }
+    prevLoadingRef.current = !!isLoading;
+  }, [isLoading]);
 
   // Synchronous layout anchor to saved position or bottom before browser paint
   useLayoutEffect(() => {
@@ -86,9 +104,22 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
     if (isInitialView) return;
     const handleScroll = () => {
       const container = scrollContainerRef.current;
-      if (container && chatId) {
-        const isAtBottom = container.scrollHeight - (container.scrollTop + container.clientHeight) <= 80;
-        chatScrollPositions.set(chatId, isAtBottom ? -1 : container.scrollTop);
+      if (container) {
+        const distance = Math.max(
+          0,
+          container.scrollHeight - (container.scrollTop + container.clientHeight),
+        );
+        const isAtBottom = distance <= 80;
+        if (!isProgrammaticScrollingRef.current) {
+          isAutoScrollLockedRef.current = isAtBottom;
+        } else if (isAtBottom) {
+          isProgrammaticScrollingRef.current = false;
+          isAutoScrollLockedRef.current = true;
+        }
+
+        if (chatId) {
+          chatScrollPositions.set(chatId, isAtBottom ? -1 : container.scrollTop);
+        }
       }
 
       const isTouchViewport = window.innerWidth < 1024
@@ -103,18 +134,50 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
       }
       measureScrollState();
     };
-    const touchStart = () => { userTouchingRef.current = true; };
-    const touchEnd = () => { userTouchingRef.current = false; };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) {
+        // Explicit user intent to scroll upward
+        isProgrammaticScrollingRef.current = false;
+        isAutoScrollLockedRef.current = false;
+      }
+    };
+
+    let touchStartY = 0;
+    const touchStart = (e: TouchEvent) => {
+      userTouchingRef.current = true;
+      if (e.touches.length > 0) {
+        touchStartY = e.touches[0].clientY;
+      }
+    };
+    const touchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        const deltaY = e.touches[0].clientY - touchStartY;
+        // Finger dragging downward scrolls viewport upward
+        if (deltaY > 8) {
+          isProgrammaticScrollingRef.current = false;
+          isAutoScrollLockedRef.current = false;
+        }
+      }
+    };
+    const touchEnd = () => {
+      userTouchingRef.current = false;
+    };
+
     const container = scrollContainerRef.current;
     if (!container) return;
     measureScrollState();
     container.addEventListener('scroll', handleScroll, { passive: true });
+    container.addEventListener('wheel', handleWheel, { passive: true });
     container.addEventListener('touchstart', touchStart, { passive: true });
+    container.addEventListener('touchmove', touchMove, { passive: true });
     container.addEventListener('touchend', touchEnd, { passive: true });
     container.addEventListener('touchcancel', touchEnd, { passive: true });
     return () => {
       container.removeEventListener('scroll', handleScroll);
+      container.removeEventListener('wheel', handleWheel);
       container.removeEventListener('touchstart', touchStart);
+      container.removeEventListener('touchmove', touchMove);
       container.removeEventListener('touchend', touchEnd);
       container.removeEventListener('touchcancel', touchEnd);
     };
@@ -134,10 +197,9 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
         const c = scrollContainerRef.current;
         if (!c) return;
 
-        // When actively streaming new assistant tokens OR locked to the bottom, keep pinned to bottom as content expands
-        if (isLoadingRef.current || isAutoScrollLockedRef.current) {
+        // Keep pinned to the bottom ONLY when auto-scroll is locked (user has not scrolled up)
+        if (isAutoScrollLockedRef.current) {
           c.scrollTop = c.scrollHeight;
-          isAutoScrollLockedRef.current = true;
         }
         measureScrollState();
       });
@@ -147,17 +209,33 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, messagesCou
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       observer.disconnect();
     };
-  }, [chatId, isInitialView, isLoadingRef, measureScrollState]);
+  }, [chatId, isInitialView, measureScrollState]);
 
   useEffect(() => () => {
     if (measurementFrameRef.current !== null) {
       cancelAnimationFrame(measurementFrameRef.current);
     }
+    if (programmaticScrollTimerRef.current !== null) {
+      clearTimeout(programmaticScrollTimerRef.current);
+    }
   }, []);
 
   const scrollToBottom = useCallback(() => {
     isAutoScrollLockedRef.current = true;
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    isProgrammaticScrollingRef.current = true;
+    if (programmaticScrollTimerRef.current !== null) {
+      clearTimeout(programmaticScrollTimerRef.current);
+    }
+    programmaticScrollTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollingRef.current = false;
+    }, 600);
+
+    const container = scrollContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
     measureScrollState();
   }, [measureScrollState]);
 
