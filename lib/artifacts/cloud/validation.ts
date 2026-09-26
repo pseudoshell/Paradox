@@ -105,6 +105,7 @@ export function parseListArtifactVersionsQuery(
 export function parseCreateArtifactRequest(value: unknown): CreateArtifactRequest {
   try {
     const parsed = z.object({
+      artifactId: productIdSchema.optional(),
       artifactMetadata: metadataSchema.default({}),
       chatId: productIdSchema,
       content: z.string(),
@@ -119,11 +120,17 @@ export function parseCreateArtifactRequest(value: unknown): CreateArtifactReques
     }).strict().parse(value);
     assertByteLength(parsed.content, MAX_CONTENT_BYTES);
     return {
-      ...parsed,
+      ...(parsed.artifactId ? { artifactId: parsed.artifactId as ProductId } : {}),
       artifactMetadata: normalizeMetadata(parsed.artifactMetadata),
       chatId: parsed.chatId as ProductId,
+      content: parsed.content,
+      contentFormat: parsed.contentFormat,
+      idempotencyKey: parsed.idempotencyKey,
+      kind: parsed.kind,
       sourceMessageId: parsed.sourceMessageId as ProductId | null,
       sourceRunId: parsed.sourceRunId as ProductId | null,
+      status: parsed.status,
+      title: parsed.title,
       versionMetadata: normalizeMetadata(parsed.versionMetadata),
     };
   } catch (error) {

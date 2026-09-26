@@ -20,6 +20,47 @@ interface StreamArtifactDocumentOptions {
   onDelta: (delta: string) => void;
 }
 
+function buildAlternatingMessages(
+  history: readonly any[],
+  request: ArtifactRequest,
+): any[] {
+  const documentPrompt = [
+    `Write the artifact titled "${request.title}".`,
+    request.instructions,
+  ].join('\n\n');
+
+  if (!history || history.length === 0) {
+    return [{ role: 'user' as const, content: documentPrompt }];
+  }
+
+  const cleanHistory = [...history];
+  const last = cleanHistory[cleanHistory.length - 1];
+
+  // If the last message is from user (which is standard when user prompts for an artifact),
+  // insert an assistant acknowledgement turn first to ensure strict user -> assistant -> user alternation.
+  if (last?.role === 'user') {
+    return [
+      ...cleanHistory,
+      {
+        role: 'assistant' as const,
+        content: `I will create the artifact document titled "${request.title}".`,
+      },
+      {
+        role: 'user' as const,
+        content: documentPrompt,
+      },
+    ];
+  }
+
+  return [
+    ...cleanHistory,
+    {
+      role: 'user' as const,
+      content: documentPrompt,
+    },
+  ];
+}
+
 export async function streamArtifactDocument({
   model,
   messages,
@@ -27,18 +68,11 @@ export async function streamArtifactDocument({
   providerOptions,
   onDelta,
 }: StreamArtifactDocumentOptions): Promise<void> {
+  const preparedMessages = buildAlternatingMessages(messages, request);
+
   const writer = streamText({
     model,
-    messages: [
-      ...messages,
-      {
-        role: 'user' as const,
-        content: [
-          `Write the artifact titled "${request.title}".`,
-          request.instructions,
-        ].join('\n\n'),
-      },
-    ],
+    messages: preparedMessages,
     system: ARTIFACT_WRITER_SYSTEM_PROMPT,
     maxRetries: 2,
     providerOptions,

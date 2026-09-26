@@ -19,6 +19,7 @@ interface ArtifactProjectionState {
 interface CreateArtifactStreamProjectorOptions {
   chatId: string;
   messageId: number;
+  ephemeral?: boolean;
 }
 
 export interface ArtifactStreamProjector {
@@ -29,6 +30,7 @@ export interface ArtifactStreamProjector {
 export function createArtifactStreamProjector({
   chatId,
   messageId,
+  ephemeral = false,
 }: CreateArtifactStreamProjectorOptions): ArtifactStreamProjector {
   const states = new Map<string, ArtifactProjectionState>();
   const dirtyArtifactIds = new Set<string>();
@@ -70,6 +72,10 @@ export function createArtifactStreamProjector({
 
   const persist = (state: ArtifactProjectionState) => {
     state.lastPersistedAt = state.updatedAt;
+    if (ephemeral || chatId === 'temporary') {
+      publish(state);
+      return;
+    }
     const input = {
       id: state.artifactId,
       chatId,

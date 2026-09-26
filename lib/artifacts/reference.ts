@@ -20,12 +20,23 @@ export function ensureArtifactReferences(
   content: string,
   artifactIds: Iterable<string>,
 ): string {
-  const existingIds = new Set(
-    Array.from(content.matchAll(ARTIFACT_REFERENCE_PATTERN), match => match[1]),
-  );
+  if (!content) return '';
+  if (!artifactIds) return content;
+
+  const idArray = Array.isArray(artifactIds)
+    ? artifactIds
+    : Array.from(artifactIds);
+  if (idArray.length === 0) return content;
+
+  const hasRefMarker = content.includes('<artifact-ref');
+  const existingIds = hasRefMarker
+    ? new Set(
+        Array.from(content.matchAll(ARTIFACT_REFERENCE_PATTERN), match => match[1]),
+      )
+    : new Set<string>();
   let nextContent = content;
 
-  for (const artifactId of Array.from(artifactIds)) {
+  for (const artifactId of idArray) {
     if (!artifactId || existingIds.has(artifactId)) continue;
     nextContent += serializeArtifactReference(artifactId);
     existingIds.add(artifactId);

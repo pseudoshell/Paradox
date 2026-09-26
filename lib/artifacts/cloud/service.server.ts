@@ -24,20 +24,20 @@ export class CloudArtifactPersistenceService {
       requireServerActorContext,
   ) {}
 
-  async create(input: unknown) {
+  async create(input: unknown, contextOverride?: ActorContext) {
     const request = parseCreateArtifactRequest(input);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.create(context, {
       ...request,
-      artifactId: createProductId(),
+      artifactId: request.artifactId ?? createProductId(),
       requestHash: await computeCanonicalSha256(request),
       versionId: createProductId(),
     });
   }
 
-  async addVersion(input: unknown) {
+  async addVersion(input: unknown, contextOverride?: ActorContext) {
     const request = parseAddArtifactVersionRequest(input);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.addVersion(context, {
       ...request,
       requestHash: await computeCanonicalSha256(request),
@@ -45,15 +45,15 @@ export class CloudArtifactPersistenceService {
     });
   }
 
-  async read(artifactId: unknown) {
+  async read(artifactId: unknown, contextOverride?: ActorContext) {
     const parsedArtifactId = parseArtifactId(artifactId);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.read(context, parsedArtifactId);
   }
 
-  async readVersion(input: unknown) {
+  async readVersion(input: unknown, contextOverride?: ActorContext) {
     const reference = parseArtifactVersionReference(input);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.readVersion(
       context,
       reference.artifactId,
@@ -61,15 +61,15 @@ export class CloudArtifactPersistenceService {
     );
   }
 
-  async list(query: unknown) {
+  async list(query: unknown, contextOverride?: ActorContext) {
     const parsedQuery = parseListArtifactsQuery(query);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.list(context, parsedQuery);
   }
 
-  async listVersions(query: unknown) {
+  async listVersions(query: unknown, contextOverride?: ActorContext) {
     const parsedQuery = parseListArtifactVersionsQuery(query);
-    const context = await this.resolveContext();
+    const context = contextOverride ?? (await this.resolveContext());
     return this.repository.listVersions(context, parsedQuery);
   }
 }

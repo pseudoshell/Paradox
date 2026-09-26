@@ -83,6 +83,7 @@ export interface ListArtifactVersionsQuery {
 }
 
 export interface CreateArtifactRequest {
+  artifactId?: ProductId;
   artifactMetadata: ArtifactMetadata;
   chatId: ProductId;
   content: string;

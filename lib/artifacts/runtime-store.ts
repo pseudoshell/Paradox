@@ -79,3 +79,22 @@ function notifyChat(chatId: string): void {
   }
   chatListeners.get(chatId)?.forEach(listener => listener());
 }
+
+export function clearRuntimeArtifacts(): void {
+  const chatIds = Array.from(chatSnapshots.keys());
+  const artifactIds = Array.from(snapshots.keys());
+
+  snapshots.clear();
+  chatSnapshots.clear();
+
+  artifactIds.forEach((id) => {
+    listeners.get(id)?.forEach((listener) => listener());
+  });
+  chatIds.forEach((chatId) => {
+    chatListeners.get(chatId)?.forEach((listener) => listener());
+  });
+
+  listeners.clear();
+  chatListeners.clear();
+}
+
