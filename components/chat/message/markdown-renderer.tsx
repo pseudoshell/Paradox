@@ -11,6 +11,7 @@ import { GenerativeUIRegistry } from '../generative-ui/registry';
 import { parseGenerativeUIContent } from '@/utils/generative-ui-parser';
 import { groupCitationChildren, MarkdownLink } from './citation-pills';
 import { MessageMarkdownContext, useMessageMarkdownContext } from './markdown-context';
+import { cn } from '@/lib/utils';
 
 const MarkdownParagraph = memo(({ children }: { children?: ReactNode }) => {
   const context = useMessageMarkdownContext();
@@ -55,42 +56,59 @@ const MarkdownPre = memo(({ children }: { children?: ReactNode }) => <>{children
 MarkdownPre.displayName = 'MarkdownPre';
 
 const MarkdownTableHead = memo(({ children }: { children?: ReactNode }) => (
-  <thead className="bg-zinc-50/90 text-zinc-600 dark:bg-[hsl(var(--surface-subtle))] dark:text-zinc-300/80">
+  <thead className="bg-zinc-50/90 dark:bg-white/[0.045]">
     {children}
   </thead>
 ));
 MarkdownTableHead.displayName = 'MarkdownTableHead';
 
 const MarkdownTableBody = memo(({ children }: { children?: ReactNode }) => (
-  <tbody className="bg-white dark:bg-[hsl(var(--surface-panel))] [&>tr:nth-child(even)]:bg-zinc-50/45 dark:[&>tr:nth-child(even)]:bg-[hsl(var(--surface-raised)/0.28)] [&>tr:not(:last-child)>*]:border-b [&>tr:not(:last-child)>*]:border-zinc-200/65 dark:[&>tr:not(:last-child)>*]:border-white/[0.055]">
+  <tbody className="divide-y divide-zinc-200/50 bg-white dark:divide-white/[0.055] dark:bg-transparent">
     {children}
   </tbody>
 ));
 MarkdownTableBody.displayName = 'MarkdownTableBody';
 
-const MarkdownTableRow = memo(({ children }: { children?: ReactNode }) => <tr>{children}</tr>);
+const MarkdownTableRow = memo(({ children }: { children?: ReactNode }) => (
+  <tr className="transition-colors hover:bg-zinc-500/[0.045] dark:hover:bg-white/[0.03]">
+    {children}
+  </tr>
+));
 MarkdownTableRow.displayName = 'MarkdownTableRow';
 
-const MarkdownTableHeaderCell = memo(({ children, style, ...props }: any) => (
-  <th
-    className="min-w-[13rem] max-w-[30rem] whitespace-normal break-words border-b border-zinc-200/75 px-4 py-2.5 text-left text-[11.5px] font-medium leading-4 tracking-normal text-zinc-600 first:min-w-[9rem] first:max-w-[14rem] dark:border-white/[0.06] dark:text-zinc-300/80 [overflow-wrap:anywhere]"
-    style={{ ...style, ...props.style, textAlign: 'left' }}
-    {...props}
-  >
-    {children}
-  </th>
-));
+const MarkdownTableHeaderCell = memo(({ children, style, align, node, ...props }: any) => {
+  const textAlign = align || style?.textAlign || props.style?.textAlign || 'left';
+  return (
+    <th
+      scope="col"
+      className={cn(
+        'whitespace-nowrap border-b border-zinc-200/70 px-2.5 py-2 align-bottom text-left text-[11.5px] font-medium leading-[1.45] text-zinc-500 sm:px-3.5 sm:text-[12px] dark:border-white/[0.07] dark:text-zinc-400',
+        textAlign === 'right' ? 'text-right tabular-nums' : textAlign === 'center' ? 'text-center' : 'text-left'
+      )}
+      style={{ ...style, ...props.style, textAlign }}
+      {...props}
+    >
+      {children}
+    </th>
+  );
+});
 MarkdownTableHeaderCell.displayName = 'MarkdownTableHeaderCell';
 
-const MarkdownTableCell = memo(({ children, style, ...props }: any) => (
-  <td
-    className="min-w-[13rem] max-w-[30rem] whitespace-normal break-words px-4 py-3 text-left align-top text-[13px] leading-[1.55] text-zinc-600 first:min-w-[9rem] first:max-w-[14rem] first:font-medium first:text-zinc-800 dark:text-zinc-300/75 dark:first:text-zinc-200 [overflow-wrap:anywhere]"
-    style={{ ...style, ...props.style, textAlign: 'left' }}
-    {...props}
-  >
-    {children}
-  </td>
-));
+const MarkdownTableCell = memo(({ children, style, align, node, ...props }: any) => {
+  const textAlign = align || style?.textAlign || props.style?.textAlign || 'left';
+  return (
+    <td
+      className={cn(
+        'min-w-[6.5rem] break-words px-2.5 py-2 align-top text-[13px] leading-[1.55] text-zinc-700 sm:min-w-[7rem] sm:px-3.5 sm:text-[13.5px] dark:text-zinc-300',
+        textAlign === 'right' ? 'text-right tabular-nums' : textAlign === 'center' ? 'text-center' : 'text-left'
+      )}
+      style={{ ...style, ...props.style, textAlign }}
+      {...props}
+    >
+      {children}
+    </td>
+  );
+});
 MarkdownTableCell.displayName = 'MarkdownTableCell';
 
 const markdownComponents = {

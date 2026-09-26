@@ -10,6 +10,7 @@ const config: Config = {
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  blocklist: ['[-:T]'],
   theme: {
     extend: {
       backgroundImage: {
