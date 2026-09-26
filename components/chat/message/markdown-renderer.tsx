@@ -56,21 +56,17 @@ const MarkdownPre = memo(({ children }: { children?: ReactNode }) => <>{children
 MarkdownPre.displayName = 'MarkdownPre';
 
 const MarkdownTableHead = memo(({ children }: { children?: ReactNode }) => (
-  <thead className="bg-zinc-50/90 dark:bg-white/[0.045]">
-    {children}
-  </thead>
+  <thead>{children}</thead>
 ));
 MarkdownTableHead.displayName = 'MarkdownTableHead';
 
 const MarkdownTableBody = memo(({ children }: { children?: ReactNode }) => (
-  <tbody className="divide-y divide-zinc-200/50 bg-white dark:divide-white/[0.055] dark:bg-transparent">
-    {children}
-  </tbody>
+  <tbody>{children}</tbody>
 ));
 MarkdownTableBody.displayName = 'MarkdownTableBody';
 
 const MarkdownTableRow = memo(({ children }: { children?: ReactNode }) => (
-  <tr className="transition-colors hover:bg-zinc-500/[0.045] dark:hover:bg-white/[0.03]">
+  <tr className="border-b border-zinc-200/60 transition-colors last:border-b-0 hover:bg-zinc-500/[0.03] dark:border-white/[0.07] dark:hover:bg-white/[0.02]">
     {children}
   </tr>
 ));
@@ -82,7 +78,7 @@ const MarkdownTableHeaderCell = memo(({ children, style, align, node, ...props }
     <th
       scope="col"
       className={cn(
-        'whitespace-nowrap border-b border-zinc-200/70 px-2.5 py-2 align-bottom text-left text-[11.5px] font-medium leading-[1.45] text-zinc-500 sm:px-3.5 sm:text-[12px] dark:border-white/[0.07] dark:text-zinc-400',
+        'whitespace-nowrap border-b border-zinc-300/70 pb-2.5 pt-1 pr-8 text-left align-bottom text-[14px] font-normal leading-[1.4] text-zinc-900 dark:border-white/[0.13] dark:text-zinc-100',
         textAlign === 'right' ? 'text-right tabular-nums' : textAlign === 'center' ? 'text-center' : 'text-left'
       )}
       style={{ ...style, ...props.style, textAlign }}
@@ -99,7 +95,7 @@ const MarkdownTableCell = memo(({ children, style, align, node, ...props }: any)
   return (
     <td
       className={cn(
-        'min-w-[6.5rem] break-words px-2.5 py-2 align-top text-[13px] leading-[1.55] text-zinc-700 sm:min-w-[7rem] sm:px-3.5 sm:text-[13.5px] dark:text-zinc-300',
+        'break-words py-3 pr-8 align-middle text-[14px] leading-[1.55] text-zinc-800 dark:text-zinc-100',
         textAlign === 'right' ? 'text-right tabular-nums' : textAlign === 'center' ? 'text-center' : 'text-left'
       )}
       style={{ ...style, ...props.style, textAlign }}
