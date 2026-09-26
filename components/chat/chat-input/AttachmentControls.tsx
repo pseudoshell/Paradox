@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ref } from 'react';
-import { FileText, Image, Plus, Puzzle } from 'lucide-react';
+import { Paperclip, Plus, Puzzle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -64,7 +64,7 @@ export function AttachmentControls(props: Props) {
         ref={props.fileInputRef}
         onChange={props.onFileUpload}
         className="hidden"
-        accept=".png,.jpg,.jpeg,.gif,.webp,.pdf"
+        accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.py,.ts,.tsx,.js,.jsx,.json,.csv,.sql,.yaml,.yml,.xml,.sh,.env,.xyz"
         multiple
       />
       {props.isMobile ? (
@@ -119,14 +119,14 @@ export function AttachmentControls(props: Props) {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute bottom-12 left-0 w-[200px] bg-popover border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5 select-none"
+            className="absolute bottom-12 left-0 w-[210px] bg-popover border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5 select-none"
           >
             <div className="flex flex-col">
-              <MenuButton onClick={() => props.onAttach('image')} icon={<Image className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
-                Upload image
-              </MenuButton>
-              <MenuButton onClick={() => props.onAttach('pdf')} icon={<FileText className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />}>
-                Upload document
+              <MenuButton
+                onClick={() => props.onAttach('all')}
+                icon={<Paperclip className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0" strokeWidth={1.5} />}
+              >
+                Upload files
               </MenuButton>
             </div>
             <Divider />
@@ -172,8 +172,8 @@ export function AttachmentControls(props: Props) {
       <MobileAttachSheet
         isOpen={props.showMobileSheet}
         onClose={() => props.setShowMobileSheet(false)}
-        onAttachImage={() => props.onAttach('image')}
-        onAttachDocument={() => props.onAttach('pdf')}
+        onAttachImage={() => props.onAttach('all')}
+        onAttachDocument={() => props.onAttach('all')}
         searchEnabled={props.searchEnabled}
         onToggleSearch={props.onToggleSearch}
         researchEnabled={props.researchEnabled}

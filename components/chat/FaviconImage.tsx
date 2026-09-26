@@ -22,7 +22,9 @@ const getFavicon = (domain: string): Promise<string | null> => {
     try {
       const googleFavicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
       const proxiedFavicon = `/api/proxy-image?url=${encodeURIComponent(googleFavicon)}`;
-      const res = await fetch(proxiedFavicon);
+      const res = await fetch(proxiedFavicon, {
+        signal: AbortSignal.timeout(6000),
+      });
 
       if (!res.ok) {
         memoryFaviconCache.set(domain, 'FAILED');
