@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  getActiveUserId,
+  getAuthGeneration,
+  isCurrentAuthGeneration,
+} from '@/lib/auth/client-storage';
+import {
   CloudCredentialApiError,
   createCloudCredential,
   listCloudCredentials,
@@ -12,20 +17,66 @@ import {
   type RotateCloudCredentialInput,
 } from '@/lib/credentials/client';
 
+interface CloudCredentialsCache {
+  credentials: CloudCredentialMetadata[];
+  generation: number;
+  userId: string | null;
+}
+
+let credentialsMemoryCache: CloudCredentialsCache | null = null;
+let inFlightLoadPromise: Promise<CloudCredentialMetadata[]> | null = null;
+
+export function resetCloudCredentialsCache(): void {
+  credentialsMemoryCache = null;
+  inFlightLoadPromise = null;
+}
+
 export function useCloudCredentials() {
   const mountedRef = useRef(false);
-  const [credentials, setCredentials] = useState<CloudCredentialMetadata[]>([]);
+  const currentGen = getAuthGeneration();
+  const currentUserId = getActiveUserId();
+
+  const isCacheValid =
+    credentialsMemoryCache !== null &&
+    credentialsMemoryCache.generation === currentGen &&
+    credentialsMemoryCache.userId === currentUserId;
+
+  const [credentials, setCredentials] = useState<CloudCredentialMetadata[]>(
+    () => (isCacheValid ? credentialsMemoryCache!.credentials : []),
+  );
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !isCacheValid);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setError(null);
-    setIsLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, force = false) => {
+    const requestGen = getAuthGeneration();
+    const activeUser = getActiveUserId();
+    const hasValidCache =
+      credentialsMemoryCache !== null &&
+      credentialsMemoryCache.generation === requestGen &&
+      credentialsMemoryCache.userId === activeUser;
+
+    if (!hasValidCache || force) {
+      setError(null);
+      setIsLoading(true);
+    }
+
     try {
-      const nextCredentials = await listCloudCredentials(signal);
-      if (mountedRef.current) {
-        setCredentials(nextCredentials);
+      if (!inFlightLoadPromise) {
+        inFlightLoadPromise = listCloudCredentials(signal).finally(() => {
+          inFlightLoadPromise = null;
+        });
+      }
+      const nextCredentials = await inFlightLoadPromise;
+      if (isCurrentAuthGeneration(requestGen)) {
+        credentialsMemoryCache = {
+          credentials: nextCredentials,
+          generation: requestGen,
+          userId: activeUser,
+        };
+        if (mountedRef.current) {
+          setCredentials(nextCredentials);
+        }
       }
     } catch (loadError) {
       if (
@@ -34,11 +85,11 @@ export function useCloudCredentials() {
       ) {
         return;
       }
-      if (mountedRef.current) {
+      if (mountedRef.current && isCurrentAuthGeneration(requestGen)) {
         setError(toUserMessage(loadError));
       }
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && isCurrentAuthGeneration(requestGen)) {
         setIsLoading(false);
       }
     }
@@ -54,13 +105,40 @@ export function useCloudCredentials() {
     };
   }, [load]);
 
+  useEffect(() => {
+    const handleAuthChange = () => {
+      resetCloudCredentialsCache();
+      if (mountedRef.current) {
+        setCredentials([]);
+        setError(null);
+        void load(undefined, true);
+      }
+    };
+    window.addEventListener('paradox:auth-changed', handleAuthChange);
+    return () => {
+      window.removeEventListener('paradox:auth-changed', handleAuthChange);
+    };
+  }, [load]);
+
   const create = useCallback(async (input: CreateCloudCredentialInput) => {
     setError(null);
     setPendingAction('create');
     try {
       const credential = await createCloudCredential(input);
+      const requestGen = getAuthGeneration();
+      const activeUser = getActiveUserId();
       if (mountedRef.current) {
-        setCredentials((current) => [credential, ...current]);
+        setCredentials((current) => {
+          const updated = [credential, ...current];
+          if (isCurrentAuthGeneration(requestGen)) {
+            credentialsMemoryCache = {
+              credentials: updated,
+              generation: requestGen,
+              userId: activeUser,
+            };
+          }
+          return updated;
+        });
       }
       return credential;
     } catch (mutationError) {
@@ -81,10 +159,20 @@ export function useCloudCredentials() {
       setPendingAction(`rotate:${credentialId}`);
       try {
         const credential = await rotateCloudCredential(credentialId, input);
+        const requestGen = getAuthGeneration();
+        const activeUser = getActiveUserId();
         if (mountedRef.current) {
-          setCredentials((current) =>
-            replaceCredential(current, credential),
-          );
+          setCredentials((current) => {
+            const updated = replaceCredential(current, credential);
+            if (isCurrentAuthGeneration(requestGen)) {
+              credentialsMemoryCache = {
+                credentials: updated,
+                generation: requestGen,
+                userId: activeUser,
+              };
+            }
+            return updated;
+          });
         }
         return credential;
       } catch (mutationError) {
@@ -106,8 +194,20 @@ export function useCloudCredentials() {
     setPendingAction(`revoke:${credentialId}`);
     try {
       const credential = await revokeCloudCredential(credentialId);
+      const requestGen = getAuthGeneration();
+      const activeUser = getActiveUserId();
       if (mountedRef.current) {
-        setCredentials((current) => replaceCredential(current, credential));
+        setCredentials((current) => {
+          const updated = replaceCredential(current, credential);
+          if (isCurrentAuthGeneration(requestGen)) {
+            credentialsMemoryCache = {
+              credentials: updated,
+              generation: requestGen,
+              userId: activeUser,
+            };
+          }
+          return updated;
+        });
       }
       return credential;
     } catch (mutationError) {

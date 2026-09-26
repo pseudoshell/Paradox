@@ -185,3 +185,36 @@ export async function logoutAction(): Promise<never> {
   await supabase.auth.signOut({ scope: 'local' });
   redirect('/login');
 }
+
+export async function getCurrentUserEmail(): Promise<string | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getClaims();
+    const claims = data?.claims;
+    if (typeof claims === 'object' && claims !== null) {
+      if ('email' in claims && typeof claims.email === 'string' && claims.email.length > 0) {
+        return claims.email;
+      }
+      if (
+        'user_metadata' in claims &&
+        typeof claims.user_metadata === 'object' &&
+        claims.user_metadata !== null &&
+        'email' in claims.user_metadata &&
+        typeof (claims.user_metadata as Record<string, unknown>).email === 'string'
+      ) {
+        return (claims.user_metadata as Record<string, unknown>).email as string;
+      }
+    }
+    const { data: userData } = await supabase.auth.getUser();
+    if (userData.user?.email) {
+      return userData.user.email;
+    }
+    if (typeof userData.user?.user_metadata?.email === 'string') {
+      return userData.user.user_metadata.email;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+

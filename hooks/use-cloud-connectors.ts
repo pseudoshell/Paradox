@@ -10,6 +10,7 @@ import {
 } from '@/lib/connectors/client';
 import type { ConnectorCatalogRecord, ConnectorInstallationRecord } from '@/lib/connectors/types';
 import type { ConnectorToolRecord } from '@/lib/connectors/tool-repository';
+import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 
 export interface CloudMcpIntegration extends MCPIntegration {
   catalogId: string;
@@ -35,6 +36,17 @@ let snapshot: ConnectorSnapshot = {
   tools: new Map(),
 };
 const serverSnapshot: ConnectorSnapshot = snapshot;
+
+export function resetCloudConnectors(): void {
+  inFlight = null;
+  refreshRequested = false;
+  updateSnapshot({
+    error: null,
+    installations: [],
+    loading: true,
+    tools: new Map(),
+  });
+}
 
 export function notifyCloudConnectorsChanged(): void {
   void loadCloudState(true);
@@ -106,16 +118,25 @@ export function useCloudConnectors() {
   };
 }
 
+function handleAuthChanged(): void {
+  resetCloudConnectors();
+  void loadCloudState(true);
+}
+
 function subscribe(listener: () => void): () => void {
   const wasEmpty = listeners.size === 0;
   listeners.add(listener);
-  if (wasEmpty) {
+  if (wasEmpty && typeof window !== 'undefined') {
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('paradox:auth-changed', handleAuthChanged);
     void loadCloudState();
   }
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('focus', handleFocus);
+    if (listeners.size === 0 && typeof window !== 'undefined') {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('paradox:auth-changed', handleAuthChanged);
+    }
   };
 }
 
@@ -139,10 +160,14 @@ function loadCloudState(force = false): Promise<void> {
   if (!force && !snapshot.loading && snapshot.catalog.length > 0) {
     return Promise.resolve();
   }
+  const requestGeneration = getAuthGeneration();
   inFlight = Promise.all([
     listCloudConnectorCatalog(),
     listCloudConnectorInstallations(),
   ]).then(([catalogPage, installationPage]) => {
+    if (!isCurrentAuthGeneration(requestGeneration)) {
+      return;
+    }
     const activeIds = new Set<string>(installationPage.items.map(item => item.id));
     const nextTools = new Map(snapshot.tools);
     for (const id of Array.from(nextTools.keys())) {
@@ -156,6 +181,9 @@ function loadCloudState(force = false): Promise<void> {
       tools: nextTools,
     });
   }).catch(cause => {
+    if (!isCurrentAuthGeneration(requestGeneration)) {
+      return;
+    }
     updateSnapshot({
       error: cause instanceof Error ? cause.message : 'Connectors are unavailable.',
       loading: false,

@@ -1,4 +1,5 @@
 export type SettingsTabId =
+  | 'profile'
   | 'appearance'
   | 'cloud-byok';
 

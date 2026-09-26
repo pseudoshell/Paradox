@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCloudCredentials } from '@/hooks/use-cloud-credentials';
+import { getActiveUserId } from '@/lib/auth/client-storage';
 import { cn } from '@/lib/utils';
 import {
   setModelCredentialPreference,
@@ -81,6 +82,7 @@ export function CloudByokTab() {
   const [rotationSecret, setRotationSecret] = useState('');
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const activeUserId = getActiveUserId();
   const selectedProvider = useMemo(
     () => PROVIDERS.find((provider) => provider.provider === providerId)!,
     [providerId],
@@ -171,6 +173,8 @@ export function CloudByokTab() {
               provider={provider}
               credentials={credentials}
               disabled={isLoading || isPending}
+              isLoading={isLoading}
+              userId={activeUserId}
             />
           ))}
         </div>
@@ -340,42 +344,61 @@ function ModelCredentialSourceRow({
   provider,
   credentials,
   disabled,
+  isLoading,
+  userId,
 }: {
   provider: (typeof MODEL_PROVIDERS)[number];
   credentials: CloudCredentialMetadata[];
   disabled: boolean;
+  isLoading: boolean;
+  userId?: string | null;
 }) {
-  const preference = useModelCredentialPreference(provider.provider);
+  const preference = useModelCredentialPreference(provider.provider, userId);
   const matchingCredentials = credentials.filter(
     (credential) =>
       credential.provider === provider.provider &&
       credential.purpose === 'model-provider-key' &&
       credential.status === 'active',
   );
+  const selectedCredential = matchingCredentials.find(
+    (credential) =>
+      credential.id ===
+      (preference.source === 'byok' ? preference.credentialId : undefined),
+  );
+  const selectedCredentialAvailable =
+    preference.source !== 'byok' || !!selectedCredential;
+
+  let selectedDisplayLabel = 'Paradox managed';
+  if (preference.source === 'byok') {
+    if (selectedCredential) {
+      selectedDisplayLabel = `Personal · ${selectedCredential.label}`;
+    } else if (isLoading) {
+      selectedDisplayLabel = 'Loading personal key…';
+    } else {
+      selectedDisplayLabel = 'Personal key unavailable';
+    }
+  }
+
   const selectedValue =
     preference.source === 'byok'
       ? `byok:${preference.credentialId}`
       : preference.source;
-  const selectedCredentialAvailable =
-    preference.source !== 'byok' ||
-    matchingCredentials.some(
-      (credential) => credential.id === preference.credentialId,
-    );
 
   const handleChange = (value: string) => {
     if (value === 'platform') {
-      setModelCredentialPreference(provider.provider, { source: 'platform' });
+      void setModelCredentialPreference(provider.provider, { source: 'platform' }, userId);
       return;
     }
     const credentialId = value.startsWith('byok:')
       ? value.slice('byok:'.length)
       : '';
-    setModelCredentialPreference(
+    void setModelCredentialPreference(
       provider.provider,
       parseProviderCredentialSelection({
         credentialId,
         source: 'byok',
       }),
+      userId,
     );
   };
 
@@ -390,7 +413,9 @@ function ModelCredentialSourceRow({
         disabled={disabled}
       >
         <SelectTrigger className="h-8 w-[190px] rounded-[9px] border-zinc-200/80 bg-white text-[10px] dark:border-white/[0.09] dark:bg-black/20 dark:text-zinc-300">
-          <SelectValue placeholder="Paradox managed" />
+          <SelectValue placeholder="Paradox managed">
+            {selectedDisplayLabel}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent className="text-[11px]">
           <SelectItem value="platform">Paradox managed</SelectItem>
@@ -401,7 +426,7 @@ function ModelCredentialSourceRow({
           ))}
           {!selectedCredentialAvailable && preference.source === 'byok' && (
             <SelectItem value={selectedValue} disabled>
-              Personal key unavailable
+              {isLoading ? 'Loading personal key…' : 'Personal key unavailable'}
             </SelectItem>
           )}
         </SelectContent>

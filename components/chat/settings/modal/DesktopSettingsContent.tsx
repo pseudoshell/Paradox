@@ -86,7 +86,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
                 Cancel
               </button>
             </DialogPrimitive.Close>
-            {controller.activeTab !== 'cloud-byok' && (
+            {controller.activeTab !== 'cloud-byok' && controller.activeTab !== 'profile' && (
               <button
                 onClick={controller.save}
                 className="pointer-events-auto relative z-10 h-9 rounded-full bg-zinc-950 px-5 text-[12px] font-semibold text-white shadow-sm transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-zinc-800 cursor-pointer active:scale-[0.97] motion-reduce:transform-none dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
