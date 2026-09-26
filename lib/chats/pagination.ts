@@ -7,7 +7,7 @@ import type {
 } from './types';
 
 const MAX_CURSOR_LENGTH = 512;
-const CHAT_QUERY_KEYS = new Set(['cursor', 'include_archived', 'limit']);
+const CHAT_QUERY_KEYS = new Set(['cursor', 'include_archived', 'limit', 'q']);
 const MESSAGE_QUERY_KEYS = new Set([
   'after_position',
   'before_position',
@@ -67,10 +67,13 @@ export function parseChatListSearchParams(
   assertAllowedKeys(searchParams, CHAT_QUERY_KEYS);
   const cursor = readSingle(searchParams, 'cursor');
   const includeArchived = readSingle(searchParams, 'include_archived');
+  const q = readSingle(searchParams, 'q');
+  const query = q?.trim() ? q.trim().slice(0, 200) : null;
   return {
     cursor: cursor === null ? null : decodeChatCursor(cursor),
     includeArchived: parseBoolean(includeArchived, false),
     limit: parseInteger(readSingle(searchParams, 'limit'), 20, 1, 100),
+    ...(query ? { query } : {}),
   };
 }
 

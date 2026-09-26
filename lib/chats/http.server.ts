@@ -23,9 +23,6 @@ import type {
   CloudChatTurnReservation,
 } from './api-contract';
 
-const MAX_CHAT_JSON_BYTES = 4 * 1024;
-const MAX_CHAT_TURN_JSON_BYTES = 4 * 1024 * 1024 + 256 * 1024;
-
 class ChatOriginError extends Error {
   readonly code = 'FORBIDDEN';
   readonly retryable = false;
@@ -43,56 +40,14 @@ export function requireChatSameOrigin(request: Request): void {
   }
 }
 
-export async function readChatJson(request: Request): Promise<unknown> {
-  return readBoundedJson(request, MAX_CHAT_JSON_BYTES);
-}
+export {
+  MAX_CHAT_JSON_BYTES,
+  MAX_CHAT_TURN_JSON_BYTES,
+  readBoundedJson,
+  readChatJson,
+  readChatTurnJson,
+} from './bounded-json';
 
-export async function readChatTurnJson(request: Request): Promise<unknown> {
-  return readBoundedJson(request, MAX_CHAT_TURN_JSON_BYTES);
-}
-
-async function readBoundedJson(
-  request: Request,
-  maximumBytes: number,
-): Promise<unknown> {
-  const contentType = request.headers
-    .get('content-type')
-    ?.split(';', 1)[0]
-    .trim()
-    .toLowerCase();
-  const declaredLength = Number(request.headers.get('content-length'));
-  if (
-    contentType !== 'application/json' ||
-    (Number.isFinite(declaredLength) && declaredLength > maximumBytes) ||
-    !request.body
-  ) {
-    throw new ChatApiRequestError();
-  }
-
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let bytesRead = 0;
-  let serialized = '';
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytesRead += value.byteLength;
-      if (bytesRead > maximumBytes) {
-        await reader.cancel();
-        throw new ChatApiRequestError();
-      }
-      serialized += decoder.decode(value, { stream: true });
-    }
-    serialized += decoder.decode();
-    return JSON.parse(serialized);
-  } catch (error) {
-    if (error instanceof ChatApiRequestError) throw error;
-    throw new ChatApiRequestError();
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 export function chatTurnReservationResponse(
   receipt: ChatSubmissionReceipt,

@@ -145,6 +145,7 @@ export interface ListChatsQuery {
   cursor: ChatCursor | null;
   includeArchived: boolean;
   limit: number;
+  query?: string | null;
 }
 
 interface ListMessagesQueryBase {

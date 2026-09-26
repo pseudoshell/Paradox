@@ -89,6 +89,43 @@ const submissionReceiptSchema = z.object({
   ]),
 });
 
+const UUID_FORMAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function bindChatAttachments(
+  context: ActorContext,
+  chatId: ProductId,
+  messageId: ProductId,
+  descriptors?: unknown,
+): Promise<void> {
+  if (!Array.isArray(descriptors) || descriptors.length === 0) return;
+  const fileIds: string[] = [];
+  for (const item of descriptors) {
+    if (typeof item !== 'object' || !item) continue;
+    const desc = item as Record<string, unknown>;
+    const fileId = desc.fileId || desc.id;
+    if (typeof fileId === 'string' && UUID_FORMAT.test(fileId)) {
+      fileIds.push(fileId);
+    }
+  }
+  if (fileIds.length === 0) return;
+
+  try {
+    const client = createSupabaseAdminClient();
+    await client
+      .from('file_objects')
+      .update({
+        chat_id: chatId,
+        message_id: messageId,
+        purpose: 'chat-attachment',
+      })
+      .in('id', fileIds)
+      .eq('workspace_id', context.workspaceId)
+      .is('chat_id', null);
+  } catch (err) {
+    console.warn('Failed to bind chat attachments to chat:', err);
+  }
+}
+
 export class SupabaseChatMessageRepository implements ChatMessageRepository {
   async branchChat(
     context: ActorContext,
@@ -125,7 +162,14 @@ export class SupabaseChatMessageRepository implements ChatMessageRepository {
       target_request_hash: command.requestHash,
       target_workspace_id: context.workspaceId,
     });
-    return parseSubmissionReceipt(data);
+    const receipt = parseSubmissionReceipt(data);
+    await bindChatAttachments(
+      context,
+      command.chatId,
+      command.requestMessageId,
+      command.attachmentDescriptors,
+    );
+    return receipt;
   }
 
   async submitResearch(
@@ -149,7 +193,14 @@ export class SupabaseChatMessageRepository implements ChatMessageRepository {
       target_request_hash: command.requestHash,
       target_workspace_id: context.workspaceId,
     });
-    return parseSubmissionReceipt(data);
+    const receipt = parseSubmissionReceipt(data);
+    await bindChatAttachments(
+      context,
+      command.chatId,
+      command.requestMessageId,
+      command.attachmentDescriptors,
+    );
+    return receipt;
   }
 
   async createChat(
@@ -212,6 +263,32 @@ export class SupabaseChatMessageRepository implements ChatMessageRepository {
     query: ListChatsQuery,
   ): Promise<ChatPage> {
     const client = createSupabaseAdminClient();
+
+    if (query.query && query.query.trim().length > 0) {
+      const sanitized = query.query.trim().replace(/[%_\\]/g, '\\$&');
+      let queryBuilder = client
+        .from('chats')
+        .select('*')
+        .eq('workspace_id', context.workspaceId)
+        .is('deleted_at', null);
+
+      if (!query.includeArchived) {
+        queryBuilder = queryBuilder.is('archived_at', null);
+      }
+
+      const { data, error } = await queryBuilder
+        .ilike('title', `%${sanitized}%`)
+        .order('updated_at', { ascending: false })
+        .limit(query.limit);
+
+      if (error || !data) throw mapRepositoryError(error);
+      const items = parseChats(data);
+      return {
+        items,
+        nextCursor: null,
+      };
+    }
+
     const { data, error } = await client.rpc('chat_list', {
       target_actor_id: context.actorId,
       target_cursor_id: query.cursor?.id ?? null,
@@ -246,7 +323,14 @@ export class SupabaseChatMessageRepository implements ChatMessageRepository {
       target_source_descriptors: command.sourceDescriptors as Json,
       target_workspace_id: context.workspaceId,
     });
-    return parseMessage(data);
+    const message = parseMessage(data);
+    await bindChatAttachments(
+      context,
+      command.chatId,
+      command.messageId,
+      command.attachmentDescriptors,
+    );
+    return message;
   }
 
   async listMessages(

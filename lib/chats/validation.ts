@@ -223,6 +223,7 @@ export function parseListChatsQuery(value: unknown): ListChatsQuery {
       }).strict().nullable().default(null),
       includeArchived: z.boolean().default(false),
       limit: z.number().int().min(1).max(100).default(50),
+      query: z.string().max(200).nullable().optional(),
     }).strict().parse(value);
     return {
       cursor: parsed.cursor
@@ -233,6 +234,7 @@ export function parseListChatsQuery(value: unknown): ListChatsQuery {
         : null,
       includeArchived: parsed.includeArchived,
       limit: parsed.limit,
+      ...(parsed.query ? { query: parsed.query } : {}),
     };
   } catch {
     throw new ChatValidationError();

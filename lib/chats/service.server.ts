@@ -95,6 +95,31 @@ export class ChatPersistenceService {
   async appendMessage(input: unknown) {
     const command = parseAppendMessageCommand(input, createProductId());
     const context = await this.resolveContext();
+
+    if (command.role === 'assistant') {
+      try {
+        const recentPage = await this.repository.listMessages(context, {
+          beforePosition: null,
+          chatId: command.chatId,
+          direction: 'backward',
+          limit: 1,
+        });
+        const lastMessage = recentPage.items[0];
+        if (
+          lastMessage &&
+          lastMessage.role === 'assistant' &&
+          lastMessage.content.trim() === command.content.trim()
+        ) {
+          console.log(
+            `[CHAT Service] Idempotent appendMessage hit: message ${lastMessage.id} already exists for chat ${command.chatId}`,
+          );
+          return lastMessage;
+        }
+      } catch (checkErr) {
+        console.warn('[CHAT Service] Duplicate check failed, continuing append:', checkErr);
+      }
+    }
+
     return this.repository.appendMessage(context, command);
   }
 

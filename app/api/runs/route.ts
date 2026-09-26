@@ -1,5 +1,6 @@
 import { type NextRequest } from 'next/server';
 import { runApiErrorResponse, runResponse } from '@/lib/runs/http.server';
+import { RunRepositoryError } from '@/lib/runs/repository';
 import { runPersistenceService } from '@/lib/runs/service.server';
 import { parseRunId } from '@/lib/runs/validation';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
@@ -26,23 +27,24 @@ export async function GET(request: NextRequest) {
     }
 
     if (chatIdParam) {
-      const { createSupabaseAdminClient } = await import('@/lib/supabase/admin');
-      const client = createSupabaseAdminClient();
-      const { data, error } = await client
-        .from('generation_runs')
-        .select('*')
-        .eq('chat_id', chatIdParam)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error || !data) {
-        return runApiErrorResponse(new Error('No run found for the specified chat.'));
+      try {
+        const run = await runPersistenceService.readLatestRunForChat(chatIdParam);
+        return runResponse(run, 200);
+      } catch (err: any) {
+        if (err?.code === 'RUN_NOT_FOUND') {
+          return Response.json({ data: null }, { status: 200 });
+        }
+        throw err;
       }
-      return Response.json({ data }, { status: 200 });
     }
 
-    return runApiErrorResponse(new Error('Missing required runId or chatId parameter.'));
+    return runApiErrorResponse(
+      new RunRepositoryError(
+        'INVALID_RUN_REQUEST',
+        'Missing required runId or chatId parameter.',
+        false,
+      ),
+    );
   } catch (error) {
     return runApiErrorResponse(error);
   }

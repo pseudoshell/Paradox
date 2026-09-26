@@ -63,12 +63,14 @@ export async function streamCloudRunEvents(
       throw new CloudRunClientError(true);
     }
     return lastSequence;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+  } catch (error: any) {
+    if ((error instanceof DOMException && error.name === 'AbortError') || error?.name === 'AbortError' || error?.message === 'Aborted') throw error;
     if (error instanceof CloudRunClientError) throw error;
     throw new CloudRunClientError(true);
   } finally {
-    reader.releaseLock();
+    try {
+      reader.releaseLock();
+    } catch {}
   }
 }
 

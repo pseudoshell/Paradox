@@ -29,6 +29,10 @@ export interface RunEventRepository {
     context: RunActorScope,
     runId: ProductId,
   ): Promise<GenerationRunRecord>;
+  readLatestRunForChat(
+    context: RunActorScope,
+    chatId: ProductId,
+  ): Promise<GenerationRunRecord>;
   claimResearchWorkflow(
     context: RunActorScope,
     request: ClaimResearchWorkflowRequest,
@@ -44,6 +48,7 @@ export interface RunEventRepository {
 }
 
 export type RunRepositoryErrorCode =
+  | 'INVALID_RUN_REQUEST'
   | 'RUN_CONFLICT'
   | 'RUN_FORBIDDEN'
   | 'RUN_INVALID_STATE'

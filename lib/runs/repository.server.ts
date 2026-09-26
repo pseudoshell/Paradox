@@ -97,6 +97,31 @@ export class SupabaseRunEventRepository implements RunEventRepository {
     return parseRun(data);
   }
 
+  async readLatestRunForChat(
+    context: RunActorScope,
+    chatId: ProductId,
+  ): Promise<GenerationRunRecord> {
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('generation_runs')
+      .select('*')
+      .eq('workspace_id', context.workspaceId)
+      .eq('chat_id', chatId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw mapRepositoryError(error);
+    if (!data) {
+      throw new RunRepositoryError(
+        'RUN_NOT_FOUND',
+        'No run found for the specified chat.',
+        false,
+      );
+    }
+    return parseRun(data);
+  }
+
   async claimResearchWorkflow(
     context: RunActorScope,
     request: ClaimResearchWorkflowRequest,

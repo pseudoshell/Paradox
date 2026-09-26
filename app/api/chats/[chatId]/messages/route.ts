@@ -2,6 +2,7 @@ import { type NextRequest } from 'next/server';
 import {
   chatApiErrorResponse,
   messagePageResponse,
+  readChatTurnJson,
   requireChatSameOrigin,
 } from '@/lib/chats/http.server';
 import { parseMessageListSearchParams } from '@/lib/chats/pagination';
@@ -21,6 +22,13 @@ export async function GET(
   routeContext: ChatMessagesRouteContext,
 ) {
   try {
+    const security = await enforceRequestSecurity(request, {
+      bucketPrefix: 'api.chats.messages.list',
+      maxHits: 60,
+      windowType: '1m',
+    });
+    if (security instanceof Response) return security;
+
     const { chatId: rawChatId } = await routeContext.params;
     const chatId = parseChatId(rawChatId);
     const query = parseMessageListSearchParams(
@@ -48,7 +56,7 @@ export async function POST(
     requireChatSameOrigin(request);
     const { chatId: rawChatId } = await routeContext.params;
     const chatId = parseChatId(rawChatId);
-    const body = await request.json();
+    const body = (await readChatTurnJson(request)) as Record<string, unknown>;
     const message = await chatPersistenceService.appendMessage({
       ...body,
       chatId,

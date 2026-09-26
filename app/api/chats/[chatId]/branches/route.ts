@@ -5,6 +5,7 @@ import {
   requireChatSameOrigin,
 } from '@/lib/chats/http.server';
 import { chatPersistenceService } from '@/lib/chats/service.server';
+import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,6 +19,13 @@ export async function POST(
   routeContext: ChatBranchesRouteContext,
 ) {
   try {
+    const security = await enforceRequestSecurity(request, {
+      bucketPrefix: 'api.chats.branch',
+      maxHits: 30,
+      windowType: '1m',
+    });
+    if (security instanceof Response) return security;
+
     requireChatSameOrigin(request);
     const { chatId } = await routeContext.params;
     const input = await readChatJson(request);

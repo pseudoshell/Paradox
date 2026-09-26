@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { ProductId } from '../cloud/ids.ts';
 
 export class OAuthStateError extends Error {
@@ -28,16 +28,22 @@ export interface CreateOAuthStateParams {
   workspaceId: ProductId;
 }
 
-const DEFAULT_SECRET = 'paradox_oauth_state_signing_secret_default_key_2026';
-
 function getSigningSecret(): string {
-  return process.env.PARADOX_OAUTH_SIGNING_SECRET || process.env.AUTH_SECRET || DEFAULT_SECRET;
+  const secret = process.env.PARADOX_OAUTH_SIGNING_SECRET || process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new OAuthStateError(
+      'MISSING_SIGNING_SECRET',
+      'OAuth signing secret is not configured in the environment.',
+    );
+  }
+  return secret;
 }
 
 export function encodeOAuthState(
   params: CreateOAuthStateParams,
-  secret = getSigningSecret(),
+  secret?: string,
 ): string {
+  const resolvedSecret = secret || getSigningSecret();
   const ttlMs = params.ttlMs ?? 15 * 60 * 1000;
   const payload: OAuthStatePayload = {
     actorId: params.actorId,
@@ -50,15 +56,17 @@ export function encodeOAuthState(
 
   const jsonStr = JSON.stringify(payload);
   const dataB64 = Buffer.from(jsonStr).toString('base64url');
-  const signature = createHmac('sha256', secret).update(dataB64).digest('base64url');
+  const signature = createHmac('sha256', resolvedSecret).update(dataB64).digest('base64url');
 
   return `${dataB64}.${signature}`;
 }
 
 export function decodeOAuthState(
   stateToken: string,
-  secret = getSigningSecret(),
+  secret?: string,
 ): OAuthStatePayload {
+  const resolvedSecret = secret || getSigningSecret();
+
   if (!stateToken || typeof stateToken !== 'string') {
     throw new OAuthStateError('INVALID_STATE_TOKEN', 'OAuth state token must be a non-empty string.');
   }
@@ -69,9 +77,15 @@ export function decodeOAuthState(
   }
 
   const [dataB64, signature] = parts;
-  const expectedSig = createHmac('sha256', secret).update(dataB64).digest('base64url');
+  const expectedSig = createHmac('sha256', resolvedSecret).update(dataB64).digest('base64url');
 
-  if (signature !== expectedSig) {
+  const sigBuffer = Buffer.from(signature, 'utf8');
+  const expectedBuffer = Buffer.from(expectedSig, 'utf8');
+
+  if (
+    sigBuffer.length !== expectedBuffer.length ||
+    !timingSafeEqual(sigBuffer, expectedBuffer)
+  ) {
     throw new OAuthStateError('STATE_SIGNATURE_MISMATCH', 'OAuth state token signature is invalid.');
   }
 

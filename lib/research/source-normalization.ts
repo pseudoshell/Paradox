@@ -1,3 +1,7 @@
+import { isPublicWebUrl } from './url-policy.ts';
+
+export { isPublicWebUrl };
+
 const REDIRECT_PATH_PATTERN = /\/(?:goto|redirect|url)\/?$/i;
 const REDIRECT_TARGET_KEYS = ['url', 'q', 'target'] as const;
 const RELATIVE_URL_BASE = 'https://paradox.invalid';
@@ -39,8 +43,12 @@ export function normalizeExternalSourceUrl(rawUrl: string): string | null {
 
   const absolute = parseAbsoluteHttpUrl(value);
   if (absolute) {
+    if (!isPublicWebUrl(absolute)) {
+      return null;
+    }
     if (isRedirectWrapper(absolute)) {
-      return getRedirectTarget(absolute);
+      const target = getRedirectTarget(absolute);
+      return target && isPublicWebUrl(target) ? target : null;
     }
     absolute.hash = '';
     return absolute.href;
@@ -51,7 +59,8 @@ export function normalizeExternalSourceUrl(rawUrl: string): string | null {
     if (relative.origin !== RELATIVE_URL_BASE || !REDIRECT_PATH_PATTERN.test(relative.pathname)) {
       return null;
     }
-    return getRedirectTarget(relative);
+    const target = getRedirectTarget(relative);
+    return target && isPublicWebUrl(target) ? target : null;
   } catch {
     return null;
   }

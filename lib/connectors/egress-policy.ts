@@ -91,6 +91,8 @@ for (const [network, prefix] of [
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const FORBIDDEN_HOSTS = new Set(['metadata', 'metadata.google.internal']);
 
+export { isPublicWebUrl } from '../research/url-policy.ts';
+
 export function validateMcpEndpointUrl(
   rawUrl: string,
   options: ValidateEndpointOptions = {},

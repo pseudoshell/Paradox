@@ -3,6 +3,7 @@ import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 import { ProxyGuardError, validateProxyResponseHeaders } from '@/lib/security/proxy-guard';
 
 const MAX_PROXY_IMAGE_BYTES = 5 * 1024 * 1024;
+const PROXY_IMAGE_TIMEOUT_MS = 5000;
 
 export async function GET(req: NextRequest) {
   try {
@@ -40,8 +41,11 @@ export async function GET(req: NextRequest) {
       return new Response(JSON.stringify({ error: 'Access to target URL path is restricted' }), { status: 400 });
     }
 
+    const abortSignal = AbortSignal.timeout(PROXY_IMAGE_TIMEOUT_MS);
+
     let response = await fetch(targetUrl, {
       redirect: 'manual',
+      signal: abortSignal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       }
@@ -74,6 +78,7 @@ export async function GET(req: NextRequest) {
 
       response = await fetch(redirectUrl.toString(), {
         redirect: 'error',
+        signal: abortSignal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         }
@@ -99,7 +104,7 @@ export async function GET(req: NextRequest) {
       throw error;
     }
 
-    const buffer = await readBoundedResponse(response, MAX_PROXY_IMAGE_BYTES);
+    const buffer = await readBoundedResponse(response, MAX_PROXY_IMAGE_BYTES, abortSignal);
 
     return new NextResponse(Buffer.from(buffer), {
       headers: {
@@ -109,18 +114,31 @@ export async function GET(req: NextRequest) {
       }
     });
   } catch (error: unknown) {
+    const isTimeout = error instanceof Error
+      && (error.name === 'TimeoutError' || error.name === 'AbortError' || error.message.includes('timed out'));
+    if (isTimeout) {
+      return new Response(JSON.stringify({ error: 'Image request timed out' }), { status: 504 });
+    }
     console.error('Error proxying image:', error);
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }), { status: 500 });
   }
 }
 
-async function readBoundedResponse(response: Response, maxBytes: number): Promise<Uint8Array> {
+async function readBoundedResponse(
+  response: Response,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
   if (!response.body) throw new Error('Proxy response body is unavailable.');
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
     while (true) {
+      if (signal?.aborted) {
+        await reader.cancel();
+        throw signal.reason ?? new Error('Proxy response read timed out.');
+      }
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;

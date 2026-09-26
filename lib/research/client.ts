@@ -4,7 +4,11 @@ import {
   fetchJsonWithPolicy,
   isAbortError,
 } from './request-policy';
-import { normalizeSourceCollection, normalizeSourceUrls } from './source-normalization';
+import {
+  isPublicWebUrl,
+  normalizeSourceCollection,
+  normalizeSourceUrls,
+} from './source-normalization';
 
 export interface SearchResult {
   title: string;
@@ -332,6 +336,10 @@ export async function executeScrapePage(
   session: ScrapeSession = createScrapeSession(),
 ): Promise<string> {
   if (!url) return '';
+  if (!isPublicWebUrl(url)) {
+    console.warn(`[Deep Research] Skipping private/internal or non-public URL from external scrape: ${url}`);
+    return '';
+  }
 
   const cachedContent = getCachedScrape(url);
   if (cachedContent !== null) {
@@ -425,6 +433,10 @@ export async function executeMapPage(
   signal?: AbortSignal,
 ): Promise<string[]> {
   if (!url) return [];
+  if (!isPublicWebUrl(url)) {
+    console.warn(`[Deep Research] Skipping private/internal or non-public URL from external map: ${url}`);
+    return [];
+  }
 
   // 1. Firecrawl Map API
   if (keys.firecrawlKey) {

@@ -12,6 +12,7 @@ import {
   parseRunId,
   parseTransitionRunRequest,
 } from './validation';
+import { parseChatId } from '@/lib/chats/validation';
 
 type ActorContextResolver = () => Promise<ActorContext>;
 
@@ -26,6 +27,12 @@ export class RunPersistenceService {
     const parsedRunId = parseRunId(runId);
     const context = await this.resolveContext();
     return this.repository.readRun(context, parsedRunId);
+  }
+
+  async readLatestRunForChat(chatId: unknown) {
+    const parsedChatId = parseChatId(chatId);
+    const context = await this.resolveContext();
+    return this.repository.readLatestRunForChat(context, parsedChatId);
   }
 
   async listEvents(query: unknown) {
