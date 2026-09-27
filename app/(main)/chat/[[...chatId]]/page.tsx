@@ -17,7 +17,8 @@ import { useChatModes } from './_hooks/use-chat-modes';
 import { saveChatScrollPosition, useChatScroll } from './_hooks/use-chat-scroll';
 import { useChatStreaming } from './_hooks/use-chat-streaming';
 import { useParadoxAutoResume } from './_hooks/use-paradox-auto-resume';
-import { getFreshChatMemory, getSidebarChatMetadata } from '@/lib/chats/memory-cache';
+import { getChatModelId, getFreshChatMemory, getSidebarChatMetadata } from '@/lib/chats/memory-cache';
+import { MODELS_REGISTRY } from '@/lib/models';
 import type { ChatMessage, OpenSettingsTab } from './_lib/types';
 
 export default function ChatPage() {
@@ -71,11 +72,9 @@ export default function ChatPage() {
   const [selectedModelId, setSelectedModelId] = useState<string>(() => {
     if (typeof window !== 'undefined' && chatId) {
       const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
-      if (activeTurnModel) return activeTurnModel;
-      const sidebarMeta = getSidebarChatMetadata(chatId);
-      if (sidebarMeta?.modelId) return sidebarMeta.modelId;
-      const mem = getFreshChatMemory(chatId);
-      if (mem?.modelId) return mem.modelId;
+      if (activeTurnModel && MODELS_REGISTRY.some((m) => m.id === activeTurnModel)) return activeTurnModel;
+      const resolved = getChatModelId(chatId);
+      if (resolved && MODELS_REGISTRY.some((m) => m.id === resolved)) return resolved;
     }
     return 'sonar';
   });
@@ -107,10 +106,11 @@ export default function ChatPage() {
       setStreamingMessage(null);
       if (typeof window !== 'undefined' && chatId) {
         const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
-        const sidebarMeta = getSidebarChatMetadata(chatId);
-        const nextModel = activeTurnModel || sidebarMeta?.modelId || cached?.modelId;
-        if (nextModel) {
-          setSelectedModelId(nextModel);
+        const resolved = (activeTurnModel && MODELS_REGISTRY.some((m) => m.id === activeTurnModel))
+          ? activeTurnModel
+          : getChatModelId(chatId);
+        if (resolved && MODELS_REGISTRY.some((m) => m.id === resolved)) {
+          setSelectedModelId(resolved);
         }
       }
     }
@@ -230,6 +230,13 @@ export default function ChatPage() {
     }
   }, [messages.length, Boolean(streamingMessage), isInitialView]);
 
+  const handleModelSelect = useCallback((newModelId: string) => {
+    setSelectedModelId(newModelId);
+    if (typeof window !== 'undefined' && chatId) {
+      window.sessionStorage.setItem(`paradox:selected-model:${chatId}`, newModelId);
+    }
+  }, [chatId]);
+
   const selectChat = useCallback((id: string) => {
     if (id === chatId) {
       setIsSearchActive(false);
@@ -244,6 +251,10 @@ export default function ChatPage() {
     handleLocalStop();
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', `/chat/${id}`);
+      const targetModel = getChatModelId(id);
+      if (targetModel && MODELS_REGISTRY.some((m) => m.id === targetModel)) {
+        setSelectedModelId(targetModel);
+      }
     }
     isNewChatCreatedRef.current = false;
     setCreatedChatId(id);
@@ -369,6 +380,10 @@ export default function ChatPage() {
           isNewChatCreatedRef.current = false;
           setCreatedChatId(id);
           setIsInitialView(false);
+          const targetModel = getChatModelId(id);
+          if (targetModel && MODELS_REGISTRY.some((m) => m.id === targetModel)) {
+            setSelectedModelId(targetModel);
+          }
         }
       }
     };
@@ -413,7 +428,7 @@ export default function ChatPage() {
     onStop: handleStop,
     isLoading,
     selectedModelId,
-    onSelectModel: setSelectedModelId,
+    onSelectModel: handleModelSelect,
     handleFileUpload,
     attachments,
     removeAttachment,
@@ -436,7 +451,7 @@ export default function ChatPage() {
     handleStop,
     isLoading,
     selectedModelId,
-    setSelectedModelId,
+    handleModelSelect,
     handleFileUpload,
     attachments,
     removeAttachment,
@@ -476,7 +491,7 @@ export default function ChatPage() {
         isLibraryPageActive={false}
         setIsLibraryPageActive={() => router.push('/library')}
         selectedModelId={selectedModelId}
-        setSelectedModelId={setSelectedModelId}
+        setSelectedModelId={handleModelSelect}
         isLoading={isLoading}
         mounted={mounted}
         isIncognito={isIncognito}

@@ -235,6 +235,7 @@ export function useChatActions(options: Options) {
           hasMore: false,
           messages: [userMessage],
           oldestPosition: 0,
+          modelId: current.selectedModelId,
         });
 
         // Update the browser URL smoothly without triggering an unmount or route flash

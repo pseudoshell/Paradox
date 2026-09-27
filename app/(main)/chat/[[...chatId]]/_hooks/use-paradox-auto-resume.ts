@@ -352,6 +352,9 @@ export function useParadoxAutoResume({
           if (typeof window !== 'undefined') {
             sessionStorage.removeItem(sessionKey);
             sessionStorage.removeItem(modelSessionKey);
+            if (currentModel) {
+              sessionStorage.setItem(`paradox:selected-model:${chatId}`, currentModel);
+            }
           }
 
           // 2. Asynchronous background persistence — never blocks UI responsiveness
@@ -386,7 +389,10 @@ export function useParadoxAutoResume({
                     createdAt: Date.now(),
                   });
                 }
-                await db.chats.update(chatId, { updatedAt: Date.now() });
+                await db.chats.update(chatId, {
+                  updatedAt: Date.now(),
+                  ...(currentModel ? { modelMode: currentModel } : {}),
+                });
               }
             } catch (persistErr) {
               console.warn('[Paradox Stream] Auto-resume cloud persistence warning:', persistErr);

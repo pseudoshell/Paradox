@@ -18,7 +18,34 @@ export function setChatMemoryCache(chatId: string, state: CachedChatState) {
     const oldestKey = chatMemoryCache.keys().next().value;
     if (oldestKey) chatMemoryCache.delete(oldestKey);
   }
-  chatMemoryCache.set(chatId, state);
+  const existing = chatMemoryCache.get(chatId);
+  const sidebarMeta = getSidebarChatMetadata(chatId);
+  const isRealModel = (val?: string) =>
+    Boolean(val && val !== 'chat' && val !== 'search' && val !== 'research');
+
+  const resolvedModelId =
+    (isRealModel(state.modelId) ? state.modelId : undefined) ||
+    (isRealModel(existing?.modelId) ? existing?.modelId : undefined) ||
+    (isRealModel(sidebarMeta?.modelId) ? sidebarMeta?.modelId : undefined);
+
+  chatMemoryCache.set(chatId, {
+    ...state,
+    modelId: resolvedModelId,
+  });
+}
+
+export function getChatModelId(chatId: string): string | undefined {
+  if (typeof window !== 'undefined') {
+    const userSelected = window.sessionStorage.getItem(`paradox:selected-model:${chatId}`);
+    if (userSelected && userSelected !== 'chat') return userSelected;
+    const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
+    if (activeTurnModel && activeTurnModel !== 'chat') return activeTurnModel;
+  }
+  const mem = chatMemoryCache.get(chatId);
+  if (mem?.modelId && mem.modelId !== 'chat') return mem.modelId;
+  const sidebarMeta = getSidebarChatMetadata(chatId);
+  if (sidebarMeta?.modelId && sidebarMeta.modelId !== 'chat') return sidebarMeta.modelId;
+  return undefined;
 }
 
 export function getChatMemoryCache(chatId: string): CachedChatState | undefined {
@@ -166,11 +193,24 @@ export function prewarmChatMemoryCache(chatIds: string[]) {
           // ONLY cache if the Dexie records are verified fresh and complete!
           // Never cache query-only pills or stale/incomplete threads into RAM!
           if (isChatHistoryCompleteAndFresh(cid, mapped, chatRecord?.cloudUpdatedAt)) {
+            const sidebarMeta = getSidebarChatMetadata(cid);
+            const isRealModel = (val?: string) =>
+              Boolean(val && val !== 'chat' && val !== 'search' && val !== 'research');
+            const resolvedModelId =
+              (isRealModel(sidebarMeta?.modelId) ? sidebarMeta?.modelId : undefined) ||
+              (isRealModel(chatRecord?.modelMode) ? chatRecord?.modelMode : undefined);
+
+            // Self-heal Dexie if it was previously corrupted with 'chat' or an invalid mode string
+            if (sidebarMeta?.modelId && isRealModel(sidebarMeta.modelId) && !isRealModel(chatRecord?.modelMode)) {
+              db.chats.update(cid, { modelMode: sidebarMeta.modelId }).catch(() => {});
+            }
+
             setChatMemoryCache(cid, {
               messages: mapped,
               cloudUpdatedAt: chatRecord?.cloudUpdatedAt,
               hasMore: false,
               oldestPosition: null,
+              modelId: resolvedModelId,
             });
           }
         }

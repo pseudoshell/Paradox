@@ -73,6 +73,16 @@ function deduplicateConsecutiveAssistantMessages<T extends { id?: string | numbe
   return result;
 }
 
+function isRealModelId(val?: string | null): val is string {
+  return Boolean(
+    val &&
+    val !== 'chat' &&
+    val !== 'search' &&
+    val !== 'research' &&
+    MODELS_REGISTRY.some((m) => m.id === val),
+  );
+}
+
 export function useChatHistoryState(options: Options) {
   const {
     chatId,
@@ -154,8 +164,11 @@ export function useChatHistoryState(options: Options) {
     // Check in-memory session cache for verified, complete, zero-flicker restoration
     const freshMem = getFreshChatMemory(chatId);
     if (freshMem) {
-      if (freshMem.modelId) {
-        setSelectedModelId(freshMem.modelId);
+      const sidebarMeta = getSidebarChatMetadata(chatId);
+      const targetModel = (isRealModelId(freshMem.modelId) ? freshMem.modelId : undefined) ||
+        (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined);
+      if (targetModel) {
+        setSelectedModelId(targetModel);
       }
       initialMessageCountRef.current = freshMem.messages.length;
       setMessages(freshMem.messages);
@@ -259,11 +272,18 @@ export function useChatHistoryState(options: Options) {
     // 1. Anti-stale cache priming:
     // Only check local Dexie cache if the chat is not already displayed from RAM
     const sidebarMeta = getSidebarChatMetadata(chatId);
-    if (sidebarMeta?.modelId) {
-      setSelectedModelId(sidebarMeta.modelId);
+    const validSidebarModel = isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : null;
+    if (validSidebarModel) {
+      setSelectedModelId(validSidebarModel);
     }
     db.chats.get(chatId).then((c) => {
-      if (c?.modelMode) setSelectedModelId(c.modelMode);
+      const validDexieModel = isRealModelId(c?.modelMode) ? c.modelMode : null;
+      if (validDexieModel) {
+        setSelectedModelId(validDexieModel);
+      } else if (validSidebarModel && c) {
+        // Self-heal corrupted Dexie record:
+        db.chats.update(chatId, { modelMode: validSidebarModel }).catch(() => {});
+      }
     }).catch(() => {});
 
     if (isLoadingHistoryRef.current && sidebarMeta?.updatedAt) {
@@ -309,11 +329,15 @@ export function useChatHistoryState(options: Options) {
                 setMessages(mappedCached);
                 setIsInitialView(false);
                 setLoadingHistory(false);
+                const resolvedModelId =
+                  (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
+                  (isRealModelId(localChat?.modelMode) ? localChat.modelMode : undefined);
                 setChatMemoryCache(chatId, {
                   messages: mappedCached,
                   cloudUpdatedAt: String(localChat?.cloudUpdatedAt ?? sidebarMeta.updatedAt),
                   hasMore: false,
                   oldestPosition: null,
+                  modelId: resolvedModelId,
                 });
               }
             })
@@ -555,11 +579,16 @@ export function useChatHistoryState(options: Options) {
               if (!isCurrentAuthGeneration(requestGeneration)) return;
               const existingChat = await db.chats.get(chatId);
               if (!isCurrentAuthGeneration(requestGeneration)) return;
+              const resolvedModel =
+                (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
+                (isRealModelId(existingChat?.modelMode) ? existingChat.modelMode : undefined) ||
+                'sonar';
+
               await db.chats.put({
                 ...(existingChat ?? {}),
                 id: chatId,
                 title: sidebarMeta?.title ?? existingChat?.title ?? 'Chat',
-                modelMode: sidebarMeta?.mode ?? existingChat?.modelMode ?? 'chat',
+                modelMode: resolvedModel,
                 createdAt: existingChat?.createdAt ?? Date.now(),
                 updatedAt: Date.now(),
                 cloudUpdatedAt: authoritativeUpdatedAt,
@@ -571,11 +600,16 @@ export function useChatHistoryState(options: Options) {
           } else {
             db.chats.get(chatId).then((existingChat) => {
               if (!isCurrentAuthGeneration(requestGeneration)) return;
+              const resolvedModel =
+                (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
+                (isRealModelId(existingChat?.modelMode) ? existingChat.modelMode : undefined) ||
+                'sonar';
+
               return db.chats.put({
                 ...(existingChat ?? {}),
                 id: chatId,
                 title: sidebarMeta?.title ?? existingChat?.title ?? 'Chat',
-                modelMode: sidebarMeta?.mode ?? existingChat?.modelMode ?? 'chat',
+                modelMode: resolvedModel,
                 createdAt: existingChat?.createdAt ?? Date.now(),
                 updatedAt: Date.now(),
                 cloudUpdatedAt: authoritativeUpdatedAt,
@@ -598,11 +632,16 @@ export function useChatHistoryState(options: Options) {
 
           // Update memory cache with fresh authoritative cloud data
           if (!shouldPreserveLocalAssistant) {
+            const resolvedModelId =
+              (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
+              chatMemoryCache.get(chatId)?.modelId;
+
             setChatMemoryCache(chatId, {
               messages: mapped,
               cloudUpdatedAt: authoritativeUpdatedAt,
               hasMore: hasMoreMsgs,
               oldestPosition: oldestPos,
+              modelId: resolvedModelId,
             });
           }
 
@@ -840,11 +879,16 @@ export function useChatHistoryState(options: Options) {
     if (chatId && messages.length > 0) {
       const existing = chatMemoryCache.get(chatId);
       const sidebarMeta = getSidebarChatMetadata(chatId);
+      const resolvedModelId =
+        existing?.modelId ||
+        (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined);
+
       setChatMemoryCache(chatId, {
         messages,
         cloudUpdatedAt: existing?.cloudUpdatedAt ?? (sidebarMeta?.updatedAt != null ? String(sidebarMeta.updatedAt) : undefined),
         hasMore: existing?.hasMore ?? hasMore,
         oldestPosition: existing?.oldestPosition ?? oldestPosition,
+        modelId: resolvedModelId,
       });
     }
   }, [chatId, messages, hasMore, oldestPosition]);

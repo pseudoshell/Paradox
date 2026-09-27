@@ -553,6 +553,7 @@ export function useChatStreaming({
       if (typeof window !== 'undefined' && chatId) {
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+        sessionStorage.setItem(`paradox:selected-model:${chatId}`, modelId);
       }
 
       // 2. Asynchronous background persistence — never blocks UI responsiveness
@@ -575,6 +576,7 @@ export function useChatStreaming({
                     cloudUpdatedAt: authoritativeUpdatedAt,
                     lastSyncedAt: Date.now(),
                     updatedAt: Date.now(),
+                    modelMode: modelId,
                   }).catch(() => {});
                 }
               } catch (err) {
@@ -584,7 +586,7 @@ export function useChatStreaming({
           }
 
           if (!isEphemeral) {
-            await db.chats.update(chatId, { updatedAt: Date.now() });
+            await db.chats.update(chatId, { updatedAt: Date.now(), modelMode: modelId }).catch(() => {});
             try {
               const existing = await db.messages
                 .where('chatId')
