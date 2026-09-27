@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from 'next/dynamic';
-import { memo, type Dispatch, type Ref, type SetStateAction } from 'react';
+import { memo, useMemo, type Dispatch, type Ref, type SetStateAction } from 'react';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Message } from '@/components/chat/Message';
 import { MessageAnimator } from '@/components/chat/MessageAnimator';
 import { Spinner } from '@/components/ui/Spinner';
@@ -14,6 +15,21 @@ const SearchPageContent = dynamic(
   { ssr: false },
 );
 
+const chatMessageVariants: Variants = {
+  hidden: (shouldReduceMotion: boolean) => ({
+    opacity: 0,
+    y: shouldReduceMotion ? 0 : -8,
+  }),
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.25,
+      ease: [0.16, 1, 0.3, 1],
+    },
+  },
+};
+
 interface MessageRowProps {
   message: ChatMessage;
   index: number;
@@ -25,6 +41,7 @@ interface MessageRowProps {
   selectedModelId: string;
   chatId: string | null;
   onBranchOff?: (messageIndex: number, position?: number) => void;
+  shouldReduceMotion?: boolean;
 }
 
 const ChatMessageRow = memo(function ChatMessageRow({
@@ -38,9 +55,15 @@ const ChatMessageRow = memo(function ChatMessageRow({
   selectedModelId,
   chatId,
   onBranchOff,
+  shouldReduceMotion = false,
 }: MessageRowProps) {
   return (
-    <div id={`msg-${message.id ?? index}`} className="group">
+    <motion.div
+      custom={shouldReduceMotion}
+      variants={chatMessageVariants}
+      id={`msg-${message.id ?? index}`}
+      className="group"
+    >
       <MessageAnimator isNew={isNew}>
         <Message
           message={message}
@@ -54,7 +77,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
           onBranchOff={onBranchOff}
         />
       </MessageAnimator>
-    </div>
+    </motion.div>
   );
 }, (prev, next) => (
   prev.message.id === next.message.id
@@ -68,6 +91,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
   && prev.index === next.index
   && prev.selectedModelId === next.selectedModelId
   && prev.chatId === next.chatId
+  && prev.shouldReduceMotion === next.shouldReduceMotion
   && (prev.expandedThinking?.includes(prev.index) ?? false) === (next.expandedThinking?.includes(next.index) ?? false)
 ));
 
@@ -95,6 +119,24 @@ interface Props {
 }
 
 export const ChatPageContent = memo(function ChatPageContent(props: Props) {
+  const shouldReduceMotion = useReducedMotion();
+
+  const containerVariants = useMemo<Variants>(() => {
+    const total = props.displayMessages.length;
+    // Bounded cascade: max 120ms total stagger regardless of message count
+    const stagger = shouldReduceMotion ? 0 : Math.min(0.035, 0.12 / Math.max(1, total));
+    return {
+      hidden: { opacity: 0 },
+      visible: {
+        opacity: 1,
+        transition: {
+          staggerChildren: stagger,
+          delayChildren: shouldReduceMotion ? 0 : 0.015,
+        },
+      },
+    };
+  }, [props.displayMessages.length, shouldReduceMotion]);
+
   if (props.isSearchActive) {
     return <SearchPageContent onSelectChat={props.onSelectChat} />;
   }
@@ -143,30 +185,39 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
         </div>
       )}
       <div ref={props.sentinelRef} className="h-4 w-full" />
-      {props.displayMessages.map((message, index) => {
-        const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
-        const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
-        return (
-          <ChatMessageRow
-            key={message.id ?? `msg-${index}`}
-            message={message}
-            index={index}
-            isLatest={isLatest}
-            isStreaming={isStreaming}
-            isNew={Boolean(
-              (props.streamingMessage && index === props.displayMessages.length - 1) ||
-              (props.initialMessageCount > 0 && index >= props.initialMessageCount)
-            )}
-            expandedThinking={props.expandedThinking}
-            setExpandedThinking={props.setExpandedThinking}
-            selectedModelId={props.selectedModelId}
-            chatId={props.chatId}
-            onBranchOff={message.role === 'assistant' && props.chatId && !isStreaming
-              ? props.onBranchOff
-              : undefined}
-          />
-        );
-      })}
+      <motion.div
+        key={props.chatId ?? 'empty-chat'}
+        initial="hidden"
+        animate="visible"
+        variants={containerVariants}
+        className="space-y-6"
+      >
+        {props.displayMessages.map((message, index) => {
+          const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
+          const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
+          return (
+            <ChatMessageRow
+              key={message.id ?? `msg-${index}`}
+              message={message}
+              index={index}
+              isLatest={isLatest}
+              isStreaming={isStreaming}
+              isNew={Boolean(
+                (props.streamingMessage && index === props.displayMessages.length - 1) ||
+                (props.initialMessageCount > 0 && index >= props.initialMessageCount)
+              )}
+              expandedThinking={props.expandedThinking}
+              setExpandedThinking={props.setExpandedThinking}
+              selectedModelId={props.selectedModelId}
+              chatId={props.chatId}
+              onBranchOff={message.role === 'assistant' && props.chatId && !isStreaming
+                ? props.onBranchOff
+                : undefined}
+              shouldReduceMotion={shouldReduceMotion ?? false}
+            />
+          );
+        })}
+      </motion.div>
       <div ref={props.messagesEndRef} className="h-px" />
     </div>
   );
