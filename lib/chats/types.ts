@@ -37,6 +37,7 @@ export interface MessageRecord {
   errorCode: string | null;
   errorMessage: string | null;
   id: ProductId;
+  modelId?: string | null;
   position: number;
   role: MessageRole;
   sourceDescriptors: MessageDescriptor[];
@@ -89,6 +90,7 @@ export interface AppendMessageCommand {
   chatId: ProductId;
   content: string;
   messageId: ProductId;
+  modelId?: string | null;
   role: MessageRole;
   sourceDescriptors: MessageDescriptor[];
 }

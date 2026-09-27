@@ -66,6 +66,7 @@ type MessageRow = {
   error_code: string | null;
   error_message: string | null;
   id: string;
+  model_id: string | null;
   position: number;
   role: string;
   source_descriptors: Json;
@@ -681,6 +682,7 @@ export interface Database {
           target_attachment_descriptors?: Json;
           target_chat_id: string;
           target_content: string;
+          target_model_id?: string | null;
           target_role: string;
           target_source_descriptors?: Json;
           target_workspace_id: string;

@@ -126,12 +126,13 @@ export const addMessageToSession = async (
   content: string,
   images?: string[],
   pdfs?: { name: string; data: string }[],
-  options?: { skipCloudAppend?: boolean; attachmentDescriptors?: any[] }
+  options?: { skipCloudAppend?: boolean; attachmentDescriptors?: any[]; model?: string }
 ): Promise<number> => {
   if (content && content.trim().length > 0 && !options?.skipCloudAppend) {
     appendCloudMessage(chatId, {
       role,
       content,
+      modelId: options?.model,
       attachmentDescriptors: options?.attachmentDescriptors,
     })
       .then((res: any) => {
@@ -158,6 +159,7 @@ export const addMessageToSession = async (
     pdfs,
     createdAt: Date.now(),
     ...(options?.attachmentDescriptors ? { attachments: options.attachmentDescriptors } : {}),
+    ...(options?.model ? { model: options.model } : {}),
   } as any;
 
   // Cache writes are best-effort mirrors of cloud state; failures must never

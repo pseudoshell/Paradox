@@ -367,6 +367,7 @@ export const messages = pgTable(
       .$type<JsonObject[]>()
       .default(sql`'[]'::jsonb`)
       .notNull(),
+    modelId: text('model_id'),
     errorCode: text('error_code'),
     errorMessage: text('error_message'),
     completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),

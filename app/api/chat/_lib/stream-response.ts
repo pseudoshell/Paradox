@@ -652,6 +652,7 @@ export function createChatStreamResponse({
                   chatId,
                   role: 'assistant',
                   content: finalContent,
+                  modelId: model ?? undefined,
                 },
                 createProductId(),
               );
@@ -699,6 +700,7 @@ export function createChatStreamResponse({
                     chatId,
                     role: 'assistant',
                     content: partialContent,
+                    modelId: model ?? undefined,
                   },
                   createProductId(),
                 );

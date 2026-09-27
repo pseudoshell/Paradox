@@ -39,6 +39,7 @@ export const cloudMessageSchema = z.object({
   errorCode: z.string().nullable(),
   errorMessage: z.string().nullable(),
   id: productIdSchema,
+  modelId: z.string().max(200).nullable().optional(),
   position: z.number().int().nonnegative(),
   role: z.enum(['assistant', 'system', 'tool', 'user']),
   sourceDescriptors: z.array(descriptorSchema),

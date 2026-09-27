@@ -535,6 +535,7 @@ export function useChatStreaming({
           id: assistantMessageId,
           position: nextPos,
           role: 'assistant' as const,
+          model: modelId,
         }];
         if (chatId && !isEphemeral) {
           setChatMemoryCache(chatId, {
@@ -566,7 +567,11 @@ export function useChatStreaming({
           if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
             if (!completionResult?.messageId) {
               try {
-                const cloudResult: any = await appendCloudMessage(chatId, { role: 'assistant', content: finalContent });
+                const cloudResult: any = await appendCloudMessage(chatId, {
+                  role: 'assistant',
+                  content: finalContent,
+                  modelId,
+                });
                 if (!isCurrentAuthGeneration(requestGeneration)) return;
                 serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
                 const cloudUpdatedAt = cloudResult?.message?.updatedAt || cloudResult?.message?.createdAt;
@@ -596,6 +601,7 @@ export function useChatStreaming({
               if (existing && existing.role === 'assistant' && !existing.content) {
                 await db.messages.update(existing.id!, {
                   content: finalContent,
+                  model: modelId,
                 });
               } else if (
                 !existing ||
@@ -607,6 +613,7 @@ export function useChatStreaming({
                   content: finalContent,
                   createdAt: Date.now(),
                   role: 'assistant',
+                  model: modelId,
                 });
               }
             } catch {
@@ -718,6 +725,7 @@ export function useChatStreaming({
             id: assistantMessageId,
             role: 'assistant',
             content: accumulatedContent,
+            model: modelId,
           }]);
         }
         setStreamingMessage(null);
@@ -725,7 +733,7 @@ export function useChatStreaming({
       }
       if (accumulatedContent.trim()) {
         try {
-          await appendCloudMessage(chatId, { role: 'assistant', content: accumulatedContent });
+          await appendCloudMessage(chatId, { role: 'assistant', content: accumulatedContent, modelId });
         } catch (err) {
           console.warn('Cloud assistant appendMessage failed on stream error:', err);
         }
@@ -736,6 +744,7 @@ export function useChatStreaming({
           id: assistantMessageId,
           role: 'assistant',
           content: accumulatedContent,
+          model: modelId,
         }]);
         setStreamingMessage(null);
         await db.chats.update(chatId, { updatedAt: Date.now() });

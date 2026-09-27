@@ -329,6 +329,7 @@ export function useParadoxAutoResume({
               id: resolvedId,
               role: 'assistant',
               content: capturedContent,
+              model: currentModel,
             };
 
             const nextMsgs = hasTailAssistant
@@ -366,6 +367,7 @@ export function useParadoxAutoResume({
                 const cloudRes: any = await appendCloudMessage(chatId, {
                   role: 'assistant',
                   content: capturedContent,
+                  modelId: currentModel,
                 });
                 if (cloudRes?.message?.id) {
                   finalServerId = cloudRes.message.id;
@@ -387,6 +389,7 @@ export function useParadoxAutoResume({
                     role: 'assistant',
                     content: capturedContent,
                     createdAt: Date.now(),
+                    model: currentModel,
                   });
                 }
                 await db.chats.update(chatId, {

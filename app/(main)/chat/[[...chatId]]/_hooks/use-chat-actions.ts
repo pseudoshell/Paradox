@@ -249,7 +249,9 @@ export function useChatActions(options: Options) {
           skipCloudAppend: isResearch,
           attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
         });
-        void addMessageToSession(newChatId, 'assistant', '');
+        void addMessageToSession(newChatId, 'assistant', '', undefined, undefined, {
+          model: current.selectedModelId,
+        });
 
         // Launch streaming
         await current.runStreaming(
@@ -308,7 +310,9 @@ export function useChatActions(options: Options) {
         attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
       },
     );
-    void addMessageToSession(current.chatId!, 'assistant', '');
+    void addMessageToSession(current.chatId!, 'assistant', '', undefined, undefined, {
+      model: current.selectedModelId,
+    });
 
     const userMessage: ChatMessage = {
       id: userMessageId,

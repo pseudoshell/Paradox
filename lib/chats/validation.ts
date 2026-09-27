@@ -122,6 +122,7 @@ export function parseAppendMessageCommand(
       attachmentDescriptors: descriptorListSchema.default([]),
       chatId: productIdSchema,
       content: z.string(),
+      modelId: z.string().max(200).optional().nullable(),
       role: roleSchema,
       sourceDescriptors: descriptorListSchema.default([]),
     }).strict().parse(value);
@@ -135,6 +136,7 @@ export function parseAppendMessageCommand(
       chatId: parsed.chatId as ProductId,
       content: parsed.content,
       messageId,
+      ...(parsed.modelId !== undefined ? { modelId: parsed.modelId } : {}),
       role: parsed.role as MessageRole,
       sourceDescriptors,
     };

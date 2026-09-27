@@ -101,6 +101,7 @@ export function toCloudMessage(message: MessageRecord): CloudMessage {
     errorCode: message.errorCode,
     errorMessage: message.errorMessage,
     id: message.id,
+    modelId: message.modelId ?? null,
     position: message.position,
     role: message.role,
     sourceDescriptors: message.sourceDescriptors,

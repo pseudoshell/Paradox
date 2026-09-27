@@ -60,6 +60,7 @@ const messageRowSchema = z.object({
   error_code: z.string().nullable().optional().default(null),
   error_message: z.string().nullable().optional().default(null),
   id: z.string(),
+  model_id: z.string().nullable().optional().default(null),
   position: numericPositionSchema,
   role: z.enum(['user', 'assistant', 'system', 'tool']),
   source_descriptors: descriptorSchema.optional().default([]),
@@ -313,16 +314,46 @@ export class SupabaseChatMessageRepository implements ChatMessageRepository {
     context: ActorContext,
     command: AppendMessageCommand,
   ): Promise<MessageRecord> {
-    const data = await this.singleRpc('chat_append_message', {
+    const client = createSupabaseAdminClient();
+    const payload = {
       proposed_message_id: command.messageId,
       target_actor_id: context.actorId,
       target_attachment_descriptors: command.attachmentDescriptors as Json,
       target_chat_id: command.chatId,
       target_content: command.content,
+      target_model_id: command.modelId ?? null,
       target_role: command.role,
       target_source_descriptors: command.sourceDescriptors as Json,
       target_workspace_id: context.workspaceId,
-    });
+    };
+
+    let response: {
+      data: unknown;
+      error: { code?: string; details?: string; hint?: string; message?: string } | null;
+    } = await client.rpc('chat_append_message', payload);
+
+    // If the database has not yet been migrated to include `target_model_id` (PGRST202 schema cache mismatch),
+    // gracefully fall back to the 8-parameter overload so the app continues working with zero errors.
+    if (
+      response.error &&
+      (response.error.code === 'PGRST202' ||
+        response.error.message?.includes('target_model_id'))
+    ) {
+      const { target_model_id: _, ...legacyPayload } = payload;
+      response = await client.rpc('chat_append_message', legacyPayload as any);
+    }
+
+    if (response.error) {
+      console.error('RPC chat_append_message error:', response.error);
+      throw mapRepositoryError(response.error);
+    }
+
+    const data = Array.isArray(response.data) ? response.data[0] : response.data;
+    if (!data) {
+      console.error('RPC chat_append_message returned empty data:', response);
+      throw mapRepositoryError(null);
+    }
+
     const message = parseMessage(data);
     await bindChatAttachments(
       context,
@@ -463,6 +494,7 @@ function parseMessage(value: unknown): MessageRecord {
       errorCode: row.error_code,
       errorMessage: row.error_message,
       id: row.id as ProductId,
+      modelId: row.model_id ?? null,
       position: row.position,
       role: row.role,
       sourceDescriptors: row.source_descriptors as MessageDescriptor[],

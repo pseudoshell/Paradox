@@ -148,6 +148,7 @@ export async function deleteCloudChat(chatId: string): Promise<string> {
 export interface AppendCloudMessageInput {
   attachmentDescriptors?: Record<string, unknown>[];
   content: string;
+  modelId?: string | null;
   role: 'assistant' | 'system' | 'user';
   sourceDescriptors?: Record<string, unknown>[];
 }
