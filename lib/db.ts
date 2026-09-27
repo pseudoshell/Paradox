@@ -21,7 +21,9 @@ export interface ChatMessage {
   images?: string[];
   pdfs?: { name: string; data: string }[];
   attachments?: any[];
+  model?: string;
   createdAt: number;
+  cloudId?: string;
 }
 
 export interface FaviconCache {

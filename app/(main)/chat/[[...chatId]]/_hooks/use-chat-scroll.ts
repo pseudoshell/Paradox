@@ -88,6 +88,7 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, 
     if (initialScrollDoneRef.current !== chatId) {
       initialScrollDoneRef.current = chatId;
       const savedScroll = chatScrollPositions.get(chatId);
+      isProgrammaticScrollingRef.current = true;
       if (typeof savedScroll === 'number' && savedScroll >= 0) {
         container.scrollTop = savedScroll;
         const atBottom = container.scrollHeight - (savedScroll + container.clientHeight) <= 80;
@@ -97,6 +98,9 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, 
         container.scrollTop = container.scrollHeight;
         isAutoScrollLockedRef.current = true;
       }
+      requestAnimationFrame(() => {
+        isProgrammaticScrollingRef.current = false;
+      });
     }
   }, [chatId, isInitialView, messagesCount]);
 
@@ -199,7 +203,11 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, 
 
         // Keep pinned to the bottom ONLY when auto-scroll is locked (user has not scrolled up)
         if (isAutoScrollLockedRef.current) {
+          isProgrammaticScrollingRef.current = true;
           c.scrollTop = c.scrollHeight;
+          requestAnimationFrame(() => {
+            isProgrammaticScrollingRef.current = false;
+          });
         }
         measureScrollState();
       });

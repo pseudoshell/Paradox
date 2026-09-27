@@ -1172,6 +1172,93 @@ test('Sidebar Route Transitions: navigating from Search to Library/Apps retains 
   assert.equal(isNewChatActive(), false);
 });
 
+test('Chat Switching Glitch Elimination: stable position-based row key prevents unmount on cloud UUID sync', () => {
+  // Simulate cached message from Dexie
+  const cachedMessage = {
+    id: 1, // Dexie integer id
+    position: 0,
+    role: 'user',
+    content: 'code me a middle out compression in rust',
+  };
+
+  // Simulate authoritative message returned ~300ms later from Supabase cloud
+  const cloudMessage = {
+    id: '01923e12-d85e-7a91-95bc-70cb8f7d9a11', // Cloud UUID
+    position: 0,
+    role: 'user',
+    content: 'code me a middle out compression in rust',
+  };
+
+  const computeKey = (message, index) =>
+    message.position !== undefined
+      ? `pos-${message.position}`
+      : (typeof message.id === 'string' && message.id.includes('-')
+        ? message.id
+        : `msg-${index}`);
+
+  const cachedKey = computeKey(cachedMessage, 0);
+  const cloudKey = computeKey(cloudMessage, 0);
+
+  // Key MUST be identical across cache and cloud representations
+  assert.equal(cachedKey, cloudKey, 'Key must be stable across cache and cloud sync');
+  assert.equal(cachedKey, 'pos-0');
+});
+
+test('Chat Switching Glitch Elimination: ID upgrade does not falsely report content change', () => {
+  const localCached = [
+    { id: 1, position: 0, role: 'user', content: 'prompt', status: 'completed' },
+    { id: 2, position: 1, role: 'assistant', content: 'answer', status: 'completed' },
+  ];
+
+  const cloudSynced = [
+    { id: 'uuid-1', position: 0, role: 'user', content: 'prompt', status: 'completed' },
+    { id: 'uuid-2', position: 1, role: 'assistant', content: 'answer', status: 'completed' },
+  ];
+
+  const isContentOrLengthChanged =
+    cloudSynced.length !== localCached.length ||
+    cloudSynced.some((msg, i) => {
+      const curr = localCached[i];
+      return (
+        !curr ||
+        curr.content !== msg.content ||
+        curr.status !== msg.status ||
+        curr.role !== msg.role
+      );
+    });
+
+  const hasAnyDiff =
+    isContentOrLengthChanged ||
+    cloudSynced.some((msg, i) => {
+      const curr = localCached[i];
+      return !curr || curr.id !== msg.id || curr.model !== msg.model;
+    });
+
+  assert.equal(isContentOrLengthChanged, false, 'Identical content must not trigger content change');
+  assert.equal(hasAnyDiff, true, 'ID difference must be detected for in-place state update');
+});
+
+test('Chat Switching Glitch Elimination: prewarmed cache populates position, model, and cloudId', () => {
+  const dexieRows = [
+    { id: 1, cloudId: 'cloud-uuid-1', role: 'user', content: 'hello', model: 'sonar' },
+    { id: 2, cloudId: 'cloud-uuid-2', role: 'assistant', content: 'hi', model: 'sonar' },
+  ];
+
+  const mapped = dexieRows.map((m, idx) => ({
+    content: m.content,
+    id: m.cloudId || m.id,
+    role: m.role,
+    position: idx,
+    model: m.model,
+  }));
+
+  assert.equal(mapped[0].id, 'cloud-uuid-1');
+  assert.equal(mapped[0].position, 0);
+  assert.equal(mapped[1].id, 'cloud-uuid-2');
+  assert.equal(mapped[1].position, 1);
+});
+
+
 
 
 

@@ -195,9 +195,14 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
         {props.displayMessages.map((message, index) => {
           const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
           const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
+          const messageKey = message.position !== undefined
+            ? `pos-${message.position}`
+            : (typeof message.id === 'string' && message.id.includes('-')
+              ? message.id
+              : `msg-${index}`);
           return (
             <ChatMessageRow
-              key={message.id ?? `msg-${index}`}
+              key={messageKey}
               message={message}
               index={index}
               isLatest={isLatest}

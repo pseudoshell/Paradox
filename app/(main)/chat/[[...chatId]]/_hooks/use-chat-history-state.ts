@@ -311,12 +311,13 @@ export function useChatHistoryState(options: Options) {
                 const mappedCached: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
                   cached.map((m, i) => ({
                     content: m.content,
-                    id: m.id,
+                    id: (m as any).cloudId || m.id,
                     images: m.images,
                     pdfs: m.pdfs,
                     position: i,
                     role: m.role,
                     attachments: (m as any).attachments,
+                    model: m.model,
                   })),
                 );
 
@@ -368,6 +369,7 @@ export function useChatHistoryState(options: Options) {
               role: message.role as 'assistant' | 'system' | 'tool' | 'user',
               status: message.status,
               attachments: message.attachmentDescriptors as unknown as AttachmentDescriptor[],
+              model: message.modelId || undefined,
             })),
           );
 
@@ -380,20 +382,29 @@ export function useChatHistoryState(options: Options) {
           const shouldPreserveLocalAssistant = !hasAssistantInCloud && currentHasAssistant && (hasActiveTurn || isLoadingRef.current);
 
           if (!shouldPreserveLocalAssistant) {
-            const hasChanged =
+            const isContentOrLengthChanged =
               mapped.length !== conversationRef.current.length ||
               mapped.some((msg, i) => {
                 const curr = conversationRef.current[i];
                 return (
                   !curr ||
-                  curr.id !== msg.id ||
                   curr.content !== msg.content ||
-                  curr.status !== msg.status
+                  curr.status !== msg.status ||
+                  curr.role !== msg.role
                 );
               });
 
-            if (hasChanged) {
-              initialMessageCountRef.current = mapped.length;
+            const hasAnyDiff =
+              isContentOrLengthChanged ||
+              mapped.some((msg, i) => {
+                const curr = conversationRef.current[i];
+                return !curr || curr.id !== msg.id || curr.model !== msg.model;
+              });
+
+            if (hasAnyDiff) {
+              if (isContentOrLengthChanged) {
+                initialMessageCountRef.current = mapped.length;
+              }
               setMessages(mapped);
             }
           }
@@ -494,6 +505,7 @@ export function useChatHistoryState(options: Options) {
                               role: m.role as 'assistant' | 'system' | 'tool' | 'user',
                               status: m.status,
                               attachments: m.attachmentDescriptors as unknown as AttachmentDescriptor[],
+                              model: m.modelId || undefined,
                             })),
                           );
                           setMessages(freshMapped);
@@ -533,6 +545,7 @@ export function useChatHistoryState(options: Options) {
                         role: m.role as 'assistant' | 'system' | 'tool' | 'user',
                         status: m.status,
                         attachments: m.attachmentDescriptors as unknown as AttachmentDescriptor[],
+                        model: m.modelId || undefined,
                       })),
                     );
                     setMessages(freshMapped);
@@ -573,6 +586,8 @@ export function useChatHistoryState(options: Options) {
                     createdAt,
                     role: msg.role === 'assistant' ? 'assistant' : 'user',
                     attachments: msg.attachmentDescriptors,
+                    model: msg.modelId || undefined,
+                    cloudId: msg.id,
                   };
                 }),
               );
@@ -707,7 +722,7 @@ export function useChatHistoryState(options: Options) {
                       deduplicateConsecutiveAssistantMessages(
                         stored.map((message, idx) => ({
                           content: message.content,
-                          id: message.id,
+                          id: (message as any).cloudId || message.id,
                           images: message.images,
                           pdfs: message.pdfs,
                           position: idx,

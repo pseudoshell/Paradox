@@ -182,12 +182,15 @@ export function prewarmChatMemoryCache(chatIds: string[]) {
         ]);
         if (!isCurrentAuthGeneration(requestGeneration)) return;
         if (msgs.length > 0 && !chatMemoryCache.has(cid)) {
-          const mapped: ChatMessage[] = msgs.map((m) => ({
+          const mapped: ChatMessage[] = msgs.map((m, idx) => ({
             content: m.content,
-            id: m.id,
+            id: (m as any).cloudId || m.id,
             images: m.images,
             pdfs: m.pdfs,
             role: m.role,
+            position: idx,
+            attachments: (m as any).attachments,
+            model: m.model,
           }));
 
           // ONLY cache if the Dexie records are verified fresh and complete!
