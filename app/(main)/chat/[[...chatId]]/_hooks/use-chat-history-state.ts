@@ -330,8 +330,14 @@ export function useChatHistoryState(options: Options) {
                 })),
               );
 
-              // Strict completeness and freshness guard: never prime query pills alone or stale cache
-              if (!isChatHistoryCompleteAndFresh(chatId, mappedCached, localChat?.cloudUpdatedAt, sidebarMeta)) {
+              // Strict completeness and freshness guard:
+              // If there is an active turn, the trailing user query is legitimately in-flight awaiting its assistant stream.
+              // Otherwise, never prime query pills alone or stale cache.
+              const hasActiveTurn = typeof window !== 'undefined' && (
+                Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`)) ||
+                Boolean(sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`))
+              );
+              if (!hasActiveTurn && !isChatHistoryCompleteAndFresh(chatId, mappedCached, localChat?.cloudUpdatedAt, sidebarMeta, { allowActiveTurn: hasActiveTurn })) {
                 return;
               }
 
@@ -383,7 +389,10 @@ export function useChatHistoryState(options: Options) {
 
           const hasAssistantInCloud = mapped.some((m) => m.role === 'assistant');
           const currentHasAssistant = conversationRef.current.some((m) => m.role === 'assistant');
-          const hasActiveTurn = typeof window !== 'undefined' && Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`));
+          const hasActiveTurn = typeof window !== 'undefined' && (
+            Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`)) ||
+            Boolean(sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`))
+          );
 
           // If cloud only returned user queries while local state already has assistant messages,
           // NEVER downgrade messages to user-only pills.
@@ -392,6 +401,25 @@ export function useChatHistoryState(options: Options) {
           if (!shouldPreserveLocalAssistant) {
             // Guard against wiping out cached or Dexie assistant messages if cloud returns only user queries
             if (!hasAssistantInCloud) {
+              if (hasActiveTurn) {
+                // In an active turn, cloud only returning user queries is expected because the assistant response
+                // is actively generating and streaming via Redis. We must NOT discard the in-flight user message!
+                let mergedWithLocal = [...mapped];
+                const trailingLocal = conversationRef.current[conversationRef.current.length - 1];
+                if (trailingLocal?.role === 'user') {
+                  const alreadyInCloud = mapped.some(
+                    (m) => m.id === trailingLocal.id || (m.role === 'user' && m.content.trim() === trailingLocal.content.trim())
+                  );
+                  if (!alreadyInCloud) {
+                    mergedWithLocal.push(trailingLocal);
+                  }
+                }
+                setMessages(mergedWithLocal);
+                setIsInitialView(false);
+                setLoadingHistory(false);
+                return;
+              }
+
               const cachedMessages = chatMemoryCache.get(chatId)?.messages;
               const cachedHasAssistant = cachedMessages?.some((m) => m.role === 'assistant');
               if (cachedHasAssistant && cachedMessages) {
@@ -422,6 +450,34 @@ export function useChatHistoryState(options: Options) {
                 }
               }).catch(() => {});
               return;
+            }
+
+            // If an active turn is in-flight, ensure any trailing user prompt in local state or sessionStorage is not truncated by cloud:
+            if (hasActiveTurn) {
+              const trailingLocal = conversationRef.current[conversationRef.current.length - 1];
+              if (trailingLocal?.role === 'user') {
+                const alreadyInMapped = mapped.some(
+                  (m) => m.id === trailingLocal.id || (m.role === 'user' && m.content.trim() === trailingLocal.content.trim())
+                );
+                if (!alreadyInMapped) {
+                  mapped.push(trailingLocal);
+                }
+              } else if (typeof window !== 'undefined') {
+                const rawActiveUser = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
+                if (rawActiveUser) {
+                  try {
+                    const parsed = JSON.parse(rawActiveUser);
+                    if (parsed && (parsed.role === 'user' || parsed.content)) {
+                      const alreadyInMapped = mapped.some(
+                        (m) => m.id === parsed.id || (m.role === 'user' && m.content.trim() === parsed.content.trim())
+                      );
+                      if (!alreadyInMapped) {
+                        mapped.push(parsed);
+                      }
+                    }
+                  } catch {}
+                }
+              }
             }
 
             const isContentOrLengthChanged =

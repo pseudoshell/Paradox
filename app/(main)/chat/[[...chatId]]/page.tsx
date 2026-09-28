@@ -65,7 +65,20 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (isIncognito || !chatId) return [];
-    return getFreshChatMemory(chatId)?.messages ?? [];
+    const memory = getFreshChatMemory(chatId);
+    if (memory) return memory.messages;
+    if (typeof window !== 'undefined') {
+      const activeUserMsg = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
+      if (activeUserMsg) {
+        try {
+          const parsed = JSON.parse(activeUserMsg);
+          if (parsed && (parsed.role === 'user' || parsed.content)) {
+            return [parsed];
+          }
+        } catch {}
+      }
+    }
+    return [];
   });
   const [prevChatId, setPrevChatId] = useState(chatId);
   const [streamingMessage, setStreamingMessage] = useState<ChatMessage | null>(null);
@@ -102,8 +115,20 @@ export default function ChatPage() {
         initialMessageCountRef.current = cached.messages.length;
         setIsInitialView(false);
       } else {
-        setMessages([]);
-        initialMessageCountRef.current = 0;
+        let initialActiveMsg: ChatMessage[] = [];
+        if (typeof window !== 'undefined' && chatId && !isIncognito) {
+          const activeUserMsg = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
+          if (activeUserMsg) {
+            try {
+              const parsed = JSON.parse(activeUserMsg);
+              if (parsed && (parsed.role === 'user' || parsed.content)) {
+                initialActiveMsg = [parsed];
+              }
+            } catch {}
+          }
+        }
+        setMessages(initialActiveMsg);
+        initialMessageCountRef.current = initialActiveMsg.length;
         setIsInitialView(isIncognito || !chatId);
       }
       setStreamingMessage(null);

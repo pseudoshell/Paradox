@@ -75,10 +75,21 @@ export function useParadoxAutoResume({
     if (attemptedChatIdsRef.current.has(chatId)) return;
 
     const sessionKey = `paradox:active-turn:${chatId}`;
+    const modelSessionKey = `paradox:active-turn-model:${chatId}`;
+    const userMessageSessionKey = `paradox:active-turn-user-message:${chatId}`;
     const hasActiveSession =
-      typeof window !== 'undefined' && Boolean(sessionStorage.getItem(sessionKey));
+      typeof window !== 'undefined' &&
+      (Boolean(sessionStorage.getItem(sessionKey)) || Boolean(sessionStorage.getItem(userMessageSessionKey)));
     const currentMessages = messagesRef.current;
     const lastMessage = currentMessages[currentMessages.length - 1];
+
+    const clearSessionMarkers = () => {
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(sessionKey);
+        sessionStorage.removeItem(modelSessionKey);
+        sessionStorage.removeItem(userMessageSessionKey);
+      }
+    };
 
     // If the last message is ALREADY a complete assistant response,
     // the turn is fully finished. Clear any residual session marker and exit!
@@ -88,9 +99,7 @@ export function useParadoxAutoResume({
       lastMessage.content.trim().length > 0 &&
       lastMessage.status !== 'streaming'
     ) {
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(sessionKey);
-      }
+      clearSessionMarkers();
       return;
     }
 
@@ -110,7 +119,6 @@ export function useParadoxAutoResume({
     const resumeController = new AbortController();
 
     async function attemptStreamResumption() {
-      const modelSessionKey = `paradox:active-turn-model:${chatId}`;
       try {
         const initialModel = typeof window !== 'undefined'
           ? sessionStorage.getItem(modelSessionKey)
@@ -133,19 +141,13 @@ export function useParadoxAutoResume({
         });
 
         if (response.status === 204 || !response.ok) {
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
           return;
         }
 
         const protocol = response.headers.get('X-Paradox-Stream-Protocol');
         if (protocol !== CHAT_STREAM_PROTOCOL || !response.body) {
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
           return;
         }
 
@@ -167,10 +169,7 @@ export function useParadoxAutoResume({
           tailMsg.content.trim().length > 0 &&
           tailMsg.status !== 'streaming'
         ) {
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
           reader.cancel().catch(() => {});
           return;
         }
@@ -189,6 +188,20 @@ export function useParadoxAutoResume({
           status: 'streaming',
           model: streamModel,
         });
+
+        // If messages array is currently empty (e.g. fresh page reload before Dexie/Cloud finished loading),
+        // synchronously restore the active user query from sessionStorage so the query pill renders immediately on Frame 0
+        if (messagesRef.current.length === 0 && typeof window !== 'undefined') {
+          const rawActiveUser = sessionStorage.getItem(userMessageSessionKey);
+          if (rawActiveUser) {
+            try {
+              const parsed = JSON.parse(rawActiveUser);
+              if (parsed && (parsed.role === 'user' || parsed.content)) {
+                setMessages([parsed]);
+              }
+            } catch {}
+          }
+        }
 
         const textDecoder = new TextDecoder();
         const streamDecoder = new ChatStreamDecoder();
@@ -307,10 +320,7 @@ export function useParadoxAutoResume({
 
         if (hasStreamError) {
           console.warn('[Paradox Stream] Auto-resume stopped due to stream error:', streamErrorMessage);
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
           setStreamingMessage(null);
           setIsLoadingState(false);
           return;
@@ -323,8 +333,23 @@ export function useParadoxAutoResume({
 
           // 1. Instant UI finalization: clear cursor and reveal action buttons immediately
           setMessages((prev) => {
-            const lastIndex = prev.length - 1;
-            const hasTailAssistant = lastIndex >= 0 && prev[lastIndex]?.role === 'assistant';
+            let baseList = prev;
+            // Fallback: If prev is empty (e.g. reload completed stream before history finished loading),
+            // recover the user message from sessionStorage
+            if (baseList.length === 0 && typeof window !== 'undefined') {
+              const rawActiveUser = sessionStorage.getItem(userMessageSessionKey);
+              if (rawActiveUser) {
+                try {
+                  const parsed = JSON.parse(rawActiveUser);
+                  if (parsed && (parsed.role === 'user' || parsed.content)) {
+                    baseList = [parsed];
+                  }
+                } catch {}
+              }
+            }
+
+            const lastIndex = baseList.length - 1;
+            const hasTailAssistant = lastIndex >= 0 && baseList[lastIndex]?.role === 'assistant';
             const finalMsg: ChatMessage = {
               id: resolvedId,
               role: 'assistant',
@@ -333,8 +358,8 @@ export function useParadoxAutoResume({
             };
 
             const nextMsgs = hasTailAssistant
-              ? [...prev.slice(0, lastIndex), finalMsg]
-              : [...prev, finalMsg];
+              ? [...baseList.slice(0, lastIndex), finalMsg]
+              : [...baseList, finalMsg];
 
             // Refresh the in-memory cache with the completed turn
             setChatMemoryCache(chatId!, {
@@ -350,12 +375,9 @@ export function useParadoxAutoResume({
 
           setStreamingMessage(null);
           setIsLoadingState(false);
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-            if (currentModel) {
-              sessionStorage.setItem(`paradox:selected-model:${chatId}`, currentModel);
-            }
+          clearSessionMarkers();
+          if (currentModel && typeof window !== 'undefined') {
+            sessionStorage.setItem(`paradox:selected-model:${chatId}`, currentModel);
           }
 
           // 2. Asynchronous background persistence — never blocks UI responsiveness
@@ -404,19 +426,13 @@ export function useParadoxAutoResume({
         } else {
           setStreamingMessage(null);
           setIsLoadingState(false);
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
         }
       } catch (err) {
         const isUnloading = isPageUnloading();
         if (!resumeController.signal.aborted && !isUnloading) {
           console.warn('[Paradox Stream] Auto-resume failed or completed:', err);
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem(sessionKey);
-            sessionStorage.removeItem(modelSessionKey);
-          }
+          clearSessionMarkers();
         }
         setIsLoadingState(false);
         setStreamingMessage(null);

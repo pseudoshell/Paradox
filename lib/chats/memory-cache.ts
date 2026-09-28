@@ -144,8 +144,21 @@ export function isChatHistoryCompleteAndFresh(
   messages: ChatMessage[],
   cloudUpdatedAt?: string,
   sidebarMetaOverride?: SidebarChatSession | null,
+  options?: { allowActiveTurn?: boolean },
 ): boolean {
   if (!messages || messages.length === 0) return false;
+
+  const hasActiveTurn = options?.allowActiveTurn ?? (
+    typeof window !== 'undefined' && (
+      Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`)) ||
+      Boolean(sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`))
+    )
+  );
+
+  // If this chat has an active generation turn in progress, an in-flight user prompt is valid and expected!
+  if (hasActiveTurn) {
+    return true;
+  }
 
   // Must have at least one non-empty assistant response
   const hasAssistantResponse = messages.some(

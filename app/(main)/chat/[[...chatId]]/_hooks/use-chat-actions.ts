@@ -244,6 +244,12 @@ export function useChatActions(options: Options) {
           modelId: current.selectedModelId,
         });
 
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem(`paradox:active-turn:${newChatId}`, 'true');
+          sessionStorage.setItem(`paradox:active-turn-model:${newChatId}`, current.selectedModelId);
+          sessionStorage.setItem(`paradox:active-turn-user-message:${newChatId}`, JSON.stringify(userMessage));
+        }
+
         // Update the browser URL smoothly without triggering an unmount or route flash
         if (typeof window !== 'undefined') {
           window.history.replaceState(null, '', `/chat/${newChatId}`);
@@ -323,6 +329,20 @@ export function useChatActions(options: Options) {
       model: current.selectedModelId,
     });
     setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+
+    if (typeof window !== 'undefined' && current.chatId) {
+      sessionStorage.setItem(`paradox:active-turn:${current.chatId}`, 'true');
+      sessionStorage.setItem(`paradox:active-turn-model:${current.chatId}`, current.selectedModelId);
+      sessionStorage.setItem(`paradox:active-turn-user-message:${current.chatId}`, JSON.stringify({
+        id: userMessageId,
+        position: nextUserPosition,
+        role: 'user',
+        content: promptMessage,
+        images: promptImages,
+        pdfs: promptPDFs,
+        attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+      }));
+    }
 
     // Persist to local store and cloud asynchronously without blocking stream launch
     void addMessageToSession(

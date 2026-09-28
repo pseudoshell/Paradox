@@ -116,6 +116,7 @@ export function useChatStreaming({
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+        sessionStorage.removeItem(`paradox:active-turn-user-message:${chatId}`);
       }
     }
     if (activeRunIdRef.current) {
@@ -263,6 +264,7 @@ export function useChatStreaming({
       if (typeof window !== 'undefined' && chatId && !isEphemeral) {
         sessionStorage.setItem(`paradox:active-turn:${chatId}`, 'true');
         sessionStorage.setItem(`paradox:active-turn-model:${chatId}`, modelId);
+        sessionStorage.setItem(`paradox:active-turn-user-message:${chatId}`, JSON.stringify(userMsg));
       }
       const userAssistantHistory = history.filter(
         (msg): msg is ChatMessage & { role: 'user' | 'assistant' } =>
@@ -554,6 +556,7 @@ export function useChatStreaming({
       if (typeof window !== 'undefined' && chatId) {
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+        sessionStorage.removeItem(`paradox:active-turn-user-message:${chatId}`);
         sessionStorage.setItem(`paradox:selected-model:${chatId}`, modelId);
       }
 
