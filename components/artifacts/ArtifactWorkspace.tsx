@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { ArrowLeft, Check, Copy, Download, FileSearch, X } from 'lucide-react';
 import { useArtifactDocument } from '@/hooks/artifacts/use-artifact-document';
 import { useMobileBackDismiss } from '@/hooks/use-mobile-back-dismiss';
-import { downloadMarkdown } from '@/lib/artifacts/markdown-download';
+import { ArtifactExportDropdown } from './ArtifactExportDropdown';
 import { artifactRendererRegistry } from './registry';
 import { ArtifactErrorBoundary } from './ArtifactErrorBoundary';
 import { FloatingIconButton } from '@/components/ui/floating-icon-button';
@@ -120,15 +120,14 @@ export function ArtifactWorkspace({
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
             <span className="h-4 w-px shrink-0 bg-foreground/[0.09]" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => downloadMarkdown(bundle.artifact.title, bundle.version.markdown)}
-              aria-label={`Download ${documentLabel} as Markdown`}
-              title="Download Markdown"
-              className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-foreground/[0.055] hover:text-foreground active:scale-[0.92] motion-reduce:transform-none"
-            >
-              <Download className="h-4 w-4" />
-            </button>
+            <ArtifactExportDropdown
+              title={bundle.artifact.title}
+              markdown={bundle.version.markdown}
+              sources={bundle.version.sources}
+              date={bundle.artifact.updatedAt}
+              kind={bundle.artifact.kind}
+              isMobile={isMobile}
+            />
           </div>
           <FloatingIconButton onClick={onClose} aria-label={`Close ${documentLabel}`} className="h-10 w-10">
             <X className="h-4 w-4" />

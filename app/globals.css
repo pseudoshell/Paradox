@@ -705,6 +705,15 @@ html[data-answer-font='serif'] .typeset-chat {
   letter-spacing: 0.025em;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shine,
+  .deep-research-shimmer {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
 /* Copy button animations */
 .copy-button.copied .copy-icon {
   opacity: 0;
