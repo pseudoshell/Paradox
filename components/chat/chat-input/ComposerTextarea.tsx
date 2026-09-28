@@ -61,7 +61,7 @@ export function ComposerTextarea(props: Props) {
             : 'py-0.5 leading-5 overflow-hidden whitespace-nowrap pl-0 pr-0.5 h-[24px]',
         )}
         style={{
-          height: props.expanded ? undefined : '24px',
+          height: props.expanded ? (props.value ? undefined : 'auto') : '24px',
           fieldSizing: 'content',
         } as React.CSSProperties}
         disabled={props.isInputDisabled}

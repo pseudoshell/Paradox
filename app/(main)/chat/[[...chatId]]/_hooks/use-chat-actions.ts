@@ -171,11 +171,17 @@ export function useChatActions(options: Options) {
         attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
       };
 
-      current.setMessages(previous => [...previous, userMessage]);
+      const inFlightAssistant = current.streamingMessage && current.streamingMessage.content?.trim().length > 0
+        ? current.streamingMessage
+        : null;
+
+      const baseMessages = inFlightAssistant ? [...current.messages, inFlightAssistant] : current.messages;
+
+      current.setMessages([...baseMessages, userMessage]);
       current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '', model: current.selectedModelId });
       setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
 
-      const completedHistory = current.messages.map(message => ({
+      const completedHistory = baseMessages.map(message => ({
         id: message.id,
         role: message.role as 'user' | 'assistant',
         content: message.content,
@@ -244,13 +250,10 @@ export function useChatActions(options: Options) {
         }
         current.onChatCreated?.(newChatId);
 
-        // Persist messages in background without blocking stream launch
+        // Persist user prompt in background without blocking stream launch
         void addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
           skipCloudAppend: isResearch,
           attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
-        });
-        void addMessageToSession(newChatId, 'assistant', '', undefined, undefined, {
-          model: current.selectedModelId,
         });
 
         // Launch streaming
@@ -270,17 +273,40 @@ export function useChatActions(options: Options) {
       return;
     }
 
+    // 1. If an assistant turn was currently streaming, commit its content so it is never dropped
+    const inFlightAssistant = current.streamingMessage && current.streamingMessage.content?.trim().length > 0
+      ? current.streamingMessage
+      : null;
+
+    let baseMessages = current.messages;
+    if (inFlightAssistant) {
+      baseMessages = [...baseMessages, inFlightAssistant];
+
+      // Persist the in-flight assistant response to local Dexie and Supabase cloud
+      void addMessageToSession(
+        current.chatId!,
+        'assistant',
+        inFlightAssistant.content,
+        inFlightAssistant.images,
+        inFlightAssistant.pdfs,
+        {
+          model: inFlightAssistant.model || current.selectedModelId,
+          attachmentDescriptors: inFlightAssistant.attachments,
+        }
+      );
+    }
+
     const userMessageId = Date.now();
     const assistantMessageId = userMessageId + 1;
 
-    const lastMessage = current.messages[current.messages.length - 1];
+    const lastMessage = baseMessages[baseMessages.length - 1];
     const nextUserPosition = typeof lastMessage?.position === 'number'
       ? lastMessage.position + 1
-      : current.messages.length;
+      : baseMessages.length;
     const nextAssistantPosition = nextUserPosition + 1;
 
     current.setIsLoading(true);
-    current.setMessages(previous => [...previous, {
+    current.setMessages([...baseMessages, {
       id: userMessageId,
       position: nextUserPosition,
       role: 'user',
@@ -310,9 +336,6 @@ export function useChatActions(options: Options) {
         attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
       },
     );
-    void addMessageToSession(current.chatId!, 'assistant', '', undefined, undefined, {
-      model: current.selectedModelId,
-    });
 
     const userMessage: ChatMessage = {
       id: userMessageId,
@@ -323,7 +346,7 @@ export function useChatActions(options: Options) {
       pdfs: promptPDFs,
       attachments: promptDescriptors.length > 0 ? promptDescriptors : undefined,
     };
-    const completedHistory = current.messages.map(message => ({
+    const completedHistory = baseMessages.map(message => ({
       id: message.id,
       position: message.position,
       role: message.role as 'user' | 'assistant',

@@ -2,6 +2,7 @@ import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
 import type { CloudChatExecutionReference } from '@/lib/chats/execution-contract';
 
 export interface ChatRequestMessage {
+  id?: string;
   role: string;
   content?: any;
   images?: string[];

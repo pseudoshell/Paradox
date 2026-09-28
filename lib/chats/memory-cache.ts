@@ -11,14 +11,19 @@ export interface CachedChatState {
   modelId?: string;
 }
 
+export const MAX_CACHE_SIZE = 5;
+
 export const chatMemoryCache = new Map<string, CachedChatState>();
 
 export function setChatMemoryCache(chatId: string, state: CachedChatState) {
-  if (chatMemoryCache.size > 100) {
+  const existing = chatMemoryCache.get(chatId);
+  if (existing) {
+    chatMemoryCache.delete(chatId);
+  } else if (chatMemoryCache.size >= MAX_CACHE_SIZE) {
     const oldestKey = chatMemoryCache.keys().next().value;
     if (oldestKey) chatMemoryCache.delete(oldestKey);
   }
-  const existing = chatMemoryCache.get(chatId);
+
   const sidebarMeta = getSidebarChatMetadata(chatId);
   const isRealModel = (val?: string) =>
     Boolean(val && val !== 'chat' && val !== 'search' && val !== 'research');
@@ -28,8 +33,30 @@ export function setChatMemoryCache(chatId: string, state: CachedChatState) {
     (isRealModel(existing?.modelId) ? existing?.modelId : undefined) ||
     (isRealModel(sidebarMeta?.modelId) ? sidebarMeta?.modelId : undefined);
 
+  // Slim in-memory messages so massive base64 strings never bloat client RAM
+  const sanitizedMessages = state.messages.map((m) => {
+    let images = m.images;
+    if (images && images.some((img) => typeof img === 'string' && img.length > 1048576 && img.startsWith('data:'))) {
+      images = images.map((img) =>
+        typeof img === 'string' && img.length > 1048576 && img.startsWith('data:')
+          ? img.slice(0, 128) + '...[cached-in-storage]'
+          : img
+      );
+    }
+    let pdfs = m.pdfs;
+    if (pdfs && pdfs.some((p) => p?.data && p.data.length > 1048576 && p.data.startsWith('data:'))) {
+      pdfs = pdfs.map((p) =>
+        p?.data && p.data.length > 1048576 && p.data.startsWith('data:')
+          ? { ...p, data: p.data.slice(0, 128) + '...[cached-in-storage]' }
+          : p
+      );
+    }
+    return { ...m, images, pdfs };
+  });
+
   chatMemoryCache.set(chatId, {
     ...state,
+    messages: sanitizedMessages,
     modelId: resolvedModelId,
   });
 }
@@ -49,7 +76,13 @@ export function getChatModelId(chatId: string): string | undefined {
 }
 
 export function getChatMemoryCache(chatId: string): CachedChatState | undefined {
-  return chatMemoryCache.get(chatId);
+  const existing = chatMemoryCache.get(chatId);
+  if (existing) {
+    // True LRU: re-insert accessed chat so it becomes Most Recently Used
+    chatMemoryCache.delete(chatId);
+    chatMemoryCache.set(chatId, existing);
+  }
+  return existing;
 }
 
 export function deleteChatMemoryCache(chatId: string) {
@@ -133,7 +166,7 @@ export function isChatHistoryCompleteAndFresh(
       const isNumericMatch =
         !Number.isNaN(timeCloud) &&
         !Number.isNaN(timeSidebar) &&
-        Math.abs(timeCloud - timeSidebar) <= 1000;
+        Math.abs(timeCloud - timeSidebar) <= 3000;
       if (!isNumericMatch) {
         return false;
       }
@@ -155,7 +188,7 @@ export function isChatHistoryCompleteAndFresh(
 }
 
 export function getFreshChatMemory(chatId: string): CachedChatState | null {
-  const mem = chatMemoryCache.get(chatId);
+  const mem = getChatMemoryCache(chatId);
   if (!mem) return null;
   if (!isChatHistoryCompleteAndFresh(chatId, mem.messages, mem.cloudUpdatedAt)) {
     return null;
@@ -172,7 +205,7 @@ export function prewarmChatMemoryCache(chatIds: string[]) {
   const runPrewarm = async () => {
     const requestGeneration = getAuthGeneration();
     try {
-      const unprimed = chatIds.filter((id) => id && !chatMemoryCache.has(id)).slice(0, 10);
+      const unprimed = chatIds.filter((id) => id && !chatMemoryCache.has(id)).slice(0, 3);
       for (const cid of unprimed) {
         if (!isCurrentAuthGeneration(requestGeneration)) return;
         if (chatMemoryCache.has(cid)) continue;

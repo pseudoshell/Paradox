@@ -43,6 +43,7 @@ import { ChatRepositoryError } from '@/lib/chats/repository';
 import { RunRepositoryError } from '@/lib/runs/repository';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 import { streamLogger } from '@/lib/streaming/stream-logger';
+import { hydrateConversationContext } from '@/lib/chats/server-context-hydration.server';
 
 export async function POST(req: Request) {
   let execution: PreparedChatExecution | null = null;
@@ -131,8 +132,17 @@ export async function POST(req: Request) {
       );
     }
 
+    const conversationMessages = execution
+      ? execution.messages
+      : await hydrateConversationContext({
+          chatId: effectiveChatId,
+          incomingMessages: messages || [],
+          isTemporary,
+          context: security.context,
+        });
+
     const formattedMessages = injectArtifactRequestContext(
-      formatMessagesForModel(execution?.messages || messages || [], model),
+      formatMessagesForModel(conversationMessages, model),
       execution ? undefined : artifactContext,
     );
     streamLogger.logFormattedMessages(formattedMessages);

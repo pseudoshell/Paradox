@@ -83,6 +83,7 @@ export default function ChatPage() {
   const [expandedThinking, setExpandedThinking] = useState<number[]>([]);
   const isNewChatCreatedRef = useRef(false);
   const initialMessageCountRef = useRef(0);
+  const [feedKey, setFeedKey] = useState<string>(() => chatId ?? 'initial-chat');
 
   // Synchronously swap messages during render when chatId changes:
   // This eliminates any paint delay, spinner flash, or previous-chat ghost frame.
@@ -90,9 +91,11 @@ export default function ChatPage() {
     setPrevChatId(chatId);
     setError(null);
     if (isNewChatCreatedRef.current) {
-      // Retain optimistic message and active stream during new chat URL sync
+      // Retain optimistic message and active stream during new chat URL sync.
+      // Keep feedKey unchanged so the message motion container remains continuously mounted without blinking.
       setIsInitialView(false);
     } else {
+      setFeedKey(chatId ?? `new-chat-${Date.now()}`);
       const cached = (!isIncognito && chatId) ? getFreshChatMemory(chatId) : null;
       if (cached) {
         setMessages(cached.messages);
@@ -218,7 +221,8 @@ export default function ChatPage() {
     if (!streamingMessage) return messages;
     return [
       ...messages.filter(message => (
-        message.id === undefined || String(message.id) !== String(streamingMessage.id)
+        (message.id === undefined || String(message.id) !== String(streamingMessage.id)) &&
+        (message.position === undefined || streamingMessage.position === undefined || message.position !== streamingMessage.position)
       )),
       streamingMessage,
     ];
@@ -313,6 +317,7 @@ export default function ChatPage() {
       saveChatScrollPosition(chatId, isAtBottom ? -1 : c.scrollTop);
     }
     setCreatedChatId(null);
+    setFeedKey(`new-chat-${Date.now()}`);
     if (isIncognito) {
       try { handleLocalStop(); } catch {}
       clearAttachments();
@@ -485,6 +490,7 @@ export default function ChatPage() {
         isMobileSidebarOpen={isMobileSidebarOpen}
         setIsMobileSidebarOpen={setIsMobileSidebarOpen}
         activeChatId={chatId}
+        isInitialView={isInitialView}
         onSelectChat={selectChat}
         onNewChat={handleNewChat}
         onActiveChatDeleted={handleActiveChatDeleted}
@@ -534,6 +540,7 @@ export default function ChatPage() {
             setExpandedThinking={setExpandedThinking}
             selectedModelId={selectedModelId}
             chatId={chatId}
+            feedKey={feedKey}
             onBranchOff={handleBranchOff}
             isIncognito={isIncognito}
           />

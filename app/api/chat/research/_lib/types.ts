@@ -3,6 +3,7 @@ import type { ChatRequestMessage } from '../../_lib/types';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
 
 export interface ResearchRequestBody {
+  chatId?: string;
   messages: ChatRequestMessage[];
   model: string;
   systemPrompt?: string;

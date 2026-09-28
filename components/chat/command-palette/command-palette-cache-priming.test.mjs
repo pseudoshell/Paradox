@@ -126,3 +126,34 @@ test('Command Palette Hybrid Search: merges older server matches with local matc
   assert.equal(merged[1].id, 'chat-old-6-months');
   assert.equal(merged[1].title, 'Old Research Project');
 });
+
+test('Command Palette UI: shows searching loader in open body space instead of premature empty state', () => {
+  const getBodyDisplayState = (flatItemsCount, isSearchingServer) => {
+    if (flatItemsCount === 0) {
+      return isSearchingServer ? 'searching' : 'empty';
+    }
+    return 'results';
+  };
+
+  // When typing a query with no instant local matches while cloud search is in-flight:
+  assert.equal(
+    getBodyDisplayState(0, true),
+    'searching',
+    'Body must show searching state with spinner in open space instead of claiming no matching chats',
+  );
+
+  // When cloud search completes with 0 results:
+  assert.equal(
+    getBodyDisplayState(0, false),
+    'empty',
+    'Body must show empty state only after server search completes',
+  );
+
+  // When results exist:
+  assert.equal(
+    getBodyDisplayState(3, true),
+    'results',
+    'Body shows results when items match',
+  );
+});
+

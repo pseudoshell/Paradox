@@ -32,6 +32,7 @@ interface ChatHeaderProps {
   hideModelSelector?: boolean;
   isIncognito?: boolean;
   onToggleIncognito?: () => void;
+  isInitialView?: boolean;
 }
 
 const leftHeaderIconButtonClass =
@@ -56,6 +57,7 @@ export function ChatHeader({
   hideModelSelector = false,
   isIncognito = false,
   onToggleIncognito,
+  isInitialView,
 }: ChatHeaderProps) {
   const { isSearchActive, setIsSearchActive, isSettingsActive, setIsSettingsActive } = useSidebarContext();
   const { artifacts } = useChatArtifacts(activeChatId);
@@ -63,7 +65,7 @@ export function ChatHeader({
   const router = useRouter();
   const pathname = usePathname();
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : pathname;
-  const isEmptyNewChatPage = !activeChatId && (currentPath === '/' || currentPath === '/chat');
+  const isEmptyNewChatPage = (isInitialView ?? !activeChatId) && !activeChatId && (currentPath === '/' || currentPath === '/chat');
   const shouldShowNewChatButton = !isEmptyNewChatPage;
   const isArtifactLibraryActive = rightWorkspace.type === 'artifact-library'
     && rightWorkspace.chatId === activeChatId;

@@ -114,6 +114,7 @@ interface Props {
   setExpandedThinking: Dispatch<SetStateAction<number[]>>;
   selectedModelId: string;
   chatId: string | null;
+  feedKey?: string;
   onBranchOff: (messageIndex: number, position?: number) => void;
   isIncognito?: boolean;
 }
@@ -186,42 +187,51 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
       )}
       <div ref={props.sentinelRef} className="h-4 w-full" />
       <motion.div
-        key={props.chatId ?? 'empty-chat'}
+        key={props.feedKey ?? props.chatId ?? 'empty-chat'}
         initial="hidden"
         animate="visible"
         variants={containerVariants}
         className="space-y-6"
       >
-        {props.displayMessages.map((message, index) => {
-          const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
-          const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
-          const messageKey = message.position !== undefined
-            ? `pos-${message.position}`
-            : (typeof message.id === 'string' && message.id.includes('-')
-              ? message.id
-              : `msg-${index}`);
-          return (
-            <ChatMessageRow
-              key={messageKey}
-              message={message}
-              index={index}
-              isLatest={isLatest}
-              isStreaming={isStreaming}
-              isNew={Boolean(
-                (props.streamingMessage && index === props.displayMessages.length - 1) ||
-                (props.initialMessageCount > 0 && index >= props.initialMessageCount)
-              )}
-              expandedThinking={props.expandedThinking}
-              setExpandedThinking={props.setExpandedThinking}
-              selectedModelId={props.selectedModelId}
-              chatId={props.chatId}
-              onBranchOff={message.role === 'assistant' && props.chatId && !isStreaming
-                ? props.onBranchOff
-                : undefined}
-              shouldReduceMotion={shouldReduceMotion ?? false}
-            />
-          );
-        })}
+        {(() => {
+          const seenKeys = new Set<string>();
+          return props.displayMessages.map((message, index) => {
+            const isStreaming = index === props.displayMessages.length - 1 && Boolean(props.streamingMessage);
+            const isLatest = message.role === 'assistant' && index === lastAssistantIndex;
+            let messageKey = message.position !== undefined
+              ? `pos-${message.position}`
+              : (typeof message.id === 'string' && message.id.includes('-')
+                ? message.id
+                : `msg-${index}`);
+
+            if (seenKeys.has(messageKey)) {
+              messageKey = `${messageKey}-dup-${index}`;
+            }
+            seenKeys.add(messageKey);
+
+            return (
+              <ChatMessageRow
+                key={messageKey}
+                message={message}
+                index={index}
+                isLatest={isLatest}
+                isStreaming={isStreaming}
+                isNew={Boolean(
+                  (props.streamingMessage && index === props.displayMessages.length - 1) ||
+                  (props.initialMessageCount > 0 && index >= props.initialMessageCount)
+                )}
+                expandedThinking={props.expandedThinking}
+                setExpandedThinking={props.setExpandedThinking}
+                selectedModelId={props.selectedModelId}
+                chatId={props.chatId}
+                onBranchOff={message.role === 'assistant' && props.chatId && !isStreaming
+                  ? props.onBranchOff
+                  : undefined}
+                shouldReduceMotion={shouldReduceMotion ?? false}
+              />
+            );
+          });
+        })()}
       </motion.div>
       <div ref={props.messagesEndRef} className="h-px" />
     </div>

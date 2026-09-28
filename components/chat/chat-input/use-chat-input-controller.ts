@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { useCloudConnectors } from '@/hooks/use-cloud-connectors';
 import {
   buildComposerCommands,
@@ -83,6 +85,12 @@ export function useChatInputController(props: ChatInputProps) {
       return;
     }
     const currentLen = textarea.value.length;
+    if (currentLen === 0) {
+      textarea.style.height = 'auto';
+      previousLengthRef.current = 0;
+      return;
+    }
+
     const isShrinking = forceShrink || currentLen < previousLengthRef.current;
     previousLengthRef.current = currentLen;
 
@@ -97,13 +105,13 @@ export function useChatInputController(props: ChatInputProps) {
     }
   }, [expanded, props.isInitialView]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     adjustTextareaHeight(true);
     const textarea = textareaRef.current;
     if (!textarea || expanded) return;
     textarea.scrollTop = 0;
     textarea.scrollLeft = 0;
-  }, [adjustTextareaHeight, expanded]);
+  }, [adjustTextareaHeight, expanded, localMessage]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -253,7 +261,12 @@ export function useChatInputController(props: ChatInputProps) {
     void Promise.resolve(handleSubmit(localMessage)).catch(() => {});
     setLocalMessage('');
     setCaretPosition(0);
-  }, [dismissCommandMenu, handleSubmit, hasPendingAttachments, localMessage, selectedImages.length, selectedPDFs.length, props.attachments]);
+    previousLengthRef.current = 0;
+    if (textareaRef.current) {
+      textareaRef.current.value = '';
+      textareaRef.current.style.height = expanded ? 'auto' : '24px';
+    }
+  }, [dismissCommandMenu, expanded, handleSubmit, hasPendingAttachments, localMessage, selectedImages.length, selectedPDFs.length, props.attachments]);
 
   const attach = useCallback((type: 'image' | 'pdf' | 'all') => {
     if (fileInputRef.current) {

@@ -50,11 +50,25 @@ interface Options {
   initialMessageCountRef?: MutableRefObject<number>;
 }
 
-function deduplicateConsecutiveAssistantMessages<T extends { id?: string | number; role?: string; content?: string }>(
+function deduplicateConsecutiveAssistantMessages<T extends { id?: string | number; position?: number; role?: string; content?: string }>(
   messages: T[],
 ): T[] {
   const result: T[] = [];
+  const seenIds = new Set<string>();
+  const seenPositions = new Set<number>();
+
   for (const msg of messages) {
+    const idKey = msg.id != null ? String(msg.id) : null;
+    const hasValidPos = typeof msg.position === 'number';
+
+    if (idKey && seenIds.has(idKey)) {
+      continue;
+    }
+
+    if (hasValidPos && seenPositions.has(msg.position!)) {
+      continue;
+    }
+
     const prev = result[result.length - 1];
     if (prev) {
       if (prev.id && msg.id && prev.id === msg.id) {
@@ -68,6 +82,9 @@ function deduplicateConsecutiveAssistantMessages<T extends { id?: string | numbe
         continue;
       }
     }
+
+    if (idKey) seenIds.add(idKey);
+    if (hasValidPos) seenPositions.add(msg.position!);
     result.push(msg);
   }
   return result;
@@ -286,64 +303,55 @@ export function useChatHistoryState(options: Options) {
       }
     }).catch(() => {});
 
-    if (isLoadingHistoryRef.current && sidebarMeta?.updatedAt) {
+    if (isLoadingHistoryRef.current) {
       db.chats.get(chatId).then((localChat) => {
-        // Strict anti-stale check:
-        // localChat must have a recorded cloudUpdatedAt that matches the cloud's updatedAt timestamp.
-        // If a message was sent on mobile or another device, the cloud's updatedAt will be newer,
-        // so isFresh is false and we wait for the authoritative cloud response.
-        const isFresh = Boolean(
-          localChat?.cloudUpdatedAt &&
-          String(localChat.cloudUpdatedAt) === String(sidebarMeta.updatedAt)
-        );
+        if (!localChat || controller.signal.aborted || !isLoadingHistoryRef.current) return;
 
-        if (isFresh && !controller.signal.aborted) {
-          db.messages
-            .where('chatId')
-            .equals(chatId)
-            .sortBy('createdAt')
-            .then((cached) => {
-              if (
-                !controller.signal.aborted &&
-                cached.length > 0 &&
-                isLoadingHistoryRef.current
-              ) {
-                const mappedCached: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
-                  cached.map((m, i) => ({
-                    content: m.content,
-                    id: (m as any).cloudId || m.id,
-                    images: m.images,
-                    pdfs: m.pdfs,
-                    position: i,
-                    role: m.role,
-                    attachments: (m as any).attachments,
-                    model: m.model,
-                  })),
-                );
+        db.messages
+          .where('chatId')
+          .equals(chatId)
+          .sortBy('createdAt')
+          .then((cached) => {
+            if (
+              !controller.signal.aborted &&
+              cached.length > 0 &&
+              isLoadingHistoryRef.current
+            ) {
+              const mappedCached: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+                cached.map((m, i) => ({
+                  content: m.content,
+                  id: (m as any).cloudId || m.id,
+                  images: m.images,
+                  pdfs: m.pdfs,
+                  position: i,
+                  role: m.role,
+                  attachments: (m as any).attachments,
+                  model: m.model,
+                })),
+              );
 
-                // Strict completeness guard: never prime query pills alone
-                if (!isChatHistoryCompleteAndFresh(chatId, mappedCached, localChat?.cloudUpdatedAt)) {
-                  return;
-                }
-
-                initialMessageCountRef.current = mappedCached.length;
-                setMessages(mappedCached);
-                setIsInitialView(false);
-                setLoadingHistory(false);
-                const resolvedModelId =
-                  (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
-                  (isRealModelId(localChat?.modelMode) ? localChat.modelMode : undefined);
-                setChatMemoryCache(chatId, {
-                  messages: mappedCached,
-                  cloudUpdatedAt: String(localChat?.cloudUpdatedAt ?? sidebarMeta.updatedAt),
-                  hasMore: false,
-                  oldestPosition: null,
-                  modelId: resolvedModelId,
-                });
+              // Strict completeness and freshness guard: never prime query pills alone or stale cache
+              if (!isChatHistoryCompleteAndFresh(chatId, mappedCached, localChat?.cloudUpdatedAt, sidebarMeta)) {
+                return;
               }
-            })
-            .catch(() => {});
-        }
+
+              initialMessageCountRef.current = mappedCached.length;
+              setMessages(mappedCached);
+              setIsInitialView(false);
+              setLoadingHistory(false);
+              const resolvedModelId =
+                (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
+                (isRealModelId(localChat?.modelMode) ? localChat.modelMode : undefined);
+              setChatMemoryCache(chatId, {
+                messages: mappedCached,
+                cloudUpdatedAt: String(localChat?.cloudUpdatedAt ?? sidebarMeta?.updatedAt ?? ''),
+                hasMore: false,
+                oldestPosition: null,
+                modelId: resolvedModelId,
+              });
+            }
+          })
+          .catch(() => {});
       }).catch(() => {});
     }
 
@@ -377,11 +385,45 @@ export function useChatHistoryState(options: Options) {
           const currentHasAssistant = conversationRef.current.some((m) => m.role === 'assistant');
           const hasActiveTurn = typeof window !== 'undefined' && Boolean(sessionStorage.getItem(`paradox:active-turn:${chatId}`));
 
-          // If cloud only returned the user prompt while local state already has the assistant message (in-flight or primed),
-          // do NOT downgrade messages to user-only prompt during an active or resuming turn.
-          const shouldPreserveLocalAssistant = !hasAssistantInCloud && currentHasAssistant && (hasActiveTurn || isLoadingRef.current);
+          // If cloud only returned user queries while local state already has assistant messages,
+          // NEVER downgrade messages to user-only pills.
+          const shouldPreserveLocalAssistant = !hasAssistantInCloud && currentHasAssistant;
 
           if (!shouldPreserveLocalAssistant) {
+            // Guard against wiping out cached or Dexie assistant messages if cloud returns only user queries
+            if (!hasAssistantInCloud) {
+              const cachedMessages = chatMemoryCache.get(chatId)?.messages;
+              const cachedHasAssistant = cachedMessages?.some((m) => m.role === 'assistant');
+              if (cachedHasAssistant && cachedMessages) {
+                // Restore from RAM cache
+                setMessages(cachedMessages);
+                setIsInitialView(false);
+                setLoadingHistory(false);
+                return;
+              }
+              // Check Dexie
+              db.messages.where('chatId').equals(chatId).sortBy('createdAt').then((localMsgs) => {
+                if (localMsgs.some((m) => m.role === 'assistant' && m.content && m.content.trim().length > 0)) {
+                  const mappedLocal: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+                    localMsgs.map((m, i) => ({
+                      content: m.content,
+                      id: (m as any).cloudId || m.id,
+                      images: m.images,
+                      pdfs: m.pdfs,
+                      position: i,
+                      role: m.role,
+                      attachments: (m as any).attachments,
+                      model: m.model,
+                    })),
+                  );
+                  setMessages(mappedLocal);
+                  setIsInitialView(false);
+                  setLoadingHistory(false);
+                }
+              }).catch(() => {});
+              return;
+            }
+
             const isContentOrLengthChanged =
               mapped.length !== conversationRef.current.length ||
               mapped.some((msg, i) => {
@@ -646,7 +688,7 @@ export function useChatHistoryState(options: Options) {
           }
 
           // Update memory cache with fresh authoritative cloud data
-          if (!shouldPreserveLocalAssistant) {
+          if (!shouldPreserveLocalAssistant && hasAssistantInCloud) {
             const resolvedModelId =
               (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
               chatMemoryCache.get(chatId)?.modelId;

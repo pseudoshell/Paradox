@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
-import { Search, Loader2 } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { listCloudChats } from '@/lib/chats/client';
 import { cn } from '@/lib/utils';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -370,9 +371,6 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
             onKeyDown={handleKeyDown}
             className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-normal tracking-normal text-zinc-900 outline-none placeholder:text-zinc-400/90 dark:text-zinc-100 dark:placeholder:text-zinc-600"
           />
-          {isSearchingServer ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400 dark:text-zinc-500" />
-          ) : null}
           <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded-[6px] border border-foreground/[0.08] bg-foreground/[0.03] px-1.5 text-[10px] font-medium text-muted-foreground">
             ESC
           </kbd>
@@ -382,10 +380,19 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
         <div className="flex min-h-0 flex-1 flex-col">
         <div ref={scrollContainerRef} className="sidebar-scroll min-h-0 w-full flex-1 max-h-[min(360px,calc(100dvh-190px))] overflow-y-auto px-1.5 pb-1.5 pt-1">
           {flatItems.length === 0 ? (
-            <div className="flex min-h-32 flex-col items-center justify-center px-4 py-8 text-center select-none">
-              <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
-              <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">No matching chats or commands</span>
-            </div>
+            isSearchingServer ? (
+              <div className="flex min-h-36 flex-col items-center justify-center px-4 py-8 text-center select-none">
+                <Spinner className="mb-3 !h-5 !w-5" />
+                <span className={cn('text-sm font-medium', reduceMotion ? 'text-zinc-600 dark:text-zinc-400' : 'thinking-shine')}>
+                  Searching chats...
+                </span>
+              </div>
+            ) : (
+              <div className="flex min-h-36 flex-col items-center justify-center px-4 py-8 text-center select-none">
+                <Search className="mb-3 h-5 w-5 text-zinc-300 dark:text-zinc-700" strokeWidth={1.6} />
+                <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">No matching chats or commands</span>
+              </div>
+            )
           ) : flatItems.map((item, index) => {
             const isSelected = selectedIndex === index;
             const category = getCategory(item);
@@ -424,6 +431,14 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
               select
             </span>
           </span>
+          {isSearchingServer && flatItems.length > 0 && (
+            <span className="flex items-center gap-1.5 text-zinc-400 dark:text-zinc-500">
+              <Spinner className="!h-3 !w-3" />
+              <span className={cn('text-[10.5px]', reduceMotion ? 'text-zinc-400 dark:text-zinc-500' : 'thinking-shine')}>
+                Searching deeper...
+              </span>
+            </span>
+          )}
         </div>
         </div>
 

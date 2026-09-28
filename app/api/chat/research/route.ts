@@ -22,6 +22,7 @@ import type { ResearchRequestBody } from './_lib/types';
 import { readChatTurnJson } from '@/lib/chats/http.server';
 import { ChatApiRequestError } from '@/lib/chats/pagination';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
+import { hydrateConversationContext } from '@/lib/chats/server-context-hydration.server';
 
 export async function POST(req: Request) {
   try {
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
     if (security instanceof Response) return security;
     const rawBody = (await readChatTurnJson(req)) as ResearchRequestBody & { isTemporary?: boolean };
     const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
-    const { messages, model, systemPrompt, artifactContext } = rawBody;
+    const { chatId, messages, model, systemPrompt, artifactContext } = rawBody;
     console.log(`[DEEP RESEARCH API] Request: model=${model}, messages=${messages?.length}`);
 
     const modelConfig = MODELS_REGISTRY.find((candidate) => candidate.id === model);
@@ -69,8 +70,15 @@ export async function POST(req: Request) {
       );
     }
 
+    const conversationMessages = await hydrateConversationContext({
+      chatId: isTemporary ? undefined : chatId,
+      incomingMessages: messages || [],
+      isTemporary,
+      context: security.context,
+    });
+
     const formattedMessages = injectArtifactRequestContext(
-      formatResearchMessages(messages),
+      formatResearchMessages(conversationMessages),
       artifactContext,
     );
     console.log(`[DEEP RESEARCH] Prepared ${formattedMessages.length} messages.`);
