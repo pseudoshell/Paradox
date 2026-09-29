@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
 import { listCloudMessages, CloudChatApiError } from '@/lib/chats/client';
+import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { streamCloudRunEvents } from '@/lib/runs/client';
 import { db } from '@/lib/db';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
@@ -369,13 +370,13 @@ export function useChatHistoryState(options: Options) {
       limit: 20,
       signal: controller.signal,
     })
-      .then((page) => {
+      .then(async (page) => {
         if (!isCurrentAuthGeneration(requestGeneration) || controller.signal.aborted) {
           return;
         }
 
         if (page.messages.length > 0) {
-          const mapped: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
+          let mapped: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
             page.messages.map((message) => ({
               content: message.content,
               id: message.id,
@@ -386,6 +387,38 @@ export function useChatHistoryState(options: Options) {
               model: message.modelId || undefined,
             })),
           );
+
+          // Healing guard: If cloud history starts with an assistant response (orphaned position 0),
+          // recover the initiating user prompt from local Dexie storage so the query pill is never lost.
+          if (mapped.length > 0 && mapped[0].role === 'assistant') {
+            try {
+              const localUserMsg = await db.messages
+                .where('chatId')
+                .equals(chatId)
+                .filter((m) => m.role === 'user')
+                .first();
+
+              if (localUserMsg && localUserMsg.content && localUserMsg.content.trim().length > 0) {
+                const alreadyPresent = mapped.some(
+                  (m) => m.role === 'user' && m.content.trim() === localUserMsg.content.trim(),
+                );
+                if (!alreadyPresent) {
+                  mapped.unshift({
+                    content: localUserMsg.content,
+                    id: (localUserMsg as any).cloudId || localUserMsg.id || 'recovered-turn-0',
+                    position: 0,
+                    role: 'user',
+                    attachments: (localUserMsg as any).attachments,
+                    images: localUserMsg.images,
+                    pdfs: localUserMsg.pdfs,
+                    model: localUserMsg.model,
+                  });
+                }
+              }
+            } catch (healErr) {
+              console.warn('[useChatHistoryState] Local healing check completed with warning:', healErr);
+            }
+          }
 
           const hasAssistantInCloud = mapped.some((m) => m.role === 'assistant');
           const currentHasAssistant = conversationRef.current.some((m) => m.role === 'assistant');
@@ -404,16 +437,13 @@ export function useChatHistoryState(options: Options) {
               if (hasActiveTurn) {
                 // In an active turn, cloud only returning user queries is expected because the assistant response
                 // is actively generating and streaming via Redis. We must NOT discard the in-flight user message!
-                let mergedWithLocal = [...mapped];
                 const trailingLocal = conversationRef.current[conversationRef.current.length - 1];
-                if (trailingLocal?.role === 'user') {
-                  const alreadyInCloud = mapped.some(
-                    (m) => m.id === trailingLocal.id || (m.role === 'user' && m.content.trim() === trailingLocal.content.trim())
-                  );
-                  if (!alreadyInCloud) {
-                    mergedWithLocal.push(trailingLocal);
-                  }
-                }
+                const mergedWithLocal = reconcileActiveUserMessage(
+                  mapped,
+                  trailingLocal?.role === 'user'
+                    ? trailingLocal
+                    : readStoredActiveTurnUserMessage<ChatMessage>(chatId),
+                );
                 setMessages(mergedWithLocal);
                 setIsInitialView(false);
                 setLoadingHistory(false);
@@ -452,32 +482,14 @@ export function useChatHistoryState(options: Options) {
               return;
             }
 
-            // If an active turn is in-flight, ensure any trailing user prompt in local state or sessionStorage is not truncated by cloud:
+            // If an active turn is in-flight, ensure any trailing user prompt in local state or sessionStorage is not truncated by cloud.
+            // Idempotent by construction, so it is safe even if the auto-resume hook restored the same pill first.
             if (hasActiveTurn) {
               const trailingLocal = conversationRef.current[conversationRef.current.length - 1];
-              if (trailingLocal?.role === 'user') {
-                const alreadyInMapped = mapped.some(
-                  (m) => m.id === trailingLocal.id || (m.role === 'user' && m.content.trim() === trailingLocal.content.trim())
-                );
-                if (!alreadyInMapped) {
-                  mapped.push(trailingLocal);
-                }
-              } else if (typeof window !== 'undefined') {
-                const rawActiveUser = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
-                if (rawActiveUser) {
-                  try {
-                    const parsed = JSON.parse(rawActiveUser);
-                    if (parsed && (parsed.role === 'user' || parsed.content)) {
-                      const alreadyInMapped = mapped.some(
-                        (m) => m.id === parsed.id || (m.role === 'user' && m.content.trim() === parsed.content.trim())
-                      );
-                      if (!alreadyInMapped) {
-                        mapped.push(parsed);
-                      }
-                    }
-                  } catch {}
-                }
-              }
+              const activeUser = trailingLocal?.role === 'user'
+                ? trailingLocal
+                : readStoredActiveTurnUserMessage<ChatMessage>(chatId);
+              mapped = reconcileActiveUserMessage(mapped, activeUser);
             }
 
             const isContentOrLengthChanged =

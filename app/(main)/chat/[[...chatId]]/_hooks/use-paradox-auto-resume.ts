@@ -8,6 +8,7 @@ import {
 } from '@/lib/streaming/chat-stream-protocol';
 import { appendCloudMessage } from '@/lib/chats/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { isPageUnloading } from '@/lib/client-unload';
 import { db } from '@/lib/db';
 import type { ChatMessage } from '../_lib/types';
@@ -190,17 +191,11 @@ export function useParadoxAutoResume({
         });
 
         // If messages array is currently empty (e.g. fresh page reload before Dexie/Cloud finished loading),
-        // synchronously restore the active user query from sessionStorage so the query pill renders immediately on Frame 0
-        if (messagesRef.current.length === 0 && typeof window !== 'undefined') {
-          const rawActiveUser = sessionStorage.getItem(userMessageSessionKey);
-          if (rawActiveUser) {
-            try {
-              const parsed = JSON.parse(rawActiveUser);
-              if (parsed && (parsed.role === 'user' || parsed.content)) {
-                setMessages([parsed]);
-              }
-            } catch {}
-          }
+        // synchronously restore the active user query from sessionStorage so the query pill renders immediately on Frame 0.
+        // reconcileActiveUserMessage is idempotent, so this cannot duplicate a pill the history loader already restored.
+        const storedActiveUser = readStoredActiveTurnUserMessage<ChatMessage>(chatId);
+        if (storedActiveUser) {
+          setMessages((prev) => reconcileActiveUserMessage(prev, storedActiveUser));
         }
 
         const textDecoder = new TextDecoder();
@@ -333,20 +328,9 @@ export function useParadoxAutoResume({
 
           // 1. Instant UI finalization: clear cursor and reveal action buttons immediately
           setMessages((prev) => {
-            let baseList = prev;
             // Fallback: If prev is empty (e.g. reload completed stream before history finished loading),
-            // recover the user message from sessionStorage
-            if (baseList.length === 0 && typeof window !== 'undefined') {
-              const rawActiveUser = sessionStorage.getItem(userMessageSessionKey);
-              if (rawActiveUser) {
-                try {
-                  const parsed = JSON.parse(rawActiveUser);
-                  if (parsed && (parsed.role === 'user' || parsed.content)) {
-                    baseList = [parsed];
-                  }
-                } catch {}
-              }
-            }
+            // recover the user message from sessionStorage. Idempotent — never duplicates an existing pill.
+            const baseList = reconcileActiveUserMessage(prev, readStoredActiveTurnUserMessage<ChatMessage>(chatId));
 
             const lastIndex = baseList.length - 1;
             const hasTailAssistant = lastIndex >= 0 && baseList[lastIndex]?.role === 'assistant';

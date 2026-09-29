@@ -120,16 +120,23 @@ export const renameChatSession = async (
 };
 
 
+/** Upper bound on how long the send path will wait for the user turn to reach the cloud. */
+const CLOUD_APPEND_AWAIT_TIMEOUT_MS = 4000;
+
 export const addMessageToSession = async (
   chatId: string,
   role: 'user' | 'assistant',
   content: string,
   images?: string[],
   pdfs?: { name: string; data: string }[],
-  options?: { skipCloudAppend?: boolean; attachmentDescriptors?: any[]; model?: string }
+  options?: { skipCloudAppend?: boolean; attachmentDescriptors?: any[]; model?: string; awaitCloudAppend?: boolean }
 ): Promise<number> => {
   if (content && content.trim().length > 0 && !options?.skipCloudAppend) {
-    appendCloudMessage(chatId, {
+    // The cloud append is awaited when the caller needs the row committed before it continues.
+    // The user turn is that case: lib/chats/server-context-hydration.server.ts also persists it
+    // "authoritatively" during /api/chat, so committing it here first lets that path observe the
+    // existing row instead of writing a second, identical one.
+    const cloudAppend = appendCloudMessage(chatId, {
       role,
       content,
       modelId: options?.model,
@@ -143,10 +150,22 @@ export const addMessageToSession = async (
             lastSyncedAt: Date.now(),
           }).catch(() => {});
         }
+        return res;
       })
       .catch((err) => {
         console.warn('Cloud appendMessage failed, cached locally:', err);
+        return null;
       });
+
+    if (options?.awaitCloudAppend) {
+      // Bounded: a slow or hanging network must never prevent the user from sending. If this
+      // times out the server-side hydration still persists the turn, and the trailing-turn
+      // check in chat_append_message collapses the two writes into one row.
+      await Promise.race([
+        cloudAppend,
+        new Promise((resolve) => setTimeout(resolve, CLOUD_APPEND_AWAIT_TIMEOUT_MS)),
+      ]);
+    }
   }
 
 

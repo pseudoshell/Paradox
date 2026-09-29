@@ -256,10 +256,13 @@ export function useChatActions(options: Options) {
         }
         current.onChatCreated?.(newChatId);
 
-        // Persist user prompt in background without blocking stream launch
-        void addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
+        // Persist the user turn BEFORE the stream starts. The server-side context hydration
+        // persists this same turn authoritatively, so committing it here first lets it detect
+        // the existing row instead of writing a second, identical one.
+        await addMessageToSession(newChatId, 'user', promptMessage, promptImages, promptPDFs, {
           skipCloudAppend: isResearch,
           attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+          awaitCloudAppend: true,
         });
 
         // Launch streaming
@@ -344,8 +347,10 @@ export function useChatActions(options: Options) {
       }));
     }
 
-    // Persist to local store and cloud asynchronously without blocking stream launch
-    void addMessageToSession(
+    // Persist the user turn BEFORE the stream starts. The server-side context hydration
+    // persists this same turn authoritatively, so committing it here first lets it detect
+    // the existing row instead of writing a second, identical one.
+    await addMessageToSession(
       current.chatId!,
       'user',
       promptMessage,
@@ -354,6 +359,7 @@ export function useChatActions(options: Options) {
       {
         skipCloudAppend: isResearch,
         attachmentDescriptors: promptDescriptors.length > 0 ? promptDescriptors : undefined,
+        awaitCloudAppend: true,
       },
     );
 

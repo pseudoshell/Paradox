@@ -18,6 +18,7 @@ import { saveChatScrollPosition, useChatScroll } from './_hooks/use-chat-scroll'
 import { useChatStreaming } from './_hooks/use-chat-streaming';
 import { useParadoxAutoResume } from './_hooks/use-paradox-auto-resume';
 import { getChatModelId, getFreshChatMemory, getSidebarChatMetadata } from '@/lib/chats/memory-cache';
+import { readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { MODELS_REGISTRY } from '@/lib/models';
 import type { ChatMessage, OpenSettingsTab } from './_lib/types';
 
@@ -67,18 +68,8 @@ export default function ChatPage() {
     if (isIncognito || !chatId) return [];
     const memory = getFreshChatMemory(chatId);
     if (memory) return memory.messages;
-    if (typeof window !== 'undefined') {
-      const activeUserMsg = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
-      if (activeUserMsg) {
-        try {
-          const parsed = JSON.parse(activeUserMsg);
-          if (parsed && (parsed.role === 'user' || parsed.content)) {
-            return [parsed];
-          }
-        } catch {}
-      }
-    }
-    return [];
+    const activeUserMsg = readStoredActiveTurnUserMessage<ChatMessage>(chatId);
+    return activeUserMsg ? [activeUserMsg] : [];
   });
   const [prevChatId, setPrevChatId] = useState(chatId);
   const [streamingMessage, setStreamingMessage] = useState<ChatMessage | null>(null);
@@ -115,18 +106,8 @@ export default function ChatPage() {
         initialMessageCountRef.current = cached.messages.length;
         setIsInitialView(false);
       } else {
-        let initialActiveMsg: ChatMessage[] = [];
-        if (typeof window !== 'undefined' && chatId && !isIncognito) {
-          const activeUserMsg = window.sessionStorage.getItem(`paradox:active-turn-user-message:${chatId}`);
-          if (activeUserMsg) {
-            try {
-              const parsed = JSON.parse(activeUserMsg);
-              if (parsed && (parsed.role === 'user' || parsed.content)) {
-                initialActiveMsg = [parsed];
-              }
-            } catch {}
-          }
-        }
+        const activeUserMsg = isIncognito ? null : readStoredActiveTurnUserMessage<ChatMessage>(chatId);
+        const initialActiveMsg: ChatMessage[] = activeUserMsg ? [activeUserMsg] : [];
         setMessages(initialActiveMsg);
         initialMessageCountRef.current = initialActiveMsg.length;
         setIsInitialView(isIncognito || !chatId);
