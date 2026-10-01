@@ -23,7 +23,7 @@ import '@mathjax/src/mjs/input/tex/base/BaseConfiguration.js';
 import '@mathjax/src/mjs/input/tex/ams/AmsConfiguration.js';
 
 import type { ExportDocumentData, ExportSource } from './types.ts';
-import { formatExportDate } from './utils.ts';
+import { formatExportDate, isSafeHttpUrl } from './utils.ts';
 
 // Layout & Spacing Constants
 const PAGE_WIDTH = 595.28; // A4 width in pt
@@ -266,14 +266,32 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
   let fontCode: PDFFont;
   const fontGreek = await pdfDoc.embedFont(StandardFonts.Symbol);
 
-  const switzerRegular = path.join(process.cwd(), 'app/api/export/pdf/fonts/Switzer-Regular.ttf');
-  const switzerBold = path.join(process.cwd(), 'app/api/export/pdf/fonts/Switzer-Bold.ttf');
-  const switzerItalic = path.join(process.cwd(), 'app/api/export/pdf/fonts/Switzer-Italic.ttf');
+  const resolveFontFile = (fontName: string): string => {
+    const libFont = path.join(process.cwd(), 'lib/export/fonts', fontName);
+    if (existsSync(libFont)) return libFont;
+    return path.join(process.cwd(), 'app/api/export/pdf/fonts', fontName);
+  };
 
-  const geistRegular = path.join(process.cwd(), 'app/api/export/pdf/fonts/Geist-Regular.ttf');
-  const geistBold = path.join(process.cwd(), 'app/api/export/pdf/fonts/Geist-Bold.ttf');
-  const geistItalic = path.join(process.cwd(), 'app/api/export/pdf/fonts/Geist-RegularItalic.ttf');
-  const fontPathMono = path.join(process.cwd(), 'app/api/export/pdf/fonts/GeistMono-Regular.ttf');
+  const switzerRegular = resolveFontFile('Switzer-Regular.ttf');
+  const switzerBold = resolveFontFile('Switzer-Bold.ttf');
+  const switzerItalic = resolveFontFile('Switzer-Italic.ttf');
+
+  const geistRegular = resolveFontFile('Geist-Regular.ttf');
+  const geistBold = resolveFontFile('Geist-Bold.ttf');
+  const geistItalic = resolveFontFile('Geist-RegularItalic.ttf');
+  const fontPathMono = resolveFontFile('GeistMono-Regular.ttf');
+
+  // Pre-embed publication logo asynchronously to prevent race conditions during save()
+  const logoPath = path.join(process.cwd(), 'public/chaticons/logo_chat.png');
+  let preEmbeddedLogo: any = null;
+  if (existsSync(logoPath)) {
+    try {
+      const logoBytes = readFileSync(logoPath);
+      preEmbeddedLogo = await pdfDoc.embedPng(logoBytes);
+    } catch {
+      preEmbeddedLogo = null;
+    }
+  }
 
   if (existsSync(switzerRegular) && existsSync(switzerBold)) {
     try {
@@ -383,6 +401,7 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
   };
 
   const addLinkAnnotation = (href: string, x: number, yPos: number, width: number, height: number) => {
+    if (!href || !isSafeHttpUrl(href)) return;
     try {
       const linkRef = pdfDoc.context.register(
         pdfDoc.context.obj({
@@ -468,27 +487,19 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
   // 2. Publication Header
   const drawPublicationHeader = () => {
     const titleSize = 15;
-    const logoPath = path.join(process.cwd(), 'public/chaticons/logo_chat.png');
     let logoOffset = 0;
 
-    if (existsSync(logoPath)) {
-      try {
-        const logoBytes = readFileSync(logoPath);
-        const logoWidth = 24;
-        const logoHeight = 24;
-        const logoY = y - 6;
-        pdfDoc.embedPng(logoBytes).then((logoImg) => {
-          page.drawImage(logoImg, {
-            x: MARGIN,
-            y: logoY,
-            width: logoWidth,
-            height: logoHeight,
-          });
-        }).catch(() => {});
-        logoOffset = logoWidth + 10;
-      } catch {
-        logoOffset = 0;
-      }
+    if (preEmbeddedLogo) {
+      const logoWidth = 24;
+      const logoHeight = 24;
+      const logoY = y - 6;
+      page.drawImage(preEmbeddedLogo, {
+        x: MARGIN,
+        y: logoY,
+        width: logoWidth,
+        height: logoHeight,
+      });
+      logoOffset = logoWidth + 10;
     }
 
     const headerText = title || 'Paradox Document';
@@ -1394,6 +1405,7 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
 
     for (const { href, label, num } of sortedRefs) {
       const refSize = FONT_SIZE - 1.5;
+      const safeHref = isSafeHttpUrl(String(href)) ? String(href) : undefined;
       let hostname = '';
       try {
         hostname = new URL(String(href)).hostname;
@@ -1404,8 +1416,8 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
       const numLabel = num !== Infinity ? `[${num}] ` : '[-] ';
       const linkSegs: Seg[] = [
         { text: numLabel, font: fontBold, size: refSize, color: rgb(0.35, 0.35, 0.4) },
-        { text: String(label), font, size: refSize, href: String(href), color: rgb(0.12, 0.4, 0.85) },
-        { text: ` (${hostname})`, font, size: refSize - 0.5, color: rgb(0.45, 0.45, 0.5) },
+        { text: String(label), font, size: refSize, href: safeHref, color: rgb(0.12, 0.4, 0.85) },
+        { text: hostname ? ` (${hostname})` : '', font, size: refSize - 0.5, color: rgb(0.45, 0.45, 0.5) },
         { text: '', font, size: refSize, break: true },
       ];
       drawInlineWrappedHanging(linkSegs, refSize, 0, 18);

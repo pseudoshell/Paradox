@@ -1,6 +1,13 @@
 import { marked } from 'marked';
 import type { ExportDocumentData } from './types.ts';
-import { getExportFilename, formatExportDate, triggerBlobDownload } from './utils.ts';
+import {
+  getExportFilename,
+  formatExportDate,
+  triggerBlobDownload,
+  escapeHtml,
+  isSafeHttpUrl,
+  sanitizeHtmlForPrint,
+} from './utils.ts';
 
 /**
  * Builds a publication-grade standalone HTML string for PDF rendering and printing.
@@ -11,18 +18,28 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
   const isResearchReport = kind === 'deep-research-report';
   const subtitle = isResearchReport ? 'Paradox AI • Deep Research Report' : 'Paradox AI • Document Artifact';
 
-  const bodyHtml = marked.parse(markdown || '', { gfm: true, breaks: true });
+  const safeTitle = escapeHtml(title || 'Paradox Document');
+  const safeSubtitle = escapeHtml(subtitle);
+  const safeFormattedDate = escapeHtml(formattedDate);
 
-  const sourcesHtml = sources.length > 0
+  const rawBodyHtml = marked.parse(markdown || '', { gfm: true, breaks: true }) as string;
+  const bodyHtml = sanitizeHtmlForPrint(rawBodyHtml);
+
+  const validSources = sources.filter((s) => s && isSafeHttpUrl(s.url));
+  const sourcesHtml = validSources.length > 0
     ? `
       <section class="export-sources-section">
-        <h2>References & Verified Sources</h2>
+        <h2>References &amp; Verified Sources</h2>
         <ol class="export-sources-list">
-          ${sources
-            .map((s, idx) => {
-              const sourceTitle = s.title?.trim() || s.domain || s.url;
-              const domainLabel = s.domain && !sourceTitle.includes(s.domain) ? `<span class="source-domain"> — ${s.domain}</span>` : '';
-              return `<li><a href="${s.url}" target="_blank" rel="noopener noreferrer">${sourceTitle}</a>${domainLabel}</li>`;
+          ${validSources
+            .map((s) => {
+              const rawTitle = s.title?.trim() || s.domain || s.url;
+              const safeItemTitle = escapeHtml(rawTitle);
+              const safeUrl = escapeHtml(s.url);
+              const domainLabel = s.domain && !rawTitle.includes(s.domain)
+                ? `<span class="source-domain"> — ${escapeHtml(s.domain)}</span>`
+                : '';
+              return `<li><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeItemTitle}</a>${domainLabel}</li>`;
             })
             .join('\n')}
         </ol>
@@ -34,7 +51,7 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   <style>
     @page {
       size: A4;
@@ -176,9 +193,9 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
 </head>
 <body>
   <header class="export-header">
-    <div class="export-brand">${subtitle}</div>
-    <h1 class="export-title">${title}</h1>
-    <p class="export-meta">Generated on ${formattedDate} • Paradox AI</p>
+    <div class="export-brand">${safeSubtitle}</div>
+    <h1 class="export-title">${safeTitle}</h1>
+    <p class="export-meta">Generated on ${safeFormattedDate} • Paradox AI</p>
   </header>
   <main class="export-content">
     ${bodyHtml}

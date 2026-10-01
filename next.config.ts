@@ -11,6 +11,7 @@ validateVercelAdminEnvironment();
 validateVercelFileMaintenanceEnvironment();
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ['sharp'],
   // Enable new features from Next.js 15.3
   turbopack: {
     rules: {

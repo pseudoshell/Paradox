@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Download, FileText, FileCode, File, Printer, Loader2, X } from 'lucide-react';
 import {
   DropdownMenu,
@@ -67,13 +67,13 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
     runAfterHistoryDismiss(() => setIsMobileSheetOpen(false));
   }, [runAfterHistoryDismiss]);
 
-  const documentData: ExportDocumentData = {
+  const documentData: ExportDocumentData = useMemo(() => ({
     title,
     markdown,
     sources,
     date,
     kind,
-  };
+  }), [title, markdown, sources, date, kind]);
 
   const handleExportMarkdown = useCallback(() => {
     try {
@@ -117,6 +117,18 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
 
   const handleExportPdf = useCallback(async () => {
     if (exportingFormat) return;
+
+    // Client-side payload size guard to prevent excessive memory and network overhead
+    const MAX_EXPORT_MARKDOWN_CHARS = 1_000_000;
+    if ((markdown || '').length > MAX_EXPORT_MARKDOWN_CHARS) {
+      showToast({
+        message: 'Document is too large for vector PDF export (~1MB text limit). Please export as Word (.docx) or Print.',
+        type: 'error',
+        mode: 'capsule',
+      });
+      return;
+    }
+
     setExportingFormat('pdf');
     try {
       await exportToPdf(documentData);
@@ -135,7 +147,7 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
     } finally {
       setExportingFormat(null);
     }
-  }, [documentData, exportingFormat, showToast]);
+  }, [documentData, exportingFormat, markdown, showToast]);
 
   const handlePrint = useCallback(() => {
     try {

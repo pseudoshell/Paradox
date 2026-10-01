@@ -1,5 +1,5 @@
 import type { ExportDocumentData } from './types.ts';
-import { getExportFilename, formatExportDate, triggerBlobDownload } from './utils.ts';
+import { getExportFilename, formatExportDate, triggerBlobDownload, isSafeHttpUrl } from './utils.ts';
 
 /**
  * Compiles an artifact or research report into enhanced GitHub Flavored Markdown with YAML metadata.
@@ -36,9 +36,13 @@ export function compileEnhancedMarkdown(data: ExportDocumentData): string {
       '## References & Verified Sources',
       '',
       ...sources.map((s, idx) => {
-        const itemTitle = s.title?.trim() || s.domain || s.url;
-        const domainSuffix = s.domain && !itemTitle.includes(s.domain) ? ` — *${s.domain}*` : '';
-        return `${idx + 1}. [${itemTitle}](${s.url})${domainSuffix}`;
+        const rawTitle = s.title?.trim() || s.domain || s.url;
+        const itemTitle = rawTitle.replace(/[[\]]/g, '\\$&');
+        const domainSuffix = s.domain && !rawTitle.includes(s.domain) ? ` — *${s.domain}*` : '';
+        if (isSafeHttpUrl(s.url)) {
+          return `${idx + 1}. [${itemTitle}](${s.url})${domainSuffix}`;
+        }
+        return `${idx + 1}. ${itemTitle}${domainSuffix}`;
       }),
     ].join('\n');
 

@@ -15,7 +15,7 @@ import {
 } from 'docx';
 import { marked, type Tokens } from 'marked';
 import type { ExportDocumentData, ExportSource } from './types.ts';
-import { getExportFilename, formatExportDate, triggerBlobDownload } from './utils.ts';
+import { getExportFilename, formatExportDate, triggerBlobDownload, isSafeHttpUrl } from './utils.ts';
 
 /**
  * Converts inline markdown tokens to docx TextRun and ExternalHyperlink elements.
@@ -58,18 +58,22 @@ function parseInlineMarkdown(text: string): (TextRun | ExternalHyperlink)[] {
         break;
 
       case 'link':
-        elements.push(
-          new ExternalHyperlink({
-            link: token.href,
-            children: [
-              new TextRun({
-                text: token.text,
-                color: '2563EB',
-                underline: {},
-              }),
-            ],
-          }),
-        );
+        if (isSafeHttpUrl(token.href)) {
+          elements.push(
+            new ExternalHyperlink({
+              link: token.href,
+              children: [
+                new TextRun({
+                  text: token.text,
+                  color: '2563EB',
+                  underline: {},
+                }),
+              ],
+            }),
+          );
+        } else {
+          elements.push(new TextRun({ text: token.text }));
+        }
         break;
 
       default:
@@ -362,22 +366,30 @@ export function buildDocxDocument(data: ExportDocumentData): Document {
       const sourceTitle = source.title?.trim() || source.domain || source.url;
       const domainLabel = source.domain && !sourceTitle.includes(source.domain) ? ` (${source.domain})` : '';
 
+      const isSafe = isSafeHttpUrl(source.url);
+      const linkOrText = isSafe
+        ? new ExternalHyperlink({
+            link: source.url,
+            children: [
+              new TextRun({
+                text: sourceTitle,
+                color: '2563EB',
+                underline: {},
+              }),
+            ],
+          })
+        : new TextRun({
+            text: sourceTitle,
+            color: '18181B',
+          });
+
       children.push(
         new Paragraph({
           spacing: { before: 0, after: 80 },
           indent: { left: 360 },
           children: [
             new TextRun({ text: `[${idx + 1}]  `, color: '71717A', bold: true }),
-            new ExternalHyperlink({
-              link: source.url,
-              children: [
-                new TextRun({
-                  text: sourceTitle,
-                  color: '2563EB',
-                  underline: {},
-                }),
-              ],
-            }),
+            linkOrText,
             new TextRun({ text: domainLabel, color: '71717A', italics: true }),
           ],
         }),
