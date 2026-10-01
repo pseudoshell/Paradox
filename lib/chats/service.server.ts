@@ -96,7 +96,7 @@ export class ChatPersistenceService {
     const command = parseAppendMessageCommand(input, createProductId());
     const context = await this.resolveContext();
 
-    if (command.role === 'assistant') {
+    if (command.role === 'assistant' || command.role === 'user') {
       try {
         const recentPage = await this.repository.listMessages(context, {
           beforePosition: null,
@@ -107,11 +107,11 @@ export class ChatPersistenceService {
         const lastMessage = recentPage.items[0];
         if (
           lastMessage &&
-          lastMessage.role === 'assistant' &&
+          lastMessage.role === command.role &&
           lastMessage.content.trim() === command.content.trim()
         ) {
           console.log(
-            `[CHAT Service] Idempotent appendMessage hit: message ${lastMessage.id} already exists for chat ${command.chatId}`,
+            `[CHAT Service] Idempotent appendMessage hit: message ${lastMessage.id} (${lastMessage.role}) already exists for chat ${command.chatId}`,
           );
           return lastMessage;
         }

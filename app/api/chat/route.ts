@@ -139,6 +139,7 @@ export async function POST(req: Request) {
           incomingMessages: messages || [],
           isTemporary,
           context: security.context,
+          modelId: model,
         });
 
     const formattedMessages = injectArtifactRequestContext(

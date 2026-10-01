@@ -1,9 +1,10 @@
 import 'server-only';
 
 import type { ActorContext } from '@/lib/auth/context';
-import type { ProductId } from '@/lib/cloud/ids';
+import { createProductId, type ProductId } from '@/lib/cloud/ids';
 import type { ChatRequestMessage } from '@/app/api/chat/_lib/types';
 import { chatMessageRepository } from './repository.server';
+import { parseAppendMessageCommand } from './validation';
 import { streamLogger } from '@/lib/streaming/stream-logger';
 
 export interface HydrateConversationContextOptions {
@@ -12,6 +13,7 @@ export interface HydrateConversationContextOptions {
   isTemporary?: boolean;
   context?: ActorContext;
   maxHistoricalMessages?: number;
+  modelId?: string | null;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,6 +63,7 @@ export async function hydrateConversationContext(
     isTemporary = false,
     context,
     maxHistoricalMessages = 200,
+    modelId,
   } = options;
 
   // Ephemeral, incognito, or unauthenticated/chatless turns use incoming client messages directly
@@ -76,11 +79,7 @@ export async function hydrateConversationContext(
       limit: Math.min(Math.max(maxHistoricalMessages, 1), 200),
     });
 
-    if (!page.items || page.items.length === 0) {
-      return incomingMessages;
-    }
-
-    const cloudMessages = page.items;
+    const cloudMessages = page.items || [];
     const mappedCloud: ChatRequestMessage[] = cloudMessages.map((item, index) => {
       const isLastTwoItems = index >= cloudMessages.length - 2;
       const content = item.role === 'assistant' && !isLastTwoItems
@@ -98,7 +97,7 @@ export async function hydrateConversationContext(
     // Find the latest user prompt from incoming request
     const latestIncomingUser = [...incomingMessages].reverse().find((m) => m.role === 'user');
     if (!latestIncomingUser) {
-      return mappedCloud;
+      return mappedCloud.length > 0 ? mappedCloud : incomingMessages;
     }
 
     const lastCloud = mappedCloud[mappedCloud.length - 1];
@@ -125,7 +124,38 @@ export async function hydrateConversationContext(
       return mappedCloud;
     }
 
-    // Append the active user prompt that is currently in flight to the cloud history
+    // Authoritatively persist the active user turn before model execution (production guarantee)
+    const userContent = latestIncomingUser.content || '';
+    const hasAttachments = Array.isArray(latestIncomingUser.attachments) && latestIncomingUser.attachments.length > 0;
+    if (userContent.trim().length > 0 || hasAttachments) {
+      try {
+        const proposedId = (latestIncomingUser.id && UUID_REGEX.test(String(latestIncomingUser.id)))
+          ? (latestIncomingUser.id as ProductId)
+          : createProductId();
+
+        const userCommand = parseAppendMessageCommand(
+          {
+            chatId,
+            role: 'user',
+            content: userContent,
+            modelId: modelId || undefined,
+            attachmentDescriptors: latestIncomingUser.attachments || [],
+          },
+          proposedId,
+        );
+
+        const savedUserMessage = await chatMessageRepository.appendMessage(context, userCommand);
+        console.log(
+          `[Server Context Hydration] Authoritatively persisted user message ${savedUserMessage.id} (pos ${savedUserMessage.position}) for chat ${chatId}`,
+        );
+
+        latestIncomingUser.id = savedUserMessage.id;
+        (latestIncomingUser as any).position = savedUserMessage.position;
+      } catch (persistErr) {
+        console.warn('[Server Context Hydration] Failed to persist active user prompt to cloud:', persistErr);
+      }
+    }
+
     return [...mappedCloud, latestIncomingUser];
   } catch (error) {
     console.warn('[Server Context Hydration] Cloud history hydration fallback:', error);
