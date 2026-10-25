@@ -379,6 +379,13 @@
       "when": 1789945100000,
       "tag": "0053_branch_and_submit_model_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1790900000000,
+      "tag": "0054_reclassify_public_connectors_and_reset_pending",
+      "breakpoints": true
     }
   ]
 }
