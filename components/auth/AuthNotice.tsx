@@ -36,8 +36,8 @@ export function AuthNotice({
       role={isError ? 'alert' : 'status'}
       className={
         isError
-          ? 'mb-4 flex items-center gap-2 text-[12.5px] leading-5 text-red-400'
-          : 'mb-4 flex items-center gap-2 text-[12.5px] leading-5 text-emerald-400'
+          ? 'mb-4 flex items-center gap-2 text-[13px] leading-5 text-red-400'
+          : 'mb-4 flex items-center gap-2 text-[13px] leading-5 text-emerald-400'
       }
     >
       {isError ? (
