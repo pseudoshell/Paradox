@@ -12,13 +12,50 @@ export const MAX_PRIVATE_FILE_BYTES = 20 * 1024 * 1024;
 export const SIGNED_UPLOAD_TTL_SECONDS = 2 * 60 * 60;
 export const SIGNED_DOWNLOAD_TTL_SECONDS = 5 * 60;
 
-const INLINE_MIME_TYPES = new Set([
+const INLINE_IMAGE_MIME_TYPES = new Set([
   'image/avif',
   'image/gif',
   'image/jpeg',
   'image/png',
   'image/webp',
 ]);
+
+/**
+ * MIME types the browser may render in place on the first-party streaming
+ * route. Deliberately excludes every type that can execute script in a
+ * browsing context — notably `text/html`, `application/xhtml+xml`,
+ * `image/svg+xml` and the XML types — because the declared type comes from the
+ * uploader, not from sniffing the stored bytes.
+ *
+ * Video and audio stay inline because the media viewer plays them, and a
+ * browser cannot execute script from either top-level type.
+ */
+const INLINE_STREAM_DOCUMENT_MIME_TYPES = new Set(['application/pdf']);
+
+/**
+ * Normalises a stored MIME type to a bare `type/subtype` value so policy
+ * decisions never depend on parameters, casing or padding.
+ */
+export function normalizeMimeType(value: string | null | undefined): string {
+  if (!value) return 'application/octet-stream';
+
+  const normalized = value.split(';', 1)[0].trim().toLowerCase();
+  return normalized || 'application/octet-stream';
+}
+
+/**
+ * Returns true when the first-party streaming route may serve the file with
+ * `Content-Disposition: inline`. Images, audio, video and PDF are displayable;
+ * anything else must download.
+ */
+export function isInlineDisplayable(mimeType: string | null | undefined): boolean {
+  const normalized = normalizeMimeType(mimeType);
+
+  return INLINE_IMAGE_MIME_TYPES.has(normalized)
+    || INLINE_STREAM_DOCUMENT_MIME_TYPES.has(normalized)
+    || normalized.startsWith('video/')
+    || normalized.startsWith('audio/');
+}
 
 export interface StorageUploadCapability {
   path: string;
@@ -148,7 +185,8 @@ export function resolveDownloadPolicy(
   assertDownloadTarget(file, PRIVATE_FILE_BUCKET);
   return {
     disposition:
-      requestedDisposition === 'inline' && INLINE_MIME_TYPES.has(file.mimeType)
+      requestedDisposition === 'inline'
+      && INLINE_IMAGE_MIME_TYPES.has(normalizeMimeType(file.mimeType))
         ? 'inline'
         : 'attachment',
     filename: sanitizeDownloadFilename(file.originalFilename, file.id),

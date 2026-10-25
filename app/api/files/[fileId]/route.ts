@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { requireServerActorContext } from '@/lib/auth/server';
 import { cloudFileDeleteService } from '@/lib/files/delete-service.server';
 import { cloudFileRepository } from '@/lib/files/repository.server';
-import { PRIVATE_FILE_BUCKET } from '@/lib/files/storage';
+import { PRIVATE_FILE_BUCKET, isInlineDisplayable, normalizeMimeType } from '@/lib/files/storage';
 import {
   fileApiErrorResponse,
   fileDeletionResponse,
@@ -47,7 +47,11 @@ export async function GET(
     const file = await cloudFileRepository.read(context, parsedFileId);
 
     const isDownload = request.nextUrl.searchParams.get('download') === '1';
-    const disposition = isDownload ? 'attachment' : 'inline';
+    const inlineEligible = isInlineDisplayable(file.mimeType);
+    const disposition = isDownload || !inlineEligible ? 'attachment' : 'inline';
+    const contentType = inlineEligible
+      ? normalizeMimeType(file.mimeType)
+      : 'application/octet-stream';
     const safeFilename = encodeURIComponent(file.originalFilename || 'file');
 
     const client = createSupabaseAdminClient();
@@ -65,7 +69,7 @@ export async function GET(
     return new NextResponse(data, {
       status: 200,
       headers: {
-        'Content-Type': file.mimeType || 'application/octet-stream',
+        'Content-Type': contentType,
         'Content-Disposition': `${disposition}; filename="${safeFilename}"; filename*=UTF-8''${safeFilename}`,
         'Cache-Control': 'private, max-age=3600, stale-while-revalidate=86400',
         'X-Content-Type-Options': 'nosniff',
