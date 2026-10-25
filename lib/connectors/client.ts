@@ -26,12 +26,12 @@ export class ConnectorClientError extends Error {
   }
 }
 
-export async function listCloudConnectorCatalog(): Promise<ConnectorCatalogPage> {
-  return requestJson('/api/connectors/catalog?limit=100');
+export async function listCloudConnectorCatalog(signal?: AbortSignal): Promise<ConnectorCatalogPage> {
+  return requestJson('/api/connectors/catalog?limit=100', { signal });
 }
 
-export async function listCloudConnectorInstallations(): Promise<ConnectorInstallationPage> {
-  return requestJson('/api/connectors?limit=100');
+export async function listCloudConnectorInstallations(signal?: AbortSignal): Promise<ConnectorInstallationPage> {
+  return requestJson('/api/connectors?limit=100', { signal });
 }
 
 export async function installCloudConnector(
@@ -112,15 +112,17 @@ export async function startCloudConnectorOAuth(
 
 export async function listCloudConnectorTools(
   installationId: string,
+  signal?: AbortSignal,
 ): Promise<{ tools: ConnectorToolRecord[] }> {
   return requestJson(
     `/api/connectors/${encodeURIComponent(installationId)}/tools`,
+    { signal },
   );
 }
 
 export async function syncCloudConnectorTools(
   installationId: string,
-): Promise<{ tools: ConnectorToolRecord[] }> {
+): Promise<{ tools: ConnectorToolRecord[]; syncedAt: string }> {
   return requestJson(
     `/api/connectors/${encodeURIComponent(installationId)}/tools`,
     { method: 'POST' },

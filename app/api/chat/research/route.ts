@@ -32,7 +32,19 @@ export async function POST(req: Request) {
       windowType: '1m',
     });
     if (security instanceof Response) return security;
-    const rawBody = (await readChatTurnJson(req)) as ResearchRequestBody & { isTemporary?: boolean };
+    const rawBody = (await readChatTurnJson(req)) as ResearchRequestBody & {
+      connectorInstallationIds?: string[];
+      isTemporary?: boolean;
+    };
+    if (rawBody.connectorInstallationIds?.length) {
+      return new Response(
+        JSON.stringify({
+          error:
+            'Connected apps are not currently supported in Deep Research mode. Please switch to standard chat mode to use connected apps.',
+        }),
+        { status: 400 },
+      );
+    }
     const isTemporary = req.headers.get('x-temporary-chat') === 'true' || Boolean(rawBody.isTemporary);
     const { chatId, messages, model, systemPrompt, artifactContext } = rawBody;
     console.log(`[DEEP RESEARCH API] Request: model=${model}, messages=${messages?.length}`);

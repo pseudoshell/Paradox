@@ -57,6 +57,15 @@ export async function POST(request: Request, context: RouteContext) {
     });
     return connectorResponse(receipt);
   } catch (error) {
+    const candidateCode = (error as { code?: unknown })?.code;
+    const errorCode = typeof candidateCode === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(candidateCode)
+      ? candidateCode
+      : 'CONNECTOR_TOOL_SYNC_FAILED';
+    const params = await context.params.catch(() => ({ installationId: 'unknown' }));
+    console.error('[CONNECTOR_TOOL_SYNC_ERROR]', {
+      code: errorCode,
+      installationId: /^[0-9a-f-]{36}$/i.test(params.installationId) ? params.installationId : 'unknown',
+    });
     await auditConnectorEgressDenied(request, security?.context ?? null, error, 'tool_sync');
     return connectorErrorResponse(error);
   }
