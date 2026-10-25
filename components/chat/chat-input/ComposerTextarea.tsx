@@ -1,6 +1,7 @@
 "use client";
 
 import type { Ref } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -27,7 +28,11 @@ interface Props {
 
 export function ComposerTextarea(props: Props) {
   return (
-    <div className={cn('min-w-0 self-center', props.expanded ? 'w-full' : 'flex-1')}>
+    <motion.div
+      layout="position"
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className={cn('min-w-0 self-center', props.expanded ? 'w-full' : 'flex-1')}
+    >
       <textarea
         ref={props.textareaRef}
         rows={1}
@@ -54,11 +59,11 @@ export function ComposerTextarea(props: Props) {
           ? 'Search the web'
           : props.researchEnabled ? 'Run deep research...' : 'Ask anything...'}
         className={cn(
-          'w-full placeholder:text-muted-foreground/60 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
-          'selection:bg-primary/20 selection:text-foreground scrollbar-none block text-base',
+          'w-full placeholder:text-foreground/35 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
+          'selection:bg-primary/20 selection:text-foreground scrollbar-none block text-base sm:text-[17px]',
           props.expanded
-            ? 'py-1 leading-relaxed overflow-y-auto whitespace-pre-wrap px-1 min-h-[24px]'
-            : 'py-0.5 leading-5 overflow-hidden whitespace-nowrap pl-0 pr-0.5 h-[24px]',
+            ? 'py-0 leading-6 sm:leading-[26px] overflow-y-auto whitespace-pre-wrap px-0.5 min-h-[24px]'
+            : 'py-0 leading-6 overflow-hidden whitespace-nowrap px-0 h-[24px]',
         )}
         style={{
           height: props.expanded ? (props.value ? undefined : 'auto') : '24px',
@@ -66,6 +71,6 @@ export function ComposerTextarea(props: Props) {
         } as React.CSSProperties}
         disabled={props.isInputDisabled}
       />
-    </div>
+    </motion.div>
   );
 }

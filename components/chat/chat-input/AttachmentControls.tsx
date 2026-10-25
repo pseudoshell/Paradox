@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ref } from 'react';
-import { Paperclip, Plus, Puzzle } from 'lucide-react';
+import { Paperclip, Puzzle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -11,7 +11,7 @@ import {
   PROVIDER_LOGOS,
 } from '@/components/chat/integrations/provider-catalog';
 import { MobileAttachSheet } from '@/components/chat/MobileAttachSheet';
-import { DeepResearchIcon, isMobileOrTablet, WebSearchIcon } from './icons';
+import { DeepResearchIcon, isMobileOrTablet, PlusIcon, WebSearchIcon } from './icons';
 import type { ConnectedApp } from './types';
 import { motionTransitions } from '@/lib/motion';
 
@@ -58,7 +58,7 @@ interface Props {
 
 export function AttachmentControls(props: Props) {
   return (
-    <div className="relative attach-dropdown-container flex items-center justify-center shrink-0 h-9 w-9">
+    <div className="relative attach-dropdown-container flex items-center justify-center shrink-0 size-8">
       <input
         type="file"
         ref={props.fileInputRef}
@@ -68,21 +68,30 @@ export function AttachmentControls(props: Props) {
         multiple
       />
       {props.isMobile ? (
-        <motion.div whileTap={{ scale: 0.96 }} className="h-9 w-9 shrink-0">
+        <motion.div whileTap={{ scale: 0.98 }} className="size-8 shrink-0 flex items-center justify-center">
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 rounded-full hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center shrink-0 cursor-pointer"
+            className="group size-8 rounded-full p-0 bg-transparent hover:bg-foreground/[0.05] shrink-0 cursor-pointer text-foreground shadow-none"
             onClick={() => {
               props.setShowMobileSheet(true);
               props.setShowDropdown(false);
             }}
             onMouseDown={event => event.preventDefault()}
             disabled={props.isLoading}
+            aria-label="Add files and tools"
+            aria-expanded={props.showMobileSheet}
           >
-            <Plus
-              className="w-5 h-5 text-muted-foreground transition-transform duration-200"
-              style={{ transform: props.showMobileSheet ? 'rotate(45deg)' : 'none' }}
+            <PlusIcon
+              className={cn(
+                'size-[18px] transition-all duration-150 group-hover:opacity-100',
+                props.showMobileSheet ? 'opacity-90' : 'opacity-55',
+              )}
+              strokeWidth={2}
+              style={{
+                transform: props.showMobileSheet ? 'rotate(45deg)' : 'none',
+                transformOrigin: 'center',
+              }}
             />
           </Button>
         </motion.div>
@@ -90,18 +99,27 @@ export function AttachmentControls(props: Props) {
         <TooltipProvider delayDuration={300}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <motion.div whileTap={{ scale: 0.96 }} className="h-9 w-9 shrink-0">
+              <motion.div whileTap={{ scale: 0.98 }} className="size-8 shrink-0 flex items-center justify-center">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 rounded-full hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="group size-8 rounded-full p-0 bg-transparent hover:bg-foreground/[0.05] shrink-0 cursor-pointer text-foreground shadow-none"
                   onClick={() => props.setShowDropdown(!props.showDropdown)}
                   onMouseDown={event => event.preventDefault()}
                   disabled={props.isLoading}
+                  aria-label="Add files and tools"
+                  aria-expanded={props.showDropdown}
                 >
-                  <Plus
-                    className="w-5 h-5 text-muted-foreground transition-transform duration-200"
-                    style={{ transform: props.showDropdown ? 'rotate(45deg)' : 'none' }}
+                  <PlusIcon
+                    className={cn(
+                      'size-[18px] transition-all duration-150 group-hover:opacity-100',
+                      props.showDropdown ? 'opacity-90' : 'opacity-55',
+                    )}
+                    strokeWidth={2}
+                    style={{
+                      transform: props.showDropdown ? 'rotate(45deg)' : 'none',
+                      transformOrigin: 'center',
+                    }}
                   />
                 </Button>
               </motion.div>
@@ -119,7 +137,7 @@ export function AttachmentControls(props: Props) {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute bottom-12 left-0 w-[210px] bg-popover border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5 select-none"
+            className="absolute bottom-12 left-0 w-[210px] bg-popover/95 dark:bg-[hsl(var(--surface-panel))] backdrop-blur-xl border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.4)] p-1.5 z-50 flex flex-col gap-0.5 select-none"
           >
             <div className="flex flex-col">
               <MenuButton
@@ -311,7 +329,7 @@ function AppsMenu(props: Props) {
               }}
               className="group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-150" strokeWidth={1.5} />
+              <PlusIcon className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-150" strokeWidth={1.5} />
               <span>Manage connectors</span>
             </button>
           </motion.div>

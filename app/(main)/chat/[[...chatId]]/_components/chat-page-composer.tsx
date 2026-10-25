@@ -79,8 +79,8 @@ export function InitialChatComposer({ controls, expanded, keyboardOffset }: {
       className={cn(
           'w-full mx-auto fixed bottom-6 left-0 right-0 z-20 motion-reduce:!transition-none md:relative md:bottom-auto md:left-auto md:right-auto md:z-auto md:px-0',
         expanded
-          ? 'max-w-[720px] px-3 sm:px-2 md:px-0'
-          : 'max-w-2xl focus-within:max-w-[720px] px-10 focus-within:px-3 sm:px-4 md:focus-within:px-0',
+          ? 'max-w-[720px] px-3 sm:px-2 md:max-w-2xl md:px-0'
+          : 'max-w-2xl px-10 focus-within:max-w-[720px] focus-within:px-3 sm:px-4 sm:focus-within:px-2 md:max-w-2xl md:px-0 md:focus-within:max-w-2xl md:focus-within:px-0',
       )}
       style={{
         transition: 'bottom 300ms cubic-bezier(0.4, 0, 0.2, 1), max-width 300ms cubic-bezier(0.4, 0, 0.2, 1), padding 300ms cubic-bezier(0.4, 0, 0.2, 1)',
@@ -122,8 +122,8 @@ export function ActiveChatComposer({
           'fixed z-20 bottom-6 sm:bottom-12 right-0 md:right-[var(--sources-panel-width,0px)] mx-auto motion-reduce:!transition-none',
           sidebarCollapsed ? 'left-0' : 'left-0 md:left-[270px]',
           expanded
-            ? 'max-w-[720px] px-3 sm:px-2 md:px-4'
-            : 'max-w-2xl px-10 sm:px-4 focus-within:max-w-[720px] focus-within:px-3 sm:focus-within:px-2 md:focus-within:px-4',
+            ? 'max-w-[720px] px-3 sm:px-2 md:max-w-2xl md:px-4'
+            : 'max-w-2xl px-10 sm:px-4 focus-within:max-w-[720px] focus-within:px-3 sm:focus-within:px-2 md:max-w-2xl md:px-4 md:focus-within:max-w-2xl md:focus-within:px-4',
         )}
         style={{
           transition: mounted
@@ -132,7 +132,7 @@ export function ActiveChatComposer({
           bottom: keyboardOffset > 0 ? `${keyboardOffset + 8}px` : undefined,
         }}
       >
-        <div className="absolute left-1/2 -translate-x-1/2 -top-11 z-0">
+        <div className="absolute inset-x-0 mx-auto w-fit -top-11 z-0">
           <button
             onClick={event => { scrollToBottom(); event.currentTarget.blur(); }}
             onMouseDown={event => event.preventDefault()}

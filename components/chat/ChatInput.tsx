@@ -55,10 +55,13 @@ export const ChatInput = ({
           onSelectCommand={controller.commandMenu.selectCommand}
         />
         <div className={cn(
-          'relative z-10 w-full flex flex-col bg-background/95 dark:bg-[hsl(var(--surface-raised)/0.95)] backdrop-blur-md border rounded-[28px] shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.28)] group transition-[border-color,background-color,box-shadow] duration-300',
+          'relative z-10 w-full flex flex-col border group transition-colors duration-150 ease-out',
+          'rounded-[26px]',
+          'bg-white dark:bg-[hsl(var(--surface-raised))]',
+          'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_16px_-6px_rgba(0,0,0,0.06)] dark:shadow-none',
           controller.isDragging
-            ? 'border-2 border-dashed border-blue-500/50 dark:border-blue-400/50 bg-blue-500/[0.03] dark:bg-blue-500/[0.05] overflow-hidden py-5'
-            : 'border-border/80 dark:border-white/[0.08] overflow-visible hover:border-zinc-300 dark:hover:border-white/[0.14] focus-within:border-zinc-400 dark:focus-within:border-white/[0.2] focus-within:ring-4 focus-within:ring-zinc-500/[0.04] dark:focus-within:ring-white/[0.035] focus-within:shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:focus-within:shadow-[0_14px_42px_rgba(0,0,0,0.34)]',
+            ? 'border-dashed border-foreground/25 overflow-hidden py-5'
+            : 'border-black/[0.07] dark:border-white/[0.06] overflow-visible',
         )}>
           {controller.isDragging ? (
             <DropOverlay />
@@ -72,16 +75,26 @@ export const ChatInput = ({
                 removeImage={props.removeImage}
                 removePDF={props.removePDF}
               />
-              <motion.div className={cn(
-                'w-full relative flex transition-[padding,min-height] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] motion-reduce:transition-none',
-                controller.expanded
-                  ? 'flex-col pt-2.5 pb-[46px] px-4'
-                  : 'flex-row items-center gap-1 pl-1.5 pr-1.5 py-1.5 min-h-[48px]',
-              )}>
-                <div className={cn(
-                  'flex items-center gap-2 shrink-0',
-                  controller.expanded ? 'absolute bottom-2 left-2.5 h-9' : '',
-                )}>
+              <motion.div
+                layout
+                transition={{
+                  layout: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+                }}
+                className={cn(
+                  'w-full relative flex motion-reduce:transition-none',
+                  controller.expanded
+                    ? 'flex-col px-4 pt-3 pb-12'
+                    : 'flex-row items-center gap-1.5 px-1.5 py-1.5 min-h-12',
+                )}
+              >
+                <motion.div
+                  layout="position"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className={cn(
+                    'flex items-center gap-1.5 shrink-0 max-w-[calc(100%-4rem)]',
+                    controller.expanded ? 'absolute bottom-2 left-2 h-8' : '',
+                  )}
+                >
                   <AttachmentControls
                     fileInputRef={controller.fileInputRef}
                     isMobile={controller.isMobile}
@@ -114,7 +127,7 @@ export const ChatInput = ({
                     toggleSearch={props.onToggleSearch}
                     toggleResearch={props.onToggleResearch}
                   />
-                </div>
+                </motion.div>
                 <ComposerTextarea
                   textareaRef={controller.textareaRef}
                   value={controller.localMessage}
