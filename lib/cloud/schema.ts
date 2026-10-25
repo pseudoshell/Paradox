@@ -413,6 +413,10 @@ export const messages = pgTable(
       'messages_source_descriptors_array_check',
       sql`jsonb_typeof(${table.sourceDescriptors}) = 'array'`,
     ),
+    check(
+      'messages_model_id_length_check',
+      sql`${table.modelId} is null or (char_length(${table.modelId}) between 1 and 200)`,
+    ),
     index('messages_workspace_chat_position_idx').on(
       table.workspaceId,
       table.chatId,
@@ -1076,6 +1080,8 @@ export const connectorCatalog = pgTable(
   'connector_catalog',
   {
     id: text('id').primaryKey(),
+    ownerWorkspaceId: uuid('owner_workspace_id'),
+    createdByActorId: uuid('created_by_actor_id'),
     displayName: text('display_name').notNull(),
     description: text('description').notNull(),
     category: text('category').notNull(),
@@ -1094,6 +1100,15 @@ export const connectorCatalog = pgTable(
     ...timestamps,
   },
   (table) => [
+    foreignKey({
+      name: 'connector_catalog_owner_membership_fk',
+      columns: [table.ownerWorkspaceId, table.createdByActorId],
+      foreignColumns: [memberships.workspaceId, memberships.actorId],
+    }).onDelete('restrict'),
+    check(
+      'connector_catalog_owner_pair_check',
+      sql`(${table.ownerWorkspaceId} is null and ${table.createdByActorId} is null) or (${table.ownerWorkspaceId} is not null and ${table.createdByActorId} is not null)`,
+    ),
     check(
       'connector_catalog_id_check',
       sql`char_length(${table.id}) between 2 and 64 and ${table.id} ~ '^[a-z0-9][a-z0-9_-]*$'`,
@@ -1130,6 +1145,12 @@ export const connectorCatalog = pgTable(
     index('connector_catalog_enabled_id_idx')
       .on(table.enabled, table.id)
       .where(sql`${table.enabled} = true`),
+    index('connector_catalog_owner_id_idx')
+      .on(table.ownerWorkspaceId, table.id)
+      .where(sql`${table.ownerWorkspaceId} is not null`),
+    index('connector_catalog_owner_membership_idx')
+      .on(table.ownerWorkspaceId, table.createdByActorId)
+      .where(sql`${table.ownerWorkspaceId} is not null`),
   ],
 ).enableRLS();
 
