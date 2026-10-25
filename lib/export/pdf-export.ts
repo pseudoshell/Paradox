@@ -249,6 +249,12 @@ export function printArtifactDocument(data: ExportDocumentData): void {
 
   const html = buildDocumentHtml(data);
   const iframe = document.createElement('iframe');
+  // The print document is built from model-authored markdown, so the frame is
+  // sandboxed before it is attached. Omitting `allow-scripts` means injected
+  // script and `javascript:` URLs cannot execute; `allow-same-origin` keeps the
+  // parent's DOM access (needed for document.write and focus) and `allow-modals`
+  // permits the Window.print() call below.
+  iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
   iframe.style.bottom = '0';
