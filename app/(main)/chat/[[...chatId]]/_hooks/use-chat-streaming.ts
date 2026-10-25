@@ -341,22 +341,15 @@ export function useChatStreaming({
       visibilityChangeHandler = handleVisibilityChange;
       document.addEventListener('visibilitychange', handleVisibilityChange);
 
-      let selectedConnectorIds = isEphemeral ? [] : selectedMcpIdsRef.current;
-      if (!isEphemeral && selectedConnectorIds.length === 0 && chatId) {
-        const stored = localStorage.getItem(`paradox_active_mcp_${chatId}`);
-        if (stored) {
-          try {
-            const parsed: unknown = JSON.parse(stored);
-            if (Array.isArray(parsed)) {
-              selectedConnectorIds = parsed.filter(
-                (value): value is string => typeof value === 'string',
-              );
-            }
-          } catch (error) {
-            console.error('Failed to parse active connector selection:', error);
-          }
-        }
+      if (isResearch && !isEphemeral && selectedMcpIdsRef.current.length > 0) {
+        setError(
+          'Connected apps are not currently supported in Deep Research mode. Please toggle off Deep Research or deselect connected apps.',
+        );
+        setIsLoadingState(false);
+        return;
       }
+
+      const selectedConnectorIds = isEphemeral ? [] : [...selectedMcpIdsRef.current];
 
       accumulatedContent = '';
       setStreamingMessage(previous => {

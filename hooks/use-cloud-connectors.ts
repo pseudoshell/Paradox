@@ -2,210 +2,114 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
-
-import {
-  listCloudConnectorCatalog,
-  listCloudConnectorInstallations,
-  listCloudConnectorTools,
-} from '@/lib/connectors/client';
-import type { ConnectorCatalogRecord, ConnectorInstallationRecord } from '@/lib/connectors/types';
-import type { ConnectorToolRecord } from '@/lib/connectors/tool-repository';
+import { listCloudConnectorCatalog, listCloudConnectorInstallations, listCloudConnectorTools } from '@/lib/connectors/client';
+import type { ConnectorInstallationRecord } from '@/lib/connectors/types';
+import { createConnectorStore } from '@/lib/connectors/client-store';
+import type { ToolReadinessStatus } from '@/lib/connectors/client-store';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
+
+export type { ToolReadinessStatus } from '@/lib/connectors/client-store';
 
 export interface CloudMcpIntegration extends MCPIntegration {
   catalogId: string;
   cloudStatus: ConnectorInstallationRecord['status'];
+  toolReadiness: ToolReadinessStatus;
 }
 
-interface ConnectorSnapshot {
-  catalog: ConnectorCatalogRecord[];
-  error: string | null;
-  installations: ConnectorInstallationRecord[];
-  loading: boolean;
-  tools: ReadonlyMap<string, ConnectorToolRecord[]>;
-}
+const store = createConnectorStore({
+  listCatalog: listCloudConnectorCatalog,
+  listInstallations: listCloudConnectorInstallations,
+  listTools: listCloudConnectorTools,
+  getAuthGeneration,
+  isCurrentAuthGeneration,
+});
+const serverSnapshot = store.getSnapshot();
+let subscribers = 0;
+let lastFocusRefreshAt = 0;
 
-const listeners = new Set<() => void>();
-let inFlight: Promise<void> | null = null;
-let refreshRequested = false;
-let snapshot: ConnectorSnapshot = {
-  catalog: [],
-  error: null,
-  installations: [],
-  loading: true,
-  tools: new Map(),
-};
-const serverSnapshot: ConnectorSnapshot = snapshot;
+export const cacheCloudConnectorTools = store.cacheTools;
+export const evictCloudConnectorTools = store.evictTools;
+export const ensureToolsLoaded = store.ensureToolsLoaded;
 
 export function resetCloudConnectors(): void {
-  inFlight = null;
-  refreshRequested = false;
-  updateSnapshot({
-    error: null,
-    installations: [],
-    loading: true,
-    tools: new Map(),
-  });
+  lastFocusRefreshAt = 0;
+  store.reset();
 }
 
 export function notifyCloudConnectorsChanged(): void {
-  void loadCloudState(true);
-}
-
-export function cacheCloudConnectorTools(
-  installationId: string,
-  tools: ConnectorToolRecord[],
-): void {
-  const nextTools = new Map(snapshot.tools);
-  nextTools.set(installationId, tools);
-  updateSnapshot({ tools: nextTools });
-}
-
-export function evictCloudConnectorTools(installationId: string): void {
-  if (!snapshot.tools.has(installationId)) return;
-  const nextTools = new Map(snapshot.tools);
-  nextTools.delete(installationId);
-  updateSnapshot({ tools: nextTools });
-}
-
-export function useCloudConnectors() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const reload = useCallback(() => loadCloudState(true), []);
-  const integrations = useMemo<CloudMcpIntegration[]>(() => {
-    const catalogById = new Map(state.catalog.map(item => [item.id, item]));
-    return state.installations
-      .filter(installation => installation.status !== 'revoked')
-      .map(installation => {
-        const item = catalogById.get(installation.catalogId);
-        const tools = state.tools.get(installation.id) ?? [];
-        return {
-          authType: installation.authType === 'api-key' ? 'apiKey' : installation.authType,
-          cachedTools: tools.map(tool => ({
-            description: tool.description,
-            inputSchema: tool.inputSchema,
-            name: tool.name,
-            namespacedName: tool.name,
-          })),
-          catalogId: installation.catalogId,
-          cloudStatus: installation.status,
-          connectionMode: 'proxy',
-          createdAt: Date.parse(installation.createdAt),
-          id: installation.id,
-          isEnabled: ['active', 'degraded'].includes(installation.status),
-          lastToolSync: installation.lastToolSyncAt
-            ? Date.parse(installation.lastToolSyncAt)
-            : 0,
-          name: item?.displayName ?? installation.catalogId,
-          status: mapStatus(installation.status),
-          url: installation.endpointUrl,
-        };
-      });
-  }, [state.catalog, state.installations, state.tools]);
-  const loadTools = useCallback(async (installationId: string) => {
-    const result = await listCloudConnectorTools(installationId);
-    cacheCloudConnectorTools(installationId, result.tools);
-    return result.tools;
-  }, []);
-
-  return {
-    catalog: state.catalog,
-    error: state.error,
-    installations: state.installations,
-    integrations,
-    loadTools,
-    loading: state.loading,
-    reload,
-  };
+  void store.load(true);
 }
 
 function handleAuthChanged(): void {
   resetCloudConnectors();
-  void loadCloudState(true);
+  void store.load(true);
+}
+
+function handleFocus(): void {
+  const now = Date.now();
+  if (now - lastFocusRefreshAt < 30_000) return;
+  lastFocusRefreshAt = now;
+  void store.load(true);
 }
 
 function subscribe(listener: () => void): () => void {
-  const wasEmpty = listeners.size === 0;
-  listeners.add(listener);
-  if (wasEmpty && typeof window !== 'undefined') {
+  const unsubscribe = store.subscribe(listener);
+  subscribers++;
+  if (subscribers === 1 && typeof window !== 'undefined') {
     window.addEventListener('focus', handleFocus);
     window.addEventListener('paradox:auth-changed', handleAuthChanged);
-    void loadCloudState();
+    void store.load();
   }
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0 && typeof window !== 'undefined') {
+    unsubscribe();
+    subscribers--;
+    if (subscribers === 0 && typeof window !== 'undefined') {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('paradox:auth-changed', handleAuthChanged);
     }
   };
 }
 
-function getSnapshot(): ConnectorSnapshot {
-  return snapshot;
-}
-
-function getServerSnapshot(): ConnectorSnapshot {
-  return serverSnapshot;
-}
-
-function handleFocus(): void {
-  void loadCloudState(true);
-}
-
-function loadCloudState(force = false): Promise<void> {
-  if (inFlight) {
-    refreshRequested ||= force;
-    return inFlight;
-  }
-  if (!force && !snapshot.loading && snapshot.catalog.length > 0) {
-    return Promise.resolve();
-  }
-  const requestGeneration = getAuthGeneration();
-  inFlight = Promise.all([
-    listCloudConnectorCatalog(),
-    listCloudConnectorInstallations(),
-  ]).then(([catalogPage, installationPage]) => {
-    if (!isCurrentAuthGeneration(requestGeneration)) {
-      return;
-    }
-    const activeIds = new Set<string>(installationPage.items.map(item => item.id));
-    const nextTools = new Map(snapshot.tools);
-    for (const id of Array.from(nextTools.keys())) {
-      if (!activeIds.has(id)) nextTools.delete(id);
-    }
-    updateSnapshot({
-      catalog: catalogPage.items,
-      error: null,
-      installations: installationPage.items,
-      loading: false,
-      tools: nextTools,
+export function useCloudConnectors() {
+  const state = useSyncExternalStore(subscribe, store.getSnapshot, () => serverSnapshot);
+  const reload = useCallback(() => store.load(true), []);
+  const loadTools = useCallback((id: string) => store.ensureToolsLoaded(id, true), []);
+  const integrations = useMemo<CloudMcpIntegration[]>(() => {
+    const catalogById = new Map(state.catalog.map(item => [item.id, item]));
+    return state.installations.filter(item => item.status !== 'revoked').map(installation => {
+      const item = catalogById.get(installation.catalogId);
+      const tools = state.tools.get(installation.id) ?? [];
+      return {
+        authType: installation.authType === 'api-key' ? 'apiKey' : installation.authType,
+        cachedTools: tools.map(tool => ({
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+          name: tool.name,
+          namespacedName: tool.name,
+        })),
+        catalogId: installation.catalogId,
+        cloudStatus: installation.status,
+        connectionMode: 'proxy',
+        createdAt: Date.parse(installation.createdAt),
+        id: installation.id,
+        isEnabled: ['active', 'degraded'].includes(installation.status),
+        lastToolSync: installation.lastToolSyncAt ? Date.parse(installation.lastToolSyncAt) : 0,
+        name: item?.displayName ?? installation.catalogId,
+        status: mapStatus(installation.status),
+        toolReadiness: state.toolReadiness.get(installation.id) ?? 'idle',
+        url: installation.endpointUrl,
+      };
     });
-  }).catch(cause => {
-    if (!isCurrentAuthGeneration(requestGeneration)) {
-      return;
-    }
-    updateSnapshot({
-      error: cause instanceof Error ? cause.message : 'Connectors are unavailable.',
-      loading: false,
-    });
-  }).finally(() => {
-    inFlight = null;
-    if (refreshRequested) {
-      refreshRequested = false;
-      void loadCloudState(true);
-    }
-  });
-  return inFlight;
+  }, [state.catalog, state.installations, state.tools, state.toolReadiness]);
+
+  return {
+    catalog: state.catalog, installations: state.installations,
+    error: state.error, loading: state.loading, toolReadiness: state.toolReadiness,
+    integrations, ensureToolsLoaded, loadTools, reload,
+  };
 }
 
-function updateSnapshot(next: Partial<ConnectorSnapshot>): void {
-  snapshot = { ...snapshot, ...next };
-  for (const listener of Array.from(listeners)) listener();
-}
-
-function mapStatus(
-  status: ConnectorInstallationRecord['status'],
-): MCPIntegration['status'] {
+function mapStatus(status: ConnectorInstallationRecord['status']): MCPIntegration['status'] {
   if (status === 'active' || status === 'degraded') return 'connected';
   if (status === 'reauth_required') return 'expired';
   if (status === 'failed') return 'error';
