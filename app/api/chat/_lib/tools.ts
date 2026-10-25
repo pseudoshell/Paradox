@@ -84,7 +84,12 @@ async function bindMcpTools(
   rawInstallationIds: string[] | undefined,
   modelConfig: ModelConfig,
 ): Promise<void> {
-  if (!modelSupportsCustomTools(modelConfig) || !rawInstallationIds?.length) return;
+  if (!rawInstallationIds?.length) return;
+  if (!modelSupportsCustomTools(modelConfig)) {
+    throw new ChatExecutionValidationError(
+      `The selected model (${modelConfig.name}) does not support external tools or connected apps. Please switch to a tool-capable model (such as Claude, Gemini, GPT, or Mistral) to use connected apps.`,
+    );
+  }
   let installationIds: ProductId[];
   try {
     installationIds = parseSelectedConnectorIds(rawInstallationIds);
@@ -103,6 +108,11 @@ async function bindMcpTools(
       installationId,
     );
     const connectorTools = await connectorToolRepository.list(context, installationId);
+    if (connectorTools.length === 0) {
+      throw new ChatExecutionValidationError(
+        `Connected app "${installation.catalogId}" has no synced tools available. Please sync tools in the Apps view before using it in chat.`,
+      );
+    }
     for (const [toolIndex, connectorTool] of Array.from(connectorTools.entries())) {
       toolCount += 1;
       if (toolCount > MAX_BOUND_CONNECTOR_TOOLS) {

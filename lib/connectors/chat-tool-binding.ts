@@ -38,3 +38,17 @@ export function createModelConnectorToolName(
   }
   return result;
 }
+
+export function modelSupportsCustomTools(modelConfig: {
+  id: string;
+  provider: string;
+  tags: string[];
+}): boolean {
+  if (modelConfig.provider === 'perplexity') return false;
+  if (modelConfig.tags.includes('Tool Use')) return true;
+  if (modelConfig.provider === 'google' || modelConfig.provider === 'mistral') return true;
+  if (modelConfig.id.includes('nemotron-3.5-lightning') || modelConfig.id.includes('mini-4b')) {
+    return false;
+  }
+  return true;
+}

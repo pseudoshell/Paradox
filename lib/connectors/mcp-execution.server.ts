@@ -51,8 +51,9 @@ export async function listMcpTools(
         { maxTotalTimeout: TOOL_TIMEOUT_MS, timeout: TOOL_TIMEOUT_MS },
       );
       tools.push(...page.tools);
-      if (tools.length > 50) {
-        throw new Error('MCP_TOOL_LIMIT_EXCEEDED');
+      if (tools.length >= 50) {
+        tools.splice(50);
+        break;
       }
       cursor = page.nextCursor;
     } while (cursor);
