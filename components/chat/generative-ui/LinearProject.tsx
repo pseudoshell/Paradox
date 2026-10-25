@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { safeExternalHref } from '@/utils/safe-external-url';
 
 export interface LinearProjectProps {
   name?: string;
@@ -109,7 +110,7 @@ export default function LinearProject({
         
         {link && (
           <a 
-            href={link} 
+            href={safeExternalHref(link)} 
             target="_blank" 
             rel="noopener noreferrer" 
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-zinc-100/80 dark:bg-zinc-900 border border-zinc-200/50 dark:border-zinc-800/40 text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"

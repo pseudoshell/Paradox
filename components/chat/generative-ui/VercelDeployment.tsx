@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { safeExternalHref } from '@/utils/safe-external-url';
 
 export interface VercelDeploymentProps {
   projectName?: string;
@@ -125,7 +126,7 @@ export default function VercelDeployment({
         
         {deploymentUrl && (
           <a 
-            href={deploymentUrl} 
+            href={safeExternalHref(deploymentUrl)} 
             target="_blank" 
             rel="noopener noreferrer" 
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-zinc-100/80 dark:bg-zinc-900 border border-zinc-200/50 dark:border-zinc-800/40 text-zinc-500 dark:text-zinc-450 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"

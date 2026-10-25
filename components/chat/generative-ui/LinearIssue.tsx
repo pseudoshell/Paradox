@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, CircleDot, CircleDashed, XCircle, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { safeExternalHref } from '@/utils/safe-external-url';
 
 export interface LinearIssueProps {
   id?: string;
@@ -142,7 +143,7 @@ export default function LinearIssue({
         
         {link && (
           <a 
-            href={link} 
+            href={safeExternalHref(link)} 
             target="_blank" 
             rel="noopener noreferrer" 
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-zinc-100/80 dark:bg-zinc-900 border border-zinc-200/50 dark:border-zinc-800/40 text-zinc-500 dark:text-zinc-450 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
