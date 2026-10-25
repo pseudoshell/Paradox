@@ -108,10 +108,10 @@ function ResearchSourceItem({
       </h4>
       <div className="mt-2 flex min-w-0 items-center gap-1.5 select-none">
         <FaviconImage domain={source.domain} className="h-3.5 w-3.5 rounded-xs" />
-        <span className="flex-1 truncate text-[9.5px] font-normal text-muted-foreground/65">
+        <span className="flex-1 truncate text-[10px] font-normal text-muted-foreground/65">
           {source.domain}
         </span>
-        <span className="shrink-0 text-[9.5px] font-normal tabular-nums text-muted-foreground/45">
+        <span className="shrink-0 text-[10px] font-normal tabular-nums text-muted-foreground/45">
           {citationIndex}
         </span>
       </div>

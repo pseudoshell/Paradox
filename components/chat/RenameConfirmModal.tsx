@@ -121,9 +121,7 @@ export function RenameConfirmModal({
                   overflowY: 'auto',
                   border: isMobile ? 'none' : '1px solid hsl(var(--border) / 0.4)',
                   borderBottom: 'none',
-                  backfaceVisibility: 'hidden',
                   contain: 'layout',
-                  willChange: 'transform',
                 }}
               >
                 {/* Drag handle for mobile gesture recognition */}

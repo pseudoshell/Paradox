@@ -59,7 +59,7 @@ export const TimelineStepItem = memo(({
             ))}
             {step.results!.length > 3 && (
               <span
-                className="text-[7.5px] font-bold text-muted-foreground/80 bg-muted border border-border/30 rounded-full w-4 h-4 flex items-center justify-center shrink-0 shadow-3xs pl-[0.5px]"
+                className="text-[8px] font-bold text-muted-foreground/80 bg-muted border border-border/30 rounded-full w-4 h-4 flex items-center justify-center shrink-0 shadow-3xs pl-[0.5px]"
                 style={{ zIndex: 0 }}
               >
                 +{step.results!.length - 3}
@@ -81,7 +81,7 @@ export const TimelineStepItem = memo(({
     <div className="relative flex flex-col gap-1">
       {shouldShowLines && idx < totalSteps - 1 && (
         <div
-          className="absolute left-[10px] -translate-x-1/2 top-[28px] bottom-[-2px] w-[1.5px] bg-zinc-200 dark:bg-zinc-800/70 rounded-full select-none pointer-events-none"
+          className="absolute left-[9.25px] top-[28px] bottom-[-2px] w-[1.5px] bg-zinc-200 dark:bg-zinc-800/70 rounded-full select-none pointer-events-none"
           style={{ zIndex: 0 }}
         />
       )}

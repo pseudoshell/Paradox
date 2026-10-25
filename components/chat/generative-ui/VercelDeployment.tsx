@@ -69,7 +69,7 @@ export default function VercelDeployment({
         <div className="flex justify-between items-start mb-2">
           {/* Project Header */}
           <div className="flex flex-col min-w-0">
-            <span className="text-[10.5px] text-zinc-400 dark:text-zinc-500 font-medium leading-none">
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-medium leading-none">
               Vercel Deployment
             </span>
             <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 mt-1.5 truncate">
@@ -86,12 +86,12 @@ export default function VercelDeployment({
 
         {/* Deployment Commit & Context */}
         <div className="flex flex-col min-w-0 mt-1">
-          <p className="text-[12.5px] font-medium text-zinc-800 dark:text-zinc-200 leading-relaxed line-clamp-2">
+          <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200 leading-relaxed line-clamp-2">
             {commitMessage}
           </p>
 
           {/* Developer-style log line for Branch, Duration, and Creator */}
-          <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 mt-3 text-[10.5px] text-zinc-400 dark:text-zinc-500 font-mono">
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 mt-3 text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">
             {/* Branch Badge: Soft, borderless backdrop */}
             <div className="flex items-center gap-1 bg-zinc-100/60 dark:bg-zinc-900/60 px-1.5 py-0.5 rounded text-zinc-500 dark:text-zinc-400">
               <GitBranch className="w-3 h-3 text-zinc-400 shrink-0" />
@@ -119,7 +119,7 @@ export default function VercelDeployment({
           <span className="text-[13px] font-medium text-zinc-850 dark:text-zinc-200 tracking-tight leading-tight truncate">
             Visit Preview Deployment
           </span>
-          <span className="text-[10.5px] font-mono text-muted-foreground mt-1 leading-normal truncate">
+          <span className="text-[11px] font-mono text-muted-foreground mt-1 leading-normal truncate">
             {displayUrl}
           </span>
         </div>

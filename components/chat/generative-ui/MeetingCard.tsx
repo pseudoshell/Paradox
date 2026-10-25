@@ -86,7 +86,7 @@ export default function MeetingCard({
           <span className="text-xs font-semibold tracking-tight text-foreground leading-tight truncate">
             Join on {displayLocation}
           </span>
-          <span className="text-[9.5px] font-mono text-muted-foreground mt-1 leading-tight truncate">
+          <span className="text-[10px] font-mono text-muted-foreground mt-1 leading-tight truncate">
             {displayDuration} • {isConfirmed ? 'Confirmed' : displayStatus}
           </span>
         </div>

@@ -106,7 +106,7 @@ export default function WeatherCard({
       </div>
 
       {/* Bottom Panel: Today's Climate Stats (Inline and Slim) */}
-      <div className="px-4 py-2.5 flex justify-between items-center bg-zinc-50/40 dark:bg-secondary/35 border-t border-zinc-100 dark:border-white/[0.06] text-[9.5px] font-semibold text-muted-foreground">
+      <div className="px-4 py-2.5 flex justify-between items-center bg-zinc-50/40 dark:bg-secondary/35 border-t border-zinc-100 dark:border-white/[0.06] text-[10px] font-semibold text-muted-foreground">
         <span>Humidity: <span className="font-mono text-foreground font-semibold">{displayHumidity}</span></span>
         <span>Wind: <span className="font-mono text-foreground font-semibold">{displayWind}</span></span>
         <span>Baro: <span className="font-mono text-foreground font-semibold">{displayPressure}</span></span>

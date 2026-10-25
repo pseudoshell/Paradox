@@ -48,13 +48,13 @@ export default function CryptoQuote({
         <div className="flex justify-between items-start">
           {/* Left Column: Asset Identifier */}
           <div className="flex flex-col min-w-0">
-            <span className="text-[10.5px] text-zinc-400 dark:text-zinc-500 font-medium leading-none">
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-medium leading-none">
               Crypto.com Market Data
             </span>
             <span className="text-sm font-bold text-foreground mt-1.5 truncate">
               {displaySymbol}
             </span>
-            <span className="text-[10.5px] text-zinc-400 dark:text-zinc-500 font-medium mt-1 leading-none truncate">
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-medium mt-1 leading-none truncate">
               {name}
             </span>
           </div>
@@ -124,7 +124,7 @@ export default function CryptoQuote({
           <span className="text-[13px] font-medium text-zinc-850 dark:text-zinc-200 tracking-tight leading-tight truncate">
             Trade on Crypto.com
           </span>
-          <span className="text-[10.5px] font-mono text-muted-foreground mt-1 leading-normal truncate">
+          <span className="text-[11px] font-mono text-muted-foreground mt-1 leading-normal truncate">
             {displayUrl}
           </span>
         </div>

@@ -65,7 +65,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
         "group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-3 text-[13px] transition-[background-color,color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]",
         isActive
           ? "bg-foreground/[0.07] font-medium text-foreground"
-          : "text-foreground/70 hover:bg-foreground/[0.045] hover:text-foreground"
+          : "text-foreground/75 dark:text-foreground/85 hover:bg-foreground/[0.045] hover:text-foreground"
       )}
     >
 
@@ -86,7 +86,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
 
       <div className="relative z-10 flex flex-shrink-0 items-center gap-1">
         {SHOW_ROW_TIMESTAMPS && timestamp && !isActive ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground/80 transition-opacity duration-[var(--motion-duration-fast)] md:group-hover:hidden">
+          <span className="text-[11px] tabular-nums text-muted-foreground transition-opacity duration-[var(--motion-duration-fast)] md:group-hover:hidden">
             {timestamp}
           </span>
         ) : null}
@@ -116,7 +116,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
                 event.stopPropagation();
                 onRenameChat(chat.id, displayTitle);
               }}
-              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[12.5px] text-foreground/80 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus:bg-foreground/[0.05] focus:text-foreground"
+              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-xs text-foreground/80 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus:bg-foreground/[0.05] focus:text-foreground"
             >
               <Edit3 className="h-[15px] w-[15px] text-muted-foreground" strokeWidth={1.8} />
               <span>Rename</span>
@@ -126,7 +126,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
                 event.stopPropagation();
                 onDeleteChat(chat.id);
               }}
-              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[12.5px] text-red-500/90 transition-colors duration-150 hover:bg-red-500/[0.09] hover:text-red-500 focus:bg-red-500/[0.09] focus:text-red-500"
+              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-xs text-red-500/90 transition-colors duration-150 hover:bg-red-500/[0.09] hover:text-red-500 focus:bg-red-500/[0.09] focus:text-red-500"
             >
               <Trash2 className="h-[15px] w-[15px]" strokeWidth={1.8} />
               <span>Delete</span>

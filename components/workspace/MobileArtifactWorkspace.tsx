@@ -56,7 +56,7 @@ export function MobileArtifactWorkspace() {
                 onAnimationComplete={definition => {
                   if (definition === 'open') revealDocument();
                 }}
-                className="fixed inset-0 z-[60] overflow-hidden bg-background outline-none [backface-visibility:hidden] [contain:layout_paint] will-change-transform md:hidden"
+                className="fixed inset-0 z-[60] overflow-hidden bg-background outline-none [contain:layout_paint] md:hidden"
               >
                 <DialogPrimitive.Title className="sr-only">Deep research report</DialogPrimitive.Title>
                 <DialogPrimitive.Description className="sr-only">

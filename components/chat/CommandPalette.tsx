@@ -337,20 +337,20 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
                   key="command-palette-content"
                   onPointerMove={handlePointerMove}
                   initial={reduceMotion
-                    ? { opacity: 0, x: '-50%' }
-                    : { opacity: 0, scale: 0.975, x: '-50%', y: -10 }}
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.975, y: -10 }}
                   animate={isOpen && entranceReady
-                    ? { opacity: 1, scale: 1, x: '-50%', y: 0 }
+                    ? { opacity: 1, scale: 1, y: 0 }
                     : reduceMotion
-                    ? { opacity: 0, x: '-50%' }
-                    : { opacity: 0, scale: 0.985, x: '-50%', y: -6 }}
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.985, y: -6 }}
                   transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: MOTION_EASE_OUT }}
                   onAnimationComplete={() => {
                     if (!isOpen) setIsMounted(false);
                   }}
-                  style={{ transformOrigin: 'top center', willChange: 'transform, opacity' }}
+                  style={{ transformOrigin: 'top center' }}
                   className={cn(
-                    'fixed left-1/2 top-[14dvh] z-50 flex w-[calc(100vw-2rem)] max-w-[620px] flex-col overflow-hidden rounded-[14px] bg-white/[0.97] text-zinc-900 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_24px_70px_rgba(0,0,0,0.28),0_8px_24px_rgba(0,0,0,0.14)] outline-none backdrop-blur-[28px] backdrop-saturate-[1.25] dark:bg-[hsl(var(--surface-panel)/0.99)] dark:text-zinc-100 dark:shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_28px_80px_rgba(0,0,0,0.7),0_10px_30px_rgba(0,0,0,0.5)]',
+                    'fixed inset-x-0 mx-auto top-[14dvh] z-50 flex w-[calc(100vw-2rem)] max-w-[620px] flex-col overflow-hidden rounded-[14px] bg-white/[0.97] text-zinc-900 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_24px_70px_rgba(0,0,0,0.28),0_8px_24px_rgba(0,0,0,0.14)] outline-none backdrop-blur-[28px] backdrop-saturate-[1.25] dark:bg-[hsl(var(--surface-panel)/0.99)] dark:text-zinc-100 dark:shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_28px_80px_rgba(0,0,0,0.7),0_10px_30px_rgba(0,0,0,0.5)]',
                     !isOpen && 'pointer-events-none',
                   )}
                 >
@@ -420,21 +420,21 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onOpenSettings }: 
           })}
         </div>
 
-        <div className="flex h-9 shrink-0 select-none items-center justify-between border-t border-black/[0.05] px-4 text-[10.5px] text-zinc-400 dark:border-white/[0.05] dark:text-zinc-600">
+        <div className="flex h-9 shrink-0 select-none items-center justify-between border-t border-black/[0.05] px-4 text-[11px] text-zinc-400 dark:border-white/[0.05] dark:text-zinc-600">
           <span className="flex items-center gap-3">
             <span className="flex items-center gap-1.5">
-              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↑↓</kbd>
+              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[10px] font-medium">↑↓</kbd>
               navigate
             </span>
             <span className="flex items-center gap-1.5">
-              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[9.5px] font-medium">↵</kbd>
+              <kbd className="inline-flex h-4.5 select-none items-center rounded border border-foreground/[0.08] bg-foreground/[0.03] px-1 text-[10px] font-medium">↵</kbd>
               select
             </span>
           </span>
           {isSearchingServer && flatItems.length > 0 && (
             <span className="flex items-center gap-1.5 text-zinc-400 dark:text-zinc-500">
               <Spinner className="!h-3 !w-3" />
-              <span className={cn('text-[10.5px]', reduceMotion ? 'text-zinc-400 dark:text-zinc-500' : 'thinking-shine')}>
+              <span className={cn('text-[11px]', reduceMotion ? 'text-zinc-400 dark:text-zinc-500' : 'thinking-shine')}>
                 Searching deeper...
               </span>
             </span>

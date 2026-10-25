@@ -26,11 +26,11 @@ export function ModelBrandNavigation({
             type="button"
             onClick={() => setSelectedBrand(isBrandSelected ? null : brand)}
             className={cn(
-              'w-7 h-7 rounded-full border transition-[background-color,border-color,box-shadow,filter,opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] shrink-0 hover:scale-105 flex items-center justify-center outline-none focus:outline-none motion-reduce:transform-none',
+              'w-7 h-7 rounded-full border transition-[background-color,border-color,box-shadow,filter,opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] shrink-0 flex items-center justify-center outline-none focus:outline-none motion-reduce:transform-none',
               isBrandSelected
-                ? 'bg-zinc-200/80 border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 opacity-100 shadow-2xs scale-105'
+                ? 'bg-zinc-200/80 border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 opacity-100 shadow-2xs'
                 : 'bg-transparent border-transparent opacity-65 grayscale hover:opacity-100 hover:grayscale-0',
-              !hasModels && searchQuery && 'opacity-25 grayscale cursor-not-allowed hover:scale-100 hover:opacity-25'
+              !hasModels && searchQuery && 'opacity-25 grayscale cursor-not-allowed hover:opacity-25'
             )}
             disabled={!hasModels && Boolean(searchQuery)}
             title={getBrandLabel(brand)}

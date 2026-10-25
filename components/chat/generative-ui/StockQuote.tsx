@@ -108,7 +108,7 @@ export default function StockQuote({
               )}
               <span>{percentText}%</span>
             </span>
-            <span className="text-[9.5px] text-zinc-400 dark:text-zinc-500 font-medium leading-none mt-0.5">
+            <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium leading-none mt-0.5">
               Today
             </span>
           </div>
@@ -116,7 +116,7 @@ export default function StockQuote({
       </div>
 
       {/* Bottom Panel: Day High and Low Stats */}
-      <div className="px-4 py-2.5 flex justify-between items-center bg-zinc-50/40 dark:bg-secondary/35 border-t border-zinc-100 dark:border-white/[0.06] text-[9.5px] font-mono font-semibold text-muted-foreground">
+      <div className="px-4 py-2.5 flex justify-between items-center bg-zinc-50/40 dark:bg-secondary/35 border-t border-zinc-100 dark:border-white/[0.06] text-[10px] font-mono font-semibold text-muted-foreground">
         <span>OPEN: {displayOpen}</span>
         <span>HIGH: {displayHigh}</span>
         <span>LOW: {displayLow}</span>

@@ -119,7 +119,7 @@ export function CommandPaletteRow({
           </div>
           <span
             className={cn(
-              'relative z-10 shrink-0 text-[10.5px] tabular-nums transition-colors duration-[var(--motion-duration-fast)]',
+              'relative z-10 shrink-0 text-[11px] tabular-nums transition-colors duration-[var(--motion-duration-fast)]',
               isSelected ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-400/90 dark:text-zinc-600',
             )}
           >

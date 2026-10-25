@@ -159,7 +159,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                       {group.subActions.length > 0 && (
                         <div className="flex flex-col gap-0.5 mt-0.5 pl-0.5">
                           {group.subActions.map((action, index) => (
-                            <span key={index} className="text-[9.5px] text-zinc-400 dark:text-zinc-500 font-mono font-medium leading-none">
+                            <span key={index} className="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono font-medium leading-none">
                               {action}
                             </span>
                           ))}

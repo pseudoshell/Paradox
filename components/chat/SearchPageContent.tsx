@@ -115,9 +115,9 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-3 flex flex-col h-full">
       <div className="relative flex items-center mb-6">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute inset-y-0 left-3.5 my-auto w-4 h-4 text-muted-foreground" />
         <input
-          className="w-full pl-10 pr-10 py-2.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/40 focus:border-border rounded-full text-sm outline-none transition-all placeholder:text-muted-foreground/60 shadow-sm"
+          className="w-full pl-10 pr-10 py-2.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/40 focus:border-border rounded-full text-base sm:text-[17px] outline-none transition-all placeholder:text-muted-foreground/60 shadow-sm"
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search conversations..."
           ref={inputRef}
@@ -125,13 +125,13 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
           value={query}
         />
         {isSearchingServer && (
-          <div className="absolute right-9 top-1/2 -translate-y-1/2">
+          <div className="absolute inset-y-0 right-9 my-auto h-fit">
             <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
           </div>
         )}
         {query && (
           <button
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
+            className="absolute inset-y-0 right-3 my-auto h-fit text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
             onClick={() => setQuery('')}
           >
             <X className="w-3.5 h-3.5" />

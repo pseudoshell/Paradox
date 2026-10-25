@@ -344,7 +344,7 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
               )}
               <span className="font-normal truncate">PDF Document</span>
             </div>
-            <span className="shrink-0 font-mono text-[10.5px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
+            <span className="shrink-0 font-mono text-[11px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
               {exportingFormat === 'pdf' ? 'Saving...' : '.pdf'}
             </span>
           </DropdownMenuItem>
@@ -362,7 +362,7 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
               )}
               <span className="font-normal truncate">Word Document</span>
             </div>
-            <span className="shrink-0 font-mono text-[10.5px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
+            <span className="shrink-0 font-mono text-[11px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
               {exportingFormat === 'docx' ? 'Saving...' : '.docx'}
             </span>
           </DropdownMenuItem>
@@ -376,7 +376,7 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
               <FileCode className="h-4 w-4 text-muted-foreground shrink-0 transition-colors group-hover:text-foreground" strokeWidth={1.75} />
               <span className="font-normal truncate">Markdown</span>
             </div>
-            <span className="shrink-0 font-mono text-[10.5px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
+            <span className="shrink-0 font-mono text-[11px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
               .md
             </span>
           </DropdownMenuItem>
@@ -393,7 +393,7 @@ export const ArtifactExportDropdown = memo(function ArtifactExportDropdown({
             <Printer className="h-4 w-4 text-muted-foreground shrink-0 transition-colors group-hover:text-foreground" strokeWidth={1.75} />
             <span className="font-normal truncate">Print / Save as PDF</span>
           </div>
-          <span className="shrink-0 font-mono text-[10.5px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
+          <span className="shrink-0 font-mono text-[11px] font-normal text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
             Print
           </span>
         </DropdownMenuItem>

@@ -242,7 +242,7 @@ export function ChatHeader({
 
         {/* Model selector and mobile artifact navigator */}
         {!hideModelSelector && !isSearchActive && !isSettingsActive && !isLibraryPageActive && (
-          <div className="absolute right-0 left-auto translate-x-0 md:left-1/2 md:-translate-x-1/2 md:right-auto pointer-events-auto flex items-center justify-center gap-2">
+          <div className="absolute right-0 left-auto md:left-0 md:mx-auto md:w-fit pointer-events-auto flex items-center justify-center gap-2">
             {activeChatId && artifacts.length > 0 && (
               <div className="flex h-11 w-11 items-center justify-center rounded-full p-1 liquid-glass-dock md:hidden">
                 <ArtifactNavigatorTrigger

@@ -29,7 +29,7 @@ export function SidebarFooter({
       <button
         onClick={onSettingsClick}
         className={cn(
-          "pointer-events-auto h-[34px] px-3.5 rounded-full liquid-glass-dock flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer relative z-10 active:scale-[0.96] motion-reduce:transform-none text-muted-foreground hover:text-foreground",
+          "pointer-events-auto h-[34px] px-3.5 rounded-full liquid-glass-dock flex items-center gap-1.5 text-xs font-medium cursor-pointer relative z-10 active:scale-[0.96] motion-reduce:transform-none text-muted-foreground hover:text-foreground",
           isSettingsActive && "text-foreground ring-1 ring-foreground/10"
         )}
       >

@@ -53,7 +53,7 @@ export function LibraryToolbar({ browser }: { browser: LibraryBrowserController 
 
       <div className="flex w-full items-center gap-2 sm:w-auto">
         <div className="relative w-full sm:w-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400 dark:text-zinc-600" />
+          <Search className="pointer-events-none absolute inset-y-0 left-3 my-auto h-3.5 w-3.5 text-zinc-400 dark:text-zinc-600" />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -66,7 +66,7 @@ export function LibraryToolbar({ browser }: { browser: LibraryBrowserController 
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
+              className="absolute inset-y-0 right-3 my-auto h-fit text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>

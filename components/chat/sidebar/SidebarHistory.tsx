@@ -75,13 +75,13 @@ export function SidebarHistory({
         </div>
       ) : totalChatCount === 0 ? (
         <div className="px-6 py-16 text-center">
-          <p className="text-[12.5px] text-foreground/40">No conversations yet</p>
-          <p className="mt-1 text-[11.5px] text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">No conversations yet</p>
+          <p className="mt-1 text-xs text-muted-foreground">
             Start a chat and it will show up here.
           </p>
         </div>
       ) : chats.length === 0 ? (
-        <div className="px-4 py-16 text-center text-[12.5px] text-foreground/40">
+        <div className="px-4 py-16 text-center text-xs text-muted-foreground">
           No results for &quot;{searchQuery}&quot;
         </div>
       ) : (
@@ -103,21 +103,21 @@ export function SidebarHistory({
             <div>
               {groupedChats.Today.length > 0 && (
                 <section aria-labelledby="sidebar-history-today">
-                  <p id="sidebar-history-today" className="mb-1 mt-1 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Today</p>
+                  <p id="sidebar-history-today" className="mb-1 mt-1 px-3 text-[11px] font-medium tracking-[0.05em] text-muted-foreground">Today</p>
                   <div className="space-y-0.5">{groupedChats.Today.map(renderChat)}</div>
                 </section>
               )}
 
               {groupedChats.Yesterday.length > 0 && (
                 <section aria-labelledby="sidebar-history-yesterday">
-                  <p id="sidebar-history-yesterday" className="mb-1 mt-4 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Yesterday</p>
+                  <p id="sidebar-history-yesterday" className="mb-1 mt-4 px-3 text-[11px] font-medium tracking-[0.05em] text-muted-foreground">Yesterday</p>
                   <div className="space-y-0.5">{groupedChats.Yesterday.map(renderChat)}</div>
                 </section>
               )}
 
               {groupedChats.Earlier.length > 0 && (
                 <section aria-labelledby="sidebar-history-earlier">
-                  <p id="sidebar-history-earlier" className="mb-1 mt-4 px-3 text-[10.5px] font-medium tracking-[0.05em] text-foreground/35">Earlier</p>
+                  <p id="sidebar-history-earlier" className="mb-1 mt-4 px-3 text-[11px] font-medium tracking-[0.05em] text-muted-foreground">Earlier</p>
                   <div className="space-y-0.5">{groupedChats.Earlier.map(renderChat)}</div>
                 </section>
               )}

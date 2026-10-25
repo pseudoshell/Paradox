@@ -97,7 +97,7 @@ export default function LinearIssue({
         <div className="flex justify-between items-start">
           {/* Left: Project context & Issue Title */}
           <div className="flex flex-col min-w-0 flex-1 mr-3">
-            <span className="text-[10.5px] text-zinc-400 dark:text-zinc-500 font-medium leading-none truncate">
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-medium leading-none truncate">
               {project}
             </span>
             <span className="text-sm sm:text-base font-semibold tracking-tight text-foreground leading-tight mt-1.5 line-clamp-2">
@@ -136,7 +136,7 @@ export default function LinearIssue({
           <span className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200 tracking-tight leading-tight truncate">
             Open Issue in Linear
           </span>
-          <span className="text-[10.5px] font-mono text-muted-foreground mt-1 leading-normal truncate">
+          <span className="text-[11px] font-mono text-muted-foreground mt-1 leading-normal truncate">
             {id.toUpperCase()} • {cleanAssignee}
           </span>
         </div>
