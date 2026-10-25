@@ -55,6 +55,7 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
 
 # vercel
 .vercel
@@ -250,3 +251,14 @@ AGENTS.md
 
 # Skills installer lockfile (agent-local tooling)
 skills-lock.json
+
+# Security & sensitive audit reports
+AUDIT_REPORT.md
+audit_report.md
+*audit_report*.md
+*AUDIT_REPORT*.md
+
+# Local scratch and tooling output
+*.tmp
+*.tmp.txt
+*.bak
