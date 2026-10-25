@@ -7,6 +7,7 @@
 
 :root {
   --font-answer: 'Switzer', sans-serif;
+
   --motion-duration-press: 140ms;
   --motion-duration-fast: 150ms;
   --motion-duration-popover: 180ms;
@@ -35,7 +36,6 @@ html[data-answer-font='serif'] body {
 .motion-sheet-transition {
   --motion-sheet-x: 0%;
   --motion-sheet-y: 0%;
-  will-change: transform;
 }
 
 .motion-sheet-transition[data-state="open"] {
@@ -89,28 +89,28 @@ html[data-answer-font='serif'] body {
 }
 
 .integration-dialog-content[data-state="open"] {
-  animation: integration-dialog-enter 220ms var(--motion-ease-out);
+  animation: integration-dialog-enter 220ms var(--motion-ease-out) both;
 }
 
 .integration-dialog-content[data-state="closed"] {
-  animation: integration-dialog-exit 200ms var(--motion-ease-out);
+  animation: integration-dialog-exit 200ms var(--motion-ease-out) both;
 }
 
 @keyframes motion-sheet-enter {
   from {
-    transform: translate3d(var(--motion-sheet-x), var(--motion-sheet-y), 0);
+    transform: translate(var(--motion-sheet-x), var(--motion-sheet-y));
   }
   to {
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
 @keyframes motion-sheet-exit {
   from {
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
   to {
-    transform: translate3d(var(--motion-sheet-x), var(--motion-sheet-y), 0);
+    transform: translate(var(--motion-sheet-x), var(--motion-sheet-y));
   }
 }
 
@@ -167,6 +167,7 @@ html[data-answer-font='serif'] body {
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 45 35% 97%;
     --foreground: 45 10% 3.9%;
     --card: 45 35% 97%;
@@ -187,9 +188,19 @@ html[data-answer-font='serif'] body {
     --input: 45 8% 90%;
     --ring: 45 8% 10%;
     --radius: 0.5rem;
+    /* ---- Elevated Card Surface Tokens ---- */
+    --pdx-card-edge-shadow:
+      inset 0 1px 0 0 #ffffff,
+      0 0 0 1px rgba(0, 0, 0, 0.06),
+      0 1px 2px 0 rgba(0, 0, 0, 0.04);
+    --pdx-card-hover-shadow:
+      inset 0 1.2px 0 0 #ffffff,
+      0 0 0 1px rgba(0, 0, 0, 0.1),
+      0 3px 6px -1px rgba(0, 0, 0, 0.07);
   }
  
   .dark {
+    color-scheme: dark;
     --background: 240 6% 6.5%;
     --foreground: 240 5% 92%;
     --card: 240 5% 8.5%;
@@ -201,7 +212,7 @@ html[data-answer-font='serif'] body {
     --secondary: 240 4% 13%;
     --secondary-foreground: 240 5% 92%;
     --muted: 240 4% 12%;
-    --muted-foreground: 240 4% 63%;
+    --muted-foreground: 240 5% 70%;
     --accent: 240 4% 15%;
     --accent-foreground: 240 5% 94%;
     --destructive: 0 62.8% 30.6%;
@@ -215,6 +226,16 @@ html[data-answer-font='serif'] body {
     --surface-raised: 240 5% 11%;
     --surface-subtle: 240 4% 13%;
     --surface-hover: 240 4% 16%;
+
+    /* ---- Elevated Card Surface Tokens (Dark Mode) ---- */
+    --pdx-card-edge-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 1px 2px 0 rgba(0, 0, 0, 0.5);
+    --pdx-card-hover-shadow:
+      inset 0 1.2px 0 0 rgba(255, 255, 255, 0.1),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 3px 6px -1px rgba(0, 0, 0, 0.65);
   }
 
   * {
@@ -226,6 +247,8 @@ html[data-answer-font='serif'] body {
     transition-property: color, background-color;
     transition-duration: var(--motion-duration-panel);
     transition-timing-function: var(--motion-ease-in-out);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -1203,11 +1226,9 @@ html[data-answer-font='serif'] .typeset-chat {
   );
 }
 
-/* GPU acceleration layers for performance-heavy backdrop blurs */
 .liquid-glass-dock,
 .progressive-blur,
 .progressive-blur-top {
-  will-change: backdrop-filter, transform;
   isolation: isolate;
 }
 

@@ -185,6 +185,7 @@ function ToastComponent({
     y: 0,
     scale: 1,
     filter: 'blur(0px)',
+    transitionEnd: { filter: 'none' },
   };
 
   const exitPreset = {
@@ -237,11 +238,11 @@ function ToastComponent({
           {/* Text block */}
           <div className="flex-1 min-w-0 flex flex-col justify-center">
             {title && (
-              <h4 className="text-[13.5px] font-bold text-foreground tracking-tight leading-tight">
+              <h4 className="text-sm font-bold text-foreground tracking-tight leading-tight">
                 {title}
               </h4>
             )}
-            <p className="text-[11.5px] text-muted-foreground mt-0.5 leading-snug">
+            <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
               {message}
             </p>
           </div>

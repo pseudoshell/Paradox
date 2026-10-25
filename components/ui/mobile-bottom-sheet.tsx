@@ -59,7 +59,7 @@ export function MobileBottomSheet({
                 exit={{ y: "100%", transition: motionTransitions.mobileSheetExit }}
                 transition={motionTransitions.mobileSheetEnter}
                 className={cn(
-                  "progressive-blur-panel-surface fixed bottom-0 left-0 right-0 z-[70] mx-auto flex max-w-[520px] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-border/60 bg-background shadow-[0_-18px_70px_rgba(0,0,0,0.24)] outline-none [backface-visibility:hidden] [contain:layout] will-change-transform dark:border-white/[0.08] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_-18px_70px_rgba(0,0,0,0.48)]",
+                  "progressive-blur-panel-surface fixed bottom-0 left-0 right-0 z-[70] mx-auto flex max-w-[520px] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-border/60 bg-background shadow-[0_-18px_70px_rgba(0,0,0,0.24)] outline-none [contain:layout] dark:border-white/[0.08] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_-18px_70px_rgba(0,0,0,0.48)]",
                   className
                 )}
                 style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
