@@ -12,7 +12,7 @@ const clientRegistrationSchema = z.object({
   client_id: z.string().trim().min(1).max(1024),
   client_secret: z.string().min(1).max(8192).optional(),
   registration_access_token: z.string().min(1).max(32768).optional(),
-  registration_client_uri: z.string().url().max(2048).optional(),
+  registration_client_uri: z.string().max(2048).optional(),
   token_endpoint_auth_method: z
     .enum(['none', 'client_secret_basic', 'client_secret_post'])
     .optional(),
@@ -77,14 +77,16 @@ export async function registerDynamicOAuthClient(
     if (tokenEndpointAuthMethod !== 'none' && !parsed.client_secret) {
       throw new Error();
     }
-    if (!!parsed.registration_access_token !== !!parsed.registration_client_uri) {
+    if (parsed.registration_access_token && !parsed.registration_client_uri) {
       throw new Error();
     }
-    const registrationClientUri = parsed.registration_client_uri
-      ? validateMcpEndpointUrl(parsed.registration_client_uri, {
+    let registrationClientUri: string | null = null;
+    if (parsed.registration_client_uri) {
+      const resolvedUri = new URL(parsed.registration_client_uri, metadata.registrationEndpoint).toString();
+      registrationClientUri = validateMcpEndpointUrl(resolvedUri, {
         allowLocalhost: options.allowLocalhost,
-      }).toString()
-      : null;
+      }).toString();
+    }
 
     return {
       clientId: parsed.client_id,

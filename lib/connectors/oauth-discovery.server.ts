@@ -276,7 +276,9 @@ function parseAuthorizationServerMetadata(
     scopes_supported: stringListSchema.optional(),
     token_endpoint: httpsUrlSchema,
   }).passthrough().parse(value);
-  if (new URL(parsed.issuer).toString() !== authorizationServer) throw new Error();
+  const issuerUrl = new URL(parsed.issuer).toString().replace(/\/+$/, '');
+  const authServerUrl = new URL(authorizationServer).toString().replace(/\/+$/, '');
+  if (issuerUrl !== authServerUrl) throw new Error();
 
   const codeChallengeMethods = unique(parsed.code_challenge_methods_supported ?? []);
   const grantTypes = unique(parsed.grant_types_supported ?? ['authorization_code']);

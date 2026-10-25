@@ -110,7 +110,7 @@ export function connectorErrorResponse(error: unknown): NextResponse {
   ) {
     return errorResponse(
       'INVALID_CONNECTOR_REQUEST',
-      'The connector request is invalid.',
+      error instanceof McpDiscoveryError ? error.message : 'The connector request is invalid.',
       400,
       false,
     );

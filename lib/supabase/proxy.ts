@@ -8,12 +8,14 @@ import type { Database } from './database.types';
 import { getPublicSupabaseEnvironment } from './env';
 
 const PUBLIC_AUTH_PATHS = new Set([
+  '/auth/connectors/callback',
   '/auth/product/callback',
   '/auth/product/confirm',
   '/auth/product/error',
   '/forgot-password',
   '/forgot-password/check-email',
   '/login',
+  '/oauth/client-metadata',
   '/reset-password',
   '/signup',
   '/signup/check-email',
@@ -28,7 +30,7 @@ const GUEST_ONLY_PATHS = new Set([
 ]);
 
 function isBrowserPage(pathname: string): boolean {
-  return !pathname.startsWith('/api/');
+  return !pathname.startsWith('/api/') && pathname !== '/oauth/client-metadata';
 }
 
 function redirectWithSessionCookies(
