@@ -4,7 +4,8 @@
 
 [build.environment]
   NEXT_USE_NETLIFY_EDGE = "true"
-  NODE_VERSION = "18"
+  # Must satisfy the engines range in package.json (Brotli decoder fix, CVE-2026-111497).
+  NODE_VERSION = "24.22.1"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs" 
