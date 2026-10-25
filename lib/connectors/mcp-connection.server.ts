@@ -9,6 +9,7 @@ import {
 } from '@/lib/credentials/repository.server';
 import type { CloudConnectorRepository } from './repository';
 import { cloudConnectorRepository } from './repository.server';
+import { allowLocalConnectorEgress } from './local-egress.server';
 import {
   connectorOAuthRefreshRepository,
   type ConnectorOAuthRefreshRepository,
@@ -166,9 +167,4 @@ function reauthorizationRequired(): McpExecutionError {
     'OAUTH_REAUTHORIZATION_REQUIRED',
     'Connector authorization must be renewed.',
   );
-}
-
-function allowLocalConnectorEgress(): boolean {
-  return process.env.NODE_ENV === 'development'
-    && process.env.ALLOW_LOCAL_MCP === 'true';
 }

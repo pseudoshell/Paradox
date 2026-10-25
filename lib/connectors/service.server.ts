@@ -10,6 +10,7 @@ import {
 } from '@/lib/credentials/crypto';
 import { getCredentialKeyring } from '@/lib/credentials/keyring.server';
 import { resolveMcpEgressTarget } from './egress-policy';
+import { allowLocalConnectorEgress } from './local-egress.server';
 import {
   inspectConnectorAuth,
 } from './auth-detection.server';
@@ -166,8 +167,3 @@ export class CloudConnectorService {
 }
 
 export const cloudConnectorService = new CloudConnectorService();
-
-function allowLocalConnectorEgress(): boolean {
-  return process.env.NODE_ENV === 'development'
-    && process.env.ALLOW_LOCAL_MCP === 'true';
-}

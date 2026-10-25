@@ -9,6 +9,7 @@ import {
   type ConnectorOAuthTransactionRepository,
 } from './oauth-transaction-repository.server';
 import { parseOAuthInstallationId, OAuthTransactionError } from './oauth-transaction';
+import { allowLocalConnectorEgress } from './local-egress.server';
 import {
   discoverConnectorOAuthMetadata,
   OAuthDiscoveryError,
@@ -190,8 +191,3 @@ export class ConnectorOAuthService {
 }
 
 export const connectorOAuthService = new ConnectorOAuthService();
-
-function allowLocalConnectorEgress(): boolean {
-  return process.env.NODE_ENV === 'development'
-    && process.env.ALLOW_LOCAL_MCP === 'true';
-}
