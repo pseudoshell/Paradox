@@ -81,9 +81,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       display: 'flex',
                       flexDirection: 'column',
                       outline: 'none',
-                      backfaceVisibility: 'hidden',
                       contain: 'layout',
-                      willChange: 'transform',
                     }}
                   >
                     <MobileSettingsContent controller={controller} />
@@ -93,11 +91,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     ref={controller.contentRef}
                     tabIndex={-1}
                     key="settings-desktop"
-                    initial={{ opacity: 0, scale: 0.96, x: '-50%', y: 'calc(-50% - 18px)' }}
-                    animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
-                    exit={{ opacity: 0, scale: 0.96, x: '-50%', y: 'calc(-50% - 18px)' }}
+                    initial={{ opacity: 0, scale: 0.96, y: -18 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96, y: -18 }}
                     transition={desktopSettingsSpring}
-                    className="fixed left-1/2 top-1/2 z-50 flex h-[560px] w-[calc(100vw-2rem)] max-w-[780px] overflow-hidden rounded-[22px] border border-zinc-200/80 bg-white shadow-[0_28px_90px_rgba(0,0,0,0.18)] outline-none dark:border-white/[0.09] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_28px_100px_rgba(0,0,0,0.55)]"
+                    className="fixed inset-0 z-50 m-auto flex h-[min(680px,calc(100dvh-4rem))] w-[calc(100vw-4rem)] max-w-[960px] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_80px_-24px_rgba(0,0,0,0.3)] outline-none"
                     style={{ fontFamily: 'inherit' }}
                   >
                     <DesktopSettingsContent controller={controller} />

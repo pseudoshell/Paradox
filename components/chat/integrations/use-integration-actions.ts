@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCustomToast } from '@/components/ui/custom-toast';
+import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/auth-generation';
 import {
   checkCloudConnectorHealth,
   disconnectCloudConnector,
@@ -41,17 +42,35 @@ export function useIntegrationActions({ integrations }: Options) {
       && /^[0-9a-f-]{36}$/i.test(installationId)
     ) {
       window.history.replaceState(null, '', '/apps');
+      const generation = getAuthGeneration();
       void syncCloudConnectorTools(installationId)
-        .then(result => cacheCloudConnectorTools(installationId, result.tools))
-        .finally(() => notifyCloudConnectorsChanged());
+        .then(result => {
+          if (isCurrentAuthGeneration(generation)) {
+            cacheCloudConnectorTools(installationId, result.tools, result.syncedAt);
+          }
+        })
+        .catch(cause => {
+          if (!isCurrentAuthGeneration(generation)) return;
+          showToast({
+            title: 'Sync Failed',
+            message: cause instanceof Error ? cause.message : 'The connector could not be synchronized.',
+            type: 'error',
+            mode: 'capsule',
+          });
+        })
+        .finally(() => {
+          if (isCurrentAuthGeneration(generation)) notifyCloudConnectorsChanged();
+        });
     }
-  }, []);
+  }, [showToast]);
 
   const syncTools = useCallback(async (installationId: string) => {
+    const generation = getAuthGeneration();
     setIsSyncing(current => ({ ...current, [installationId]: true }));
     try {
       const result = await syncCloudConnectorTools(installationId);
-      cacheCloudConnectorTools(installationId, result.tools);
+      if (!isCurrentAuthGeneration(generation)) return;
+      cacheCloudConnectorTools(installationId, result.tools, result.syncedAt);
       showToast({
         title: 'Synchronization Complete',
         message: `Loaded ${result.tools.length} verified tool definitions.`,
@@ -59,6 +78,7 @@ export function useIntegrationActions({ integrations }: Options) {
         mode: 'capsule',
       });
     } catch (cause) {
+      if (!isCurrentAuthGeneration(generation)) return;
       showToast({
         title: 'Sync Failed',
         message: cause instanceof Error ? cause.message : 'The connector could not be synchronized.',
@@ -66,15 +86,18 @@ export function useIntegrationActions({ integrations }: Options) {
         mode: 'capsule',
       });
     } finally {
-      setIsSyncing(current => ({ ...current, [installationId]: false }));
-      notifyCloudConnectorsChanged();
+      if (isCurrentAuthGeneration(generation)) {
+        setIsSyncing(current => ({ ...current, [installationId]: false }));
+        notifyCloudConnectorsChanged();
+      }
     }
   }, [showToast]);
 
-  const handleConnectOAuth = useCallback(async (catalogId: string) => {
+  const handleConnectOAuth = useCallback(async (catalogId: string, templateType?: string) => {
+    const isPublic = templateType === 'none';
     const isMobile = window.innerWidth < 768;
     let popup: Window | null = null;
-    if (!isMobile) {
+    if (!isMobile && !isPublic) {
       popup = window.open(
         '',
         'paradox-connector-oauth',
@@ -84,7 +107,9 @@ export function useIntegrationActions({ integrations }: Options) {
     try {
       showToast({
         title: 'Connecting App',
-        message: 'Preparing a secure server-owned authorization flow…',
+        message: isPublic
+          ? 'Connecting server and discovering verified tools…'
+          : 'Preparing a secure server-owned authorization flow…',
         type: 'info',
         mode: 'capsule',
       });
@@ -92,7 +117,7 @@ export function useIntegrationActions({ integrations }: Options) {
         item => item.catalogId === catalogId && item.cloudStatus !== 'revoked',
       );
       const installation = existing ?? await installCloudConnector(catalogId);
-      if (installation.authType === 'none') {
+      if (installation.authType === 'none' || isPublic) {
         popup?.close();
         await syncTools(installation.id);
         return;

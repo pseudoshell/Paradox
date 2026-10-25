@@ -1,0 +1,42 @@
+.content > section > * + * {
+  margin-top: 2rem;
+}
+
+.content h3 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.content p {
+  line-height: 1.6;
+}
+
+.content :global(.text-\[10px\]),
+.content :global(.text-\[11px\]),
+.content :global(.text-xs) {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.content :global(.text-\[13px\]) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.content :global(.text-zinc-400) {
+  color: hsl(var(--muted-foreground));
+}
+
+:global(.dark) .content :global(.dark\:text-zinc-600) {
+  color: hsl(var(--muted-foreground));
+}
+
+.content :global(.min-h-\[72px\]) {
+  min-height: 88px;
+  padding: 20px;
+}
+
+.content :global(.min-h-\[66px\]) {
+  min-height: 80px;
+  padding: 16px 20px;
+}

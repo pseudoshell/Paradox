@@ -28,7 +28,6 @@ export function useIntegrationsViewModel() {
   const [activeTemplate, setActiveTemplate] = useState<ProviderTemplate | null>(null);
   const [showAllTools, setShowAllTools] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<IntegrationToolView | null>(null);
-  const loadedToolIds = useRef(new Set<string>());
 
   const enabledCatalog = useMemo(
     () => new Map(catalog.filter(item => item.enabled).map(item => [item.id, item])),
@@ -36,10 +35,17 @@ export function useIntegrationsViewModel() {
   );
   const templates = useMemo(() => PROVIDER_TEMPLATES
     .filter(template => enabledCatalog.has(template.id))
-    .map(template => ({
-      ...template,
-      url: enabledCatalog.get(template.id)?.defaultEndpointUrl ?? template.url,
-    })), [enabledCatalog]);
+    .map(template => {
+      const catalogItem = enabledCatalog.get(template.id);
+      const authType = catalogItem?.authType === 'api-key'
+        ? 'apiKey'
+        : (catalogItem?.authType ?? template.type);
+      return {
+        ...template,
+        url: catalogItem?.defaultEndpointUrl ?? template.url,
+        type: authType,
+      };
+    }), [enabledCatalog]);
   const customCatalog = useMemo(
     () => catalog.filter(item => item.enabled && item.category === 'custom'),
     [catalog],
@@ -67,11 +73,10 @@ export function useIntegrationsViewModel() {
     if (
       !installation
       || installation.status !== 'connected'
-      || loadedToolIds.current.has(installation.id)
+      || installation.toolReadiness !== 'idle'
     ) return;
-    loadedToolIds.current.add(installation.id);
     void loadTools(installation.id).catch(() => {
-      loadedToolIds.current.delete(installation.id);
+      // Readiness handled by store
     });
   }, [activeTemplate, integrations, loadTools]);
 
@@ -112,6 +117,12 @@ export function useIntegrationsViewModel() {
     return { customConnectors, filteredTemplates, filteredTools };
   }, [customCatalog, integrations, searchQuery, templates]);
 
+  const isHydratingTools = useMemo(() => {
+    return integrations.some(
+      item => item.isEnabled && (item.toolReadiness === 'loading' || item.toolReadiness === 'idle'),
+    );
+  }, [integrations]);
+
   return {
     ...cloud,
     activeSubTab,
@@ -124,6 +135,7 @@ export function useIntegrationsViewModel() {
     setShowAllTools,
     selectedSkill,
     setSelectedSkill,
+    isHydratingTools,
     openTemplate: (template: ProviderTemplate) => {
       setActiveTemplate(template);
       setShowAllTools(false);

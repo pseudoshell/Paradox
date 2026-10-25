@@ -9,13 +9,25 @@ import type { IntegrationToolView } from './use-integrations-view-model';
 export function SkillsGrid({
   tools,
   onSelect,
+  isLoadingTools,
 }: {
   tools: IntegrationToolView[];
   onSelect: (tool: IntegrationToolView) => void;
+  isLoadingTools?: boolean;
 }) {
   const [expandedIntegrations, setExpandedIntegrations] = useState<Set<string>>(() => new Set());
 
   if (tools.length === 0) {
+    if (isLoadingTools) {
+      return (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200/20 bg-zinc-50/5 p-9 dark:border-zinc-800 dark:bg-zinc-950/10">
+          <Puzzle className="mb-3 h-9 w-9 animate-pulse text-muted-foreground opacity-50" strokeWidth={1.5} />
+          <p className="text-center text-xs font-medium text-muted-foreground">
+            Loading skills and tool definitions...
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200/20 bg-zinc-50/5 p-9 dark:border-zinc-800 dark:bg-zinc-950/10">
         <Puzzle className="mb-3 h-9 w-9 text-muted-foreground opacity-50" strokeWidth={1.5} />
@@ -50,10 +62,10 @@ export function SkillsGrid({
                 integrationId={integrationId}
                 className="h-4 w-4 rounded-none bg-transparent dark:bg-transparent"
               />
-              <h2 className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <h2 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {integrationName}
               </h2>
-              <span className="text-[11px] text-muted-foreground/55">
+              <span className="text-xs text-muted-foreground">
                 {integrationTools.length} {integrationTools.length === 1 ? 'tool' : 'tools'}
               </span>
             </div>
@@ -63,15 +75,15 @@ export function SkillsGrid({
                   type="button"
                   key={`${tool.integrationId}-${tool.name}`}
                   onClick={() => onSelect(tool)}
-                  className="flex min-h-[108px] w-full cursor-pointer select-none flex-col rounded-lg border border-zinc-200/75 bg-white/75 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/25 dark:border-zinc-900 dark:bg-zinc-950/65"
+                  className="flex min-h-[108px] w-full cursor-pointer select-none flex-col rounded-2xl border border-zinc-200/75 bg-white/75 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/25 dark:border-zinc-900 dark:bg-zinc-950/65"
                 >
                   <span className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     {formatToolName(tool.name)}
                   </span>
-                  <span className="mt-1.5 line-clamp-2 text-xs font-normal leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  <span className="mt-1.5 line-clamp-2 text-xs font-normal leading-5 tracking-normal text-zinc-600 dark:text-zinc-400">
                     {tool.description}
                   </span>
-                  <span className="mt-auto truncate pt-2 font-mono text-[10px] text-zinc-400 dark:text-zinc-600">
+                  <span className="mt-auto truncate pt-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                     {tool.name}
                   </span>
                 </button>
@@ -90,7 +102,7 @@ export function SkillsGrid({
                     return next;
                   });
                 }}
-                className="inline-flex items-center gap-1 px-0.5 pt-1 text-xs font-medium text-zinc-500 hover:text-zinc-800 focus-visible:outline-none focus-visible:underline dark:text-zinc-500 dark:hover:text-zinc-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-0.5 pt-1 text-xs font-medium text-zinc-500 hover:text-zinc-800 focus-visible:outline-none focus-visible:underline dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
               >
                 {isExpanded ? (
                   <>

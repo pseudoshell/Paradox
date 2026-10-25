@@ -42,11 +42,15 @@ export function IntegrationsTab() {
         ) : view.loading ? (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2" aria-label="Loading connectors">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-[70px] animate-pulse rounded-lg bg-zinc-100 dark:bg-white/[0.04]" />
+              <div key={index} className="h-[70px] animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/[0.04]" />
             ))}
           </div>
         ) : view.activeSubTab === 'skills' ? (
-          <SkillsGrid tools={view.filteredTools} onSelect={view.setSelectedSkill} />
+          <SkillsGrid
+            tools={view.filteredTools}
+            onSelect={view.setSelectedSkill}
+            isLoadingTools={view.isHydratingTools}
+          />
         ) : (
           <ConnectorsGrid
             integrations={view.integrations}
@@ -73,7 +77,7 @@ export function IntegrationsTab() {
         onSync={actions.syncTools}
         onDisconnect={actions.disconnect}
         onHealthCheck={actions.checkHealth}
-        onConnect={template => actions.handleConnectOAuth(template.id)}
+        onConnect={template => actions.handleConnectOAuth(template.id, template.type)}
       />
       <CustomConnectorDialog
         open={customDialogOpen}

@@ -7,14 +7,14 @@ import { FloatingIconButton } from '@/components/ui/floating-icon-button';
 import { cn } from '@/lib/utils';
 
 export const integrationDialogPanelClass =
-  'w-[92%] max-w-[520px] overflow-hidden rounded-[24px] border border-zinc-200/80 bg-white p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.22)] focus:outline-none focus-visible:outline-none dark:border-white/[0.09] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)]';
+  'w-[92%] max-w-[500px] overflow-hidden rounded-[26px] border border-zinc-200/80 bg-white p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.22)] focus:outline-none focus-visible:outline-none dark:border-white/[0.09] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)]';
 
 export const IntegrationDialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="integration-dialog-overlay fixed inset-0 z-50 bg-black/55 dark:bg-black/70" />
+    <DialogPrimitive.Overlay className="integration-dialog-overlay fixed inset-0 z-50 bg-black/50 backdrop-blur-sm dark:bg-black/75" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
@@ -48,10 +48,10 @@ export function IntegrationDialogHeader({
       <div className="flex min-w-0 items-center gap-3.5">
         {leading}
         <div className="min-w-0">
-          <DialogPrimitive.Title className="truncate text-[17px] font-semibold leading-6 tracking-[-0.01em] text-zinc-950 dark:text-zinc-50">
+          <DialogPrimitive.Title className="truncate text-lg font-semibold leading-6 tracking-tight text-zinc-950 dark:text-zinc-50">
             {title}
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-0.5 text-xs leading-5 text-zinc-500 dark:text-zinc-500">
+          <DialogPrimitive.Description className="mt-0.5 text-xs leading-5 tracking-normal text-zinc-500 dark:text-zinc-400">
             {description}
           </DialogPrimitive.Description>
         </div>
@@ -77,7 +77,7 @@ export function IntegrationDialogFooter({
   return (
     <div
       className={cn(
-        'flex items-center justify-end gap-2 border-t border-zinc-200/60 px-7 py-4 dark:border-white/[0.07]',
+        'flex items-center justify-end gap-2.5 border-t border-zinc-200/60 px-7 py-4 dark:border-white/[0.07]',
         className,
       )}
     >
