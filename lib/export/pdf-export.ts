@@ -1,12 +1,11 @@
-import { marked } from 'marked';
 import type { ExportDocumentData } from './types.ts';
+import { renderPrintableMarkdown } from './markdown.ts';
 import {
   getExportFilename,
   formatExportDate,
   triggerBlobDownload,
   escapeHtml,
   isSafeHttpUrl,
-  sanitizeHtmlForPrint,
 } from './utils.ts';
 
 /**
@@ -22,8 +21,7 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
   const safeSubtitle = escapeHtml(subtitle);
   const safeFormattedDate = escapeHtml(formattedDate);
 
-  const rawBodyHtml = marked.parse(markdown || '', { gfm: true, breaks: true }) as string;
-  const bodyHtml = sanitizeHtmlForPrint(rawBodyHtml);
+  const bodyHtml = renderPrintableMarkdown(markdown);
 
   const validSources = sources.filter((s) => s && isSafeHttpUrl(s.url));
   const sourcesHtml = validSources.length > 0
