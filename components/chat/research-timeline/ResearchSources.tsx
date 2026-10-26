@@ -4,6 +4,7 @@ import { ChevronUp } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FaviconImage } from '../FaviconImage';
 import type { ResearchSource } from './types';
+import { safeExternalHref } from '@/utils/safe-external-url';
 
 export function ResearchSources({
   sources,
@@ -98,7 +99,7 @@ function ResearchSourceItem({
 }) {
   return (
     <a
-      href={source.url}
+      href={safeExternalHref(source.url)}
       target="_blank"
       rel="noopener noreferrer"
       className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 no-underline transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"

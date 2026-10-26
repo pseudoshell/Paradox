@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { normalizeSourceCollection } from "@/lib/research/source-normalization";
 import { FaviconImage } from "./FaviconImage";
+import { safeExternalHref } from '@/utils/safe-external-url';
 
 export interface AnswerSource {
   title: string;
@@ -37,7 +38,7 @@ export function SourceList({ sources, onSourceClick }: SourceListProps) {
         return (
           <a
             key={`${source.url}-${index}`}
-            href={source.url}
+            href={safeExternalHref(source.url)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onSourceClick}
