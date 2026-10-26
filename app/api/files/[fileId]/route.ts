@@ -1,10 +1,17 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 import { requireServerActorContext } from '@/lib/auth/server';
 import { cloudFileDeleteService } from '@/lib/files/delete-service.server';
 import { cloudFileRepository } from '@/lib/files/repository.server';
-import { PRIVATE_FILE_BUCKET, isInlineDisplayable, normalizeMimeType } from '@/lib/files/storage';
+import {
+  FileDownloadError,
+  PRIVATE_FILE_BUCKET,
+  assertDownloadTarget,
+  isInlineDisplayable,
+  normalizeMimeType,
+} from '@/lib/files/storage';
 import {
   fileApiErrorResponse,
   fileDeletionResponse,
@@ -45,6 +52,12 @@ export async function GET(
     const parsedFileId = parseFileId(fileId);
     const context = await requireServerActorContext();
     const file = await cloudFileRepository.read(context, parsedFileId);
+    // The row must be a validated, ready object whose key matches its owner
+    // before any bytes leave storage; expired reservations are not servable.
+    assertDownloadTarget(file, PRIVATE_FILE_BUCKET);
+    if (Date.parse(file.expiresAt) <= Date.now()) {
+      throw new FileDownloadError();
+    }
 
     const isDownload = request.nextUrl.searchParams.get('download') === '1';
     const inlineEligible = isInlineDisplayable(file.mimeType);
@@ -66,7 +79,26 @@ export async function GET(
       );
     }
 
-    return new NextResponse(data, {
+    const bytes = Buffer.from(await data.arrayBuffer());
+    const expectedBytes = file.verifiedByteSize;
+    const expectedChecksum = file.checksumSha256?.toLowerCase();
+    const actualChecksum = createHash('sha256').update(bytes).digest('hex');
+    if (
+      expectedBytes === null
+      || expectedChecksum === null
+      || bytes.byteLength !== expectedBytes
+      || actualChecksum !== expectedChecksum
+    ) {
+      console.error(
+        `[Files] Integrity mismatch for file ${parsedFileId}: expected ${expectedBytes} bytes / ${expectedChecksum ?? 'no checksum'}, got ${bytes.byteLength} bytes / ${actualChecksum}`,
+      );
+      return new NextResponse(
+        JSON.stringify({ error: 'The stored file failed its integrity check.' }),
+        { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    return new NextResponse(bytes, {
       status: 200,
       headers: {
         'Content-Type': contentType,
