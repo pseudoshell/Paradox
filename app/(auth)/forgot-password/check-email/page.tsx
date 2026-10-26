@@ -1,3 +1,7 @@
+// Nonce-based CSP requires a request-scoped document, so this page cannot
+// be prerendered without losing the nonce on its scripts.
+export const dynamic = 'force-dynamic';
+
 import Link from 'next/link';
 import { MailCheck } from 'lucide-react';
 import { AuthShell } from '@/components/auth/AuthShell';

@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -58,11 +59,14 @@ export const metadata: Metadata = {
   }
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // next-themes emits its own inline script before hydration; without the
+  // request nonce the CSP would block it and the theme would flash.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -77,6 +81,7 @@ export default function RootLayout({
           attribute="class"
           defaultTheme="system"
           enableSystem
+          nonce={nonce}
         >
           <TooltipProvider>
             <MotionPreferencesProvider>

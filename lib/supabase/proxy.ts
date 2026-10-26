@@ -74,6 +74,7 @@ function redirectWithSessionCookies(
  */
 export async function updateSupabaseSession(
   request: NextRequest,
+  extraRequestHeaders?: Record<string, string>,
 ): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const requestId = resolveRequestId(request);
@@ -98,6 +99,9 @@ export async function updateSupabaseSession(
   const publicAuthPath = PUBLIC_AUTH_PATHS.has(pathname);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
+  for (const [name, value] of Object.entries(extraRequestHeaders ?? {})) {
+    requestHeaders.set(name, value);
+  }
 
   if (!hasSupabaseAuthCookie(request.cookies.getAll())) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });

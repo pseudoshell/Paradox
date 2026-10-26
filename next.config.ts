@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next';
-import { buildContentSecurityPolicy } from './lib/http/content-security-policy';
 import { validateVercelFileMaintenanceEnvironment } from './lib/files/maintenance-env';
 import { validateVercelAdminEnvironment } from './lib/supabase/admin-env';
 import { getPublicSupabaseEnvironment, validateVercelCloudEnvironment } from './lib/supabase/env';
@@ -47,13 +46,6 @@ const nextConfig: NextConfig = {
         key: 'Strict-Transport-Security',
         value: 'max-age=63072000; includeSubDomains; preload'
       }] : []),
-      {
-        key: 'Content-Security-Policy',
-        value: buildContentSecurityPolicy({
-          environment: process.env.NODE_ENV,
-          supabaseUrl: getPublicSupabaseEnvironment().url,
-        })
-      },
       {
         key: 'X-Content-Type-Options',
         value: 'nosniff'
