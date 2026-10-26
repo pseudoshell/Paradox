@@ -139,7 +139,7 @@ export function ActiveChatComposer({
             aria-label="Scroll to bottom"
             className={cn(
               'h-9 w-9 rounded-full liquid-glass-dock flex items-center justify-center',
-              'text-foreground/70 hover:text-foreground transform transition-[transform,opacity,color] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] motion-reduce:transition-[opacity,color]',
+              'text-foreground/70 hover:text-foreground transform transition-[transform,opacity,color] duration-content ease-motion-out motion-reduce:transition-[opacity,color]',
               'active:scale-[0.93] active:duration-75 motion-reduce:transform-none',
               showScrollButton ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none',
             )}

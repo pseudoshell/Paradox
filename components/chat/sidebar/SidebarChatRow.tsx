@@ -62,7 +62,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
     <div
       onClick={() => onSelectChat(chat.id)}
       className={cn(
-        "group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-3 text-[13px] transition-[background-color,color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]",
+        "group relative flex h-10 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-[10px] px-3 text-[13px] transition-[background-color,color] duration-fast ease-motion-out",
         isActive
           ? "bg-foreground/[0.07] font-medium text-foreground"
           : "text-foreground/75 dark:text-foreground/85 hover:bg-foreground/[0.045] hover:text-foreground"
@@ -86,7 +86,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
 
       <div className="relative z-10 flex flex-shrink-0 items-center gap-1">
         {SHOW_ROW_TIMESTAMPS && timestamp && !isActive ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground transition-opacity duration-[var(--motion-duration-fast)] md:group-hover:hidden">
+          <span className="text-[11px] tabular-nums text-muted-foreground transition-opacity duration-fast md:group-hover:hidden">
             {timestamp}
           </span>
         ) : null}
@@ -96,7 +96,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-[var(--motion-duration-fast)] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:opacity-100",
+                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-fast hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:opacity-100",
                 isActive
                   ? "opacity-100"
                   : "md:opacity-0 md:group-hover:opacity-100"

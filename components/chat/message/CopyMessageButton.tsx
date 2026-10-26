@@ -40,17 +40,17 @@ export const CopyMessageButton = memo(({ content }: CopyMessageButtonProps) => {
       type="button"
       aria-label={copied ? 'Query copied' : 'Copy query'}
       onClick={() => void handleCopy()}
-      className="relative flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)] hover:bg-secondary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      className="relative flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-[background-color,color] duration-fast hover:bg-secondary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
     >
       <Copy
         className={cn(
-          'absolute h-4 w-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+          'absolute h-4 w-4 transition-[opacity,transform] duration-content ease-motion-out',
           copied ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
         )}
       />
       <Check
         className={cn(
-          'absolute h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+          'absolute h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-content ease-motion-out',
           copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
         )}
       />

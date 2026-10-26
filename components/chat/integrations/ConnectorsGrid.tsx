@@ -10,7 +10,7 @@ import { PROVIDER_CATEGORIES, type ProviderTemplate } from './provider-catalog';
 const connectorRowClass =
   'group flex min-h-[70px] w-full cursor-pointer select-none items-center gap-3.5 rounded-2xl border-0 ' +
   'bg-white/80 p-3.5 text-left shadow-[var(--pdx-card-edge-shadow)] ' +
-  'transition-[box-shadow,background-color] duration-150 ease-[cubic-bezier(.4,0,.2,1)] ' +
+  'transition-[box-shadow,background-color] duration-150 ease-soft ' +
   'hover:bg-white hover:shadow-[var(--pdx-card-hover-shadow)] ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'dark:bg-white/[0.025] dark:hover:bg-white/[0.05]';

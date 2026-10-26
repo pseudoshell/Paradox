@@ -29,12 +29,12 @@ export const ResearchTimeline = memo(function ResearchTimeline({
       <button
         type="button"
         onClick={() => controller.setIsTimelineCollapsed(previous => !previous)}
-        className="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left outline-none transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-foreground/[0.025] focus-visible:bg-foreground/[0.035]"
+        className="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left outline-none transition-colors duration-fast ease-motion-out hover:bg-foreground/[0.025] focus-visible:bg-foreground/[0.035]"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <DeepResearchIcon className="h-[17px] w-[17px] shrink-0 text-muted-foreground" />
           <span className={cn(
-            'truncate text-[13px] font-medium transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+            'truncate text-[13px] font-medium transition-colors duration-content ease-motion-out',
             controller.isResearchRunning ? 'deep-research-shimmer' : 'text-foreground/85'
           )}>
             Deep Research
@@ -48,7 +48,7 @@ export const ResearchTimeline = memo(function ResearchTimeline({
         <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
           <span>{controller.uniqueSources.length} sources</span>
           <ChevronDown className={cn(
-            'h-3.5 w-3.5 transition-transform duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+            'h-3.5 w-3.5 transition-transform duration-content ease-motion-out',
             !controller.isTimelineCollapsed && 'rotate-180'
           )} />
         </div>
@@ -70,7 +70,7 @@ export const ResearchTimeline = memo(function ResearchTimeline({
                   <button
                     type="button"
                     onClick={controller.toggleExpandAll}
-                    className="flex cursor-pointer items-center gap-1 pr-1 text-[11px] transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
+                    className="flex cursor-pointer items-center gap-1 pr-1 text-[11px] transition-colors duration-fast hover:text-foreground"
                   >
                     {controller.isAllExpanded ? 'Collapse all' : 'Expand all'}
                   </button>

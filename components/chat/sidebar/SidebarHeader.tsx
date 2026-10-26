@@ -18,7 +18,7 @@ export function SidebarHeader({ onCollapse }: { onCollapse?: () => void }) {
       {onCollapse && (
         <button
           onClick={onCollapse}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-foreground/[0.045] hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/15 active:scale-[0.93] active:duration-75 motion-reduce:transform-none"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-fast ease-motion-out hover:bg-foreground/[0.045] hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/15 active:scale-[0.93] active:duration-75 motion-reduce:transform-none"
           title="Collapse sidebar"
         >
           <ChevronsLeft className="h-[17px] w-[17px]" strokeWidth={2} />

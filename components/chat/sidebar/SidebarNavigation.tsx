@@ -63,7 +63,7 @@ function SidebarNavItem({
       onMouseEnter={() => onHighlight(itemId)}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group relative flex h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border px-3 text-left text-[13px] font-medium outline-none transition-[background-color,color,border-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] focus-visible:ring-2 focus-visible:ring-foreground/15',
+        'group relative flex h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border px-3 text-left text-[13px] font-medium outline-none transition-[background-color,color,border-color,box-shadow] duration-fast ease-motion-out focus-visible:ring-2 focus-visible:ring-foreground/15',
         active
           ? 'border-black/[0.065] bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.035)] dark:border-white/[0.065] dark:bg-white/[0.075] dark:shadow-none'
           : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -78,7 +78,7 @@ function SidebarNavItem({
       )}
       <span
         className={cn(
-          'relative z-10 flex h-4 w-4 shrink-0 items-center justify-center transition-colors duration-[var(--motion-duration-fast)]',
+          'relative z-10 flex h-4 w-4 shrink-0 items-center justify-center transition-colors duration-fast',
           active
             ? 'text-foreground'
             : 'text-muted-foreground group-hover:text-foreground',

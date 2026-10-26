@@ -37,7 +37,7 @@ export function ResearchSources({
             <button
               type="button"
               onClick={() => setShowAllSources(true)}
-              className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 text-left transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
+              className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 text-left transition-colors duration-content ease-motion-out hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
             >
               <div className="flex -space-x-1 select-none">
                 {sources.slice(3, 6).map((source, index) => (
@@ -76,7 +76,7 @@ export function ResearchSources({
                 <button
                   type="button"
                   onClick={() => setShowAllSources(false)}
-                  className="group flex min-h-[72px] cursor-pointer items-center justify-center gap-1.5 bg-background/80 p-3 text-[11px] font-medium text-muted-foreground transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] hover:bg-background/55 hover:text-foreground focus-visible:outline-none focus-visible:bg-background/55"
+                  className="group flex min-h-[72px] cursor-pointer items-center justify-center gap-1.5 bg-background/80 p-3 text-[11px] font-medium text-muted-foreground transition-colors duration-content ease-motion-out hover:bg-background/55 hover:text-foreground focus-visible:outline-none focus-visible:bg-background/55"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
                   <span>Show less</span>
@@ -102,7 +102,7 @@ function ResearchSourceItem({
       href={safeExternalHref(source.url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 no-underline transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
+      className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 no-underline transition-colors duration-content ease-motion-out hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
     >
       <h4 className="line-clamp-2 flex-1 text-[11px] font-medium leading-snug text-foreground/80 transition-colors group-hover:text-foreground">
         {source.title || source.domain}

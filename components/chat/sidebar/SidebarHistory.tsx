@@ -88,7 +88,7 @@ export function SidebarHistory({
         <>
           <button
             onClick={() => setHistoryCollapsed((collapsed) => !collapsed)}
-            className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-[12px] font-medium text-muted-foreground transition-colors duration-[var(--motion-duration-fast)] hover:text-foreground"
+            className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-[12px] font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground"
           >
             <span>History</span>
             <ChevronDown

@@ -254,7 +254,7 @@ function ToastComponent({
               e.stopPropagation();
               onDismiss(id);
             }}
-            className="text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] p-1.5 rounded-full transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] active:scale-[0.96] motion-reduce:transform-none cursor-pointer shrink-0 ml-1"
+            className="text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] p-1.5 rounded-full transition-[background-color,color,transform] duration-fast ease-motion-out active:scale-[0.96] motion-reduce:transform-none cursor-pointer shrink-0 ml-1"
             title="Dismiss"
           >
             <X className="w-3.5 h-3.5" />

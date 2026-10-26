@@ -78,6 +78,16 @@ const config: Config = {
           '5': 'hsl(var(--chart-5))',
         },
       },
+      transitionDuration: {
+        fast: 'var(--motion-duration-fast)',
+        popover: 'var(--motion-duration-popover)',
+        content: 'var(--motion-duration-content)',
+        panel: 'var(--motion-duration-panel)',
+      },
+      transitionTimingFunction: {
+        'motion-out': 'var(--motion-ease-out)',
+        soft: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
       keyframes: {
         'accordion-down': {
           from: {

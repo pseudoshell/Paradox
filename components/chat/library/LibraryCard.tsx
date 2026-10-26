@@ -32,7 +32,7 @@ export function LibraryCard({
 
   return (
     <motion.div
-      className="group relative flex flex-col rounded-xl overflow-hidden border border-zinc-200/80 bg-white/70 shadow-none transition-[background-color,border-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:border-zinc-300 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/[0.15] dark:hover:bg-white/[0.045]"
+      className="group relative flex flex-col rounded-xl overflow-hidden border border-zinc-200/80 bg-white/70 shadow-none transition-[background-color,border-color] duration-fast ease-motion-out hover:border-zinc-300 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/[0.15] dark:hover:bg-white/[0.045]"
       layoutId={`file-card-${file.id}`}
       ref={cardRef}
     >
@@ -44,7 +44,7 @@ export function LibraryCard({
           imgSrc ? (
             <img
               alt={file.name}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-[var(--motion-duration-panel)] ease-[var(--motion-ease-out)] group-hover:scale-105 motion-reduce:transform-none"
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-panel ease-motion-out group-hover:scale-105 motion-reduce:transform-none"
               src={imgSrc}
             />
           ) : (

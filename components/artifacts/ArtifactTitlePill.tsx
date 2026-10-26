@@ -45,7 +45,7 @@ export function ArtifactTitlePill({ title, status, isMobile }: ArtifactTitlePill
         <PopoverTrigger asChild>
           <button
             type="button"
-            className={`${titlePillClass} text-left transition-transform duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] active:scale-[0.98] motion-reduce:transform-none`}
+            className={`${titlePillClass} text-left transition-transform duration-content ease-motion-out active:scale-[0.98] motion-reduce:transform-none`}
             aria-label={`Show full report title: ${title}`}
           >
             <span className="flex h-full min-w-0 items-center">

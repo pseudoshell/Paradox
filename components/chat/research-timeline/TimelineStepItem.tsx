@@ -37,7 +37,7 @@ export const TimelineStepItem = memo(({
       />
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className={cn(
-          'text-xs transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] flex-1 truncate pr-2 font-medium leading-relaxed',
+          'text-xs transition-colors duration-content ease-motion-out flex-1 truncate pr-2 font-medium leading-relaxed',
           isStepLoading
             ? 'thinking-shine font-semibold text-foreground'
             : step.status === 'failed'
@@ -89,7 +89,7 @@ export const TimelineStepItem = memo(({
         <button
           type="button"
           onClick={() => toggleStep(stepKey)}
-          className="w-full flex items-center gap-3 text-left py-1.5 hover:bg-secondary/40 dark:hover:bg-zinc-800/10 rounded-lg px-2 -mx-2 transition-colors duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] cursor-pointer focus:outline-hidden group"
+          className="w-full flex items-center gap-3 text-left py-1.5 hover:bg-secondary/40 dark:hover:bg-zinc-800/10 rounded-lg px-2 -mx-2 transition-colors duration-content ease-motion-out cursor-pointer focus:outline-hidden group"
         >
           {content}
         </button>

@@ -153,7 +153,7 @@ export function AttachmentControls(props: Props) {
               onClick={() => { props.onToggleSearch?.(!props.searchEnabled); props.setShowDropdown(false); }}
               onMouseDown={event => event.preventDefault()}
               className={cn(
-                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
+                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
                 props.searchEnabled
                   ? 'bg-blue-500/10 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/15'
                   : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
@@ -170,7 +170,7 @@ export function AttachmentControls(props: Props) {
               onClick={() => { props.onToggleResearch?.(!props.researchEnabled); props.setShowDropdown(false); }}
               onMouseDown={event => event.preventDefault()}
               className={cn(
-                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
+                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
                 props.researchEnabled
                   ? 'bg-purple-500/10 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/15'
                   : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
@@ -251,7 +251,7 @@ function AppsMenu(props: Props) {
         }}
         onMouseDown={event => event.preventDefault()}
         className={cn(
-          'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
+          'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
           props.showAppsSubmenu
             ? 'bg-black/5 dark:bg-white/5 text-foreground'
             : 'text-foreground/80 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5',
@@ -298,7 +298,7 @@ function AppsMenu(props: Props) {
                       onMouseDown={event => event.preventDefault()}
                       onClick={event => { event.stopPropagation(); props.onToggleMcpId(app.id); }}
                       className={cn(
-                        'group w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-xs font-medium transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap',
+                        'group w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-xs font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
                         selected
                           ? 'bg-black/[0.03] dark:bg-white/[0.045] text-foreground'
                           : 'hover:bg-black/[0.035] dark:hover:bg-white/[0.045] text-foreground/75 hover:text-foreground',
@@ -327,7 +327,7 @@ function AppsMenu(props: Props) {
                 props.setShowDropdown(false);
                 props.setShowAppsSubmenu(false);
               }}
-              className="group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap"
+              className="group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap"
             >
               <PlusIcon className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-150" strokeWidth={1.5} />
               <span>Manage connectors</span>
@@ -346,7 +346,7 @@ function MenuButton({ onClick, icon, children }: { onClick: () => void; icon: Re
       type="button"
       onClick={onClick}
       onMouseDown={event => event.preventDefault()}
-      className="group w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)] text-left cursor-pointer whitespace-nowrap"
+      className="group w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap"
     >
       {icon}
       <span className="transition-colors duration-150">{children}</span>

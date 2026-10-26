@@ -93,18 +93,18 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, pos
               type="button"
               aria-label={copied ? 'Copied' : 'Copy response'}
               onClick={event => { event.preventDefault(); void copy(); }}
-              className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
+              className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-fast"
             >
               <div className="relative w-4 h-4">
                 <Copy
                   className={cn(
-                    'absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                    'absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-content ease-motion-out',
                     copied ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
                   )}
                 />
                 <Check
                   className={cn(
-                    'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                    'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-content ease-motion-out',
                     copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
                   )}
                 />
@@ -125,16 +125,16 @@ export const MessageActions = memo(({ content, index, isLatest, onBranchOff, pos
                   onBranchOff(index, position);
                   setTimeout(() => setBranchedId(null), 2000);
                 }}
-                className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-[var(--motion-duration-fast)]"
+                className="relative h-7 w-7 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-[background-color,color] duration-fast"
               >
                 <div className="relative w-4 h-4">
-                  <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]', branchedId === branchId ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
+                  <svg viewBox="0 0 24 24" fill="none" className={cn('absolute inset-0 w-4 h-4 transition-[opacity,transform] duration-content ease-motion-out', branchedId === branchId ? 'opacity-0 scale-75' : 'opacity-100 scale-100')}>
                     <path d="M6.02,5.78m0,15.31V4.55m0,0v-1.91m0,3.14v-1.23m0,1.23c0,1.61,1.21,3.11,3.2,3.94l4.58,1.92c1.98,.83,3.2,2.32,3.2,3.94v3.84" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     <path d="M20.53,17.59l-3.41,3.66-3.66-3.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <Check
                     className={cn(
-                      'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)]',
+                      'absolute inset-0 h-4 w-4 text-emerald-500 transition-[opacity,transform] duration-content ease-motion-out',
                       branchedId === branchId ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
                     )}
                   />

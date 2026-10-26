@@ -157,7 +157,7 @@ export function ComposerCommandMenu({
                       }}
                       className={cn(
                         'relative flex min-h-11 w-full select-none items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-left outline-none',
-                        'transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]',
+                        'transition-colors duration-fast ease-motion-out',
                         command.disabled
                           ? 'cursor-not-allowed opacity-50'
                           : 'cursor-pointer',

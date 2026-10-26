@@ -120,7 +120,7 @@ export function AttachmentPreviews({
                     <button
                       type="button"
                       onClick={() => removeAttachment(item.id)}
-                      className="absolute -top-1.5 -right-1.5 bg-background/95 rounded-full p-1 shadow-md border opacity-0 scale-75 group-hover/image:opacity-100 group-hover/image:scale-100 transition-[background-color,transform,opacity] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] motion-reduce:transform-none cursor-pointer z-10"
+                      className="absolute -top-1.5 -right-1.5 bg-background/95 rounded-full p-1 shadow-md border opacity-0 scale-75 group-hover/image:opacity-100 group-hover/image:scale-100 transition-[background-color,transform,opacity] duration-content ease-motion-out motion-reduce:transform-none cursor-pointer z-10"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -177,7 +177,7 @@ export function AttachmentPreviews({
                     <button
                       type="button"
                       onClick={() => removeAttachment(item.id)}
-                      className="ml-2 p-1 hover:bg-secondary/50 rounded-full transition-[background-color,transform,opacity] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] opacity-0 scale-75 group-hover/file:opacity-100 group-hover/file:scale-100 motion-reduce:transform-none cursor-pointer"
+                      className="ml-2 p-1 hover:bg-secondary/50 rounded-full transition-[background-color,transform,opacity] duration-content ease-motion-out opacity-0 scale-75 group-hover/file:opacity-100 group-hover/file:scale-100 motion-reduce:transform-none cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -222,7 +222,7 @@ export function AttachmentPreviews({
                   <button
                     type="button"
                     onClick={() => removeImage(index)}
-                    className="absolute -top-1.5 -right-1.5 bg-background/95 rounded-full p-1 shadow-md border opacity-0 scale-75 group-hover/image:opacity-100 group-hover/image:scale-100 transition-[background-color,transform,opacity] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] motion-reduce:transform-none cursor-pointer"
+                    className="absolute -top-1.5 -right-1.5 bg-background/95 rounded-full p-1 shadow-md border opacity-0 scale-75 group-hover/image:opacity-100 group-hover/image:scale-100 transition-[background-color,transform,opacity] duration-content ease-motion-out motion-reduce:transform-none cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -263,7 +263,7 @@ export function AttachmentPreviews({
                     <button
                       type="button"
                       onClick={() => removePDF(index)}
-                      className="ml-2 p-1 hover:bg-secondary/50 rounded-full transition-[background-color,transform,opacity] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-out)] opacity-0 scale-75 group-hover/pdf:opacity-100 group-hover/pdf:scale-100 motion-reduce:transform-none cursor-pointer"
+                      className="ml-2 p-1 hover:bg-secondary/50 rounded-full transition-[background-color,transform,opacity] duration-content ease-motion-out opacity-0 scale-75 group-hover/pdf:opacity-100 group-hover/pdf:scale-100 motion-reduce:transform-none cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
