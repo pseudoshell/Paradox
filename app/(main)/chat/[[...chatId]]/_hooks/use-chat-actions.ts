@@ -276,7 +276,11 @@ export function useChatActions(options: Options) {
       } catch (error) {
         console.error('Failed to initialize new chat:', error);
         current.isNewChatCreatedRef.current = false;
-        current.setError('Failed to create new conversation');
+        current.setError(
+          error instanceof Error && error.message.trim()
+            ? error.message
+            : 'Failed to create new conversation',
+        );
         current.setIsLoading(false);
       }
       return;

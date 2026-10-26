@@ -12,27 +12,21 @@ import { MODELS_REGISTRY } from '@/lib/models';
 import { createProductId } from '@/lib/cloud/ids';
 import { cleanChatTitle } from '@/lib/chats/title-utils';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { withChatCreateRetry } from '@/lib/chats/create-retry';
 import type { ChatMessage } from '@/app/(main)/chat/[[...chatId]]/_lib/types';
 
 export const createChatSession = async (
   modelMode: string,
   title: string = 'New Chat',
 ): Promise<string> => {
-  let cloudChatId: string | null = null;
-  try {
-    const validMode =
-      modelMode === 'research' || modelMode === 'search' ? modelMode : 'chat';
-    const cloudChat = await createCloudChat({
-      mode: validMode,
-      modelId: modelMode || 'default',
-      title,
-    });
-    cloudChatId = cloudChat.id;
-  } catch (error) {
-    console.warn('Cloud createChat failed, fallback to local UUID:', error);
-  }
-
-  const id = cloudChatId || createProductId();
+  const validMode =
+    modelMode === 'research' || modelMode === 'search' ? modelMode : 'chat';
+  const cloudChat = await withChatCreateRetry(() => createCloudChat({
+    mode: validMode,
+    modelId: modelMode || 'default',
+    title,
+  }));
+  const id = cloudChat.id;
   const now = Date.now();
   const session: ChatSession = {
     createdAt: now,
