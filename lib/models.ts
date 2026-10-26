@@ -615,6 +615,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
   },
   // --- INCEPTION LABS PROVIDER ---
   {
+    id: 'mercury-3',
+    name: 'Mercury 3',
+    provider: 'inception',
+    description: "Inception Labs' most capable diffusion LLM: a 1M-token context, 131k output tokens, and 1,000+ tokens per second with instant, low, medium or high reasoning effort, parallel tool calling, and structured outputs.",
+    contextWindow: '1M tokens',
+    maxOutputTokens: '131k tokens',
+    pricing: { input: '$0.20 / 1M', output: '$0.70 / 1M' },
+    tags: ['Diffusion', 'Fast', 'Reasoning', 'Tool Use', 'Long Context']
+  },
+  {
     id: 'mercury-2.5',
     name: 'Mercury 2.5',
     provider: 'inception',
