@@ -14,7 +14,7 @@ export function ModelSelectorTrigger({
   minimal,
   onToggle,
 }: {
-  triggerRef: React.RefObject<HTMLButtonElement>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   activeModel: ModelConfig;
   isOpen: boolean;
   isLoading: boolean;

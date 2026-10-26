@@ -239,9 +239,10 @@ export function groupCitationChildren(children: ReactNode, searchMap: SearchMap)
     if (!isValidElement(child)) return false;
     const type = child.type as { displayName?: string };
     if (type !== MarkdownLink && type?.displayName !== 'MarkdownLink') return false;
-    const href = child.props.href || '';
+    const props = child.props as { href?: string; children?: ReactNode };
+    const href = props.href || '';
     if (!normalizeExternalSourceUrl(href)) return false;
-    const label = String(child.props.children || '').trim();
+    const label = String(props.children || '').trim();
     return /^\d+$/.test(label) || (label.length <= 40 && (label.includes('.') || label === '')) || label === '';
   };
   const itemFrom = (child: ReactElement<{ href?: string; children?: ReactNode }>): CitationItem => {
