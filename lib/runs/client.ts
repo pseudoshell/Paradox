@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-const payloadSchema = z.record(z.unknown());
+const payloadSchema = z.record(z.string(), z.unknown());
 
 export interface CloudRunEvent {
   payload: Record<string, unknown>;

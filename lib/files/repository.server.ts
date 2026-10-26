@@ -27,7 +27,7 @@ const fileRowSchema = z.object({
   expires_at: z.string(),
   id: z.string().uuid(),
   message_id: z.string().uuid().nullable(),
-  metadata: z.record(z.unknown()),
+  metadata: z.record(z.string(), z.unknown()),
   mime_type: z.string(),
   original_filename: z.string(),
   purpose: z.enum([

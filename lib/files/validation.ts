@@ -41,7 +41,7 @@ const storageBucketSchema = z
   .min(3)
   .max(63)
   .regex(/^[a-z0-9][a-z0-9._-]*[a-z0-9]$/);
-const metadataSchema = z.record(z.unknown());
+const metadataSchema = z.record(z.string(), z.unknown());
 const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 
 export class FileValidationError extends Error {

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, PanInfo } from 'framer-motion';
+import type { Transition } from 'framer-motion';
 import { X, Check, AlertCircle, Info, AlertTriangle, ClipboardCheck, GitBranch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,7 @@ export const useCustomToast = () => {
 };
 
 // Framer Motion spring preset
-const springConfig = { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 };
+const springConfig: Transition = { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 };
 
 function ToastComponent({
   toast,

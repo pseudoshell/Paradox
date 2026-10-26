@@ -25,7 +25,7 @@ const contentFormatSchema = z
   .min(1)
   .max(64)
   .regex(/^[a-z][a-z0-9]*(?:[._+-][a-z0-9]+)*$/);
-const metadataSchema = z.record(z.unknown());
+const metadataSchema = z.record(z.string(), z.unknown());
 
 export class ArtifactValidationError extends Error {
   readonly code = 'INVALID_ARTIFACT_REQUEST';

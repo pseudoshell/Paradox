@@ -42,7 +42,7 @@ const installationRowSchema = z.object({
   auth_type: z.enum(['api-key', 'none', 'oauth']),
   catalog_config_version: z.number().int().positive(),
   catalog_id: z.string(),
-  configuration: z.record(z.unknown()),
+  configuration: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   created_by_actor_id: z.string().uuid(),
   credential_id: z.string().uuid().nullable(),

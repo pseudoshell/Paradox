@@ -22,7 +22,7 @@ import type {
   ListArtifactVersionsQuery,
 } from './types';
 
-const metadataSchema = z.record(z.unknown());
+const metadataSchema = z.record(z.string(), z.unknown());
 const artifactStatusSchema = z.enum([
   'streaming', 'complete', 'failed', 'cancelled',
 ]);

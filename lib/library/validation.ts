@@ -40,7 +40,7 @@ export function parseCreateLibraryEntryRequest(
       displayName: z.string().trim().min(1).max(255).nullable().default(null),
       fileId: productIdSchema.nullable().default(null),
       idempotencyKey: z.string().uuid(),
-      metadata: z.record(z.unknown()).default({}),
+      metadata: z.record(z.string(), z.unknown()).default({}),
       sourceType: sourceTypeSchema,
     }).strict().parse(value);
 

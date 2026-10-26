@@ -49,7 +49,7 @@ const chatRowSchema = z.object({
   updated_at: z.string(),
   workspace_id: z.string(),
 });
-const descriptorSchema = z.array(z.record(z.unknown()));
+const descriptorSchema = z.array(z.record(z.string(), z.unknown()));
 const messageRowSchema = z.object({
   attachment_descriptors: descriptorSchema.optional().default([]),
   author_actor_id: z.string().nullable().optional().default(null),

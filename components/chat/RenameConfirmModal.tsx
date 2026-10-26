@@ -1,5 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import type { Transition } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Edit3, Check, X } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -20,7 +21,7 @@ const isMobileDevice = typeof window !== 'undefined' && (
   window.innerWidth < 768
 );
 
-const spring = isMobileDevice
+const spring: Transition = isMobileDevice
   ? { type: 'tween', ease: MOTION_EASE_OUT, duration: 0.28 }
   : { type: 'spring', stiffness: 500, damping: 40, mass: 0.8 };
 

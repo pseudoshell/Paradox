@@ -22,7 +22,7 @@ import type {
   TransitionRunCommand,
 } from './types';
 
-const jsonObjectSchema = z.record(z.unknown());
+const jsonObjectSchema = z.record(z.string(), z.unknown());
 const runStatusSchema = z.enum([
   'queued', 'running', 'waiting', 'succeeded', 'failed', 'cancelled', 'expired',
 ]);

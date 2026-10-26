@@ -7,13 +7,13 @@ const MAX_CHECKPOINT_OUTPUT_BYTES = 512 * 1024;
 const baseSchema = z.object({
   deltaOrdinal: z.number().int().min(0),
   output: z.string(),
-  plan: z.record(z.unknown()),
+  plan: z.record(z.string(), z.unknown()),
   version: z.literal(1),
 });
 const checkpointSchema = z.discriminatedUnion('phase', [
   baseSchema.extend({ phase: z.literal('planned') }).strict(),
   baseSchema.extend({
-    execution: z.record(z.unknown()),
+    execution: z.record(z.string(), z.unknown()),
     phase: z.literal('researched'),
   }).strict(),
 ]);
@@ -57,9 +57,9 @@ export function createResearchCheckpoint(input: {
   plan: unknown;
 }): ResearchCheckpoint {
   try {
-    const plan = z.record(z.unknown()).parse(input.plan);
+    const plan = z.record(z.string(), z.unknown()).parse(input.plan);
     const execution = input.phase === 'researched'
-      ? z.record(z.unknown()).parse(input.execution)
+      ? z.record(z.string(), z.unknown()).parse(input.execution)
       : undefined;
     const checkpoint = {
       deltaOrdinal: z.number().int().min(0).parse(input.deltaOrdinal),

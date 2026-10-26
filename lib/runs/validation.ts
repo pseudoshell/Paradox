@@ -37,7 +37,7 @@ const targetRunStatusSchema = z.enum([
   'cancelled',
   'expired',
 ]);
-const payloadSchema = z.record(z.unknown());
+const payloadSchema = z.record(z.string(), z.unknown());
 
 export class RunValidationError extends Error {
   readonly code = 'INVALID_RUN_REQUEST';

@@ -2,11 +2,12 @@
 
 import { Search } from 'lucide-react';
 import { motion } from 'framer-motion';
+import type { Variants } from 'framer-motion';
 import type { ResearchStep } from '@/lib/research/parser';
 import { FaviconImage } from '../FaviconImage';
 import { getSourceDomain } from './research-timeline-utils';
 
-const detailVariants = {
+const detailVariants: Variants = {
   hidden: { opacity: 0, y: 5 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.18, ease: 'easeOut' } },
 };

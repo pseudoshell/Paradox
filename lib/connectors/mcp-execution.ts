@@ -16,7 +16,7 @@ const RETRYABLE_INFRASTRUCTURE_FAILURES = new Set([
 ]);
 
 const toolCallSchema = z.object({
-  arguments: z.record(z.unknown()).default({}),
+  arguments: z.record(z.string(), z.unknown()).default({}),
   installationId: z.unknown(),
   schemaHash: z.string().regex(/^[0-9a-f]{64}$/),
   toolName: z.string().min(1).max(128).regex(/^[A-Za-z0-9_.-]+$/),

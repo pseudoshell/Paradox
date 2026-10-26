@@ -25,7 +25,7 @@ const libraryRowSchema = z.object({
   display_name: z.string(),
   file_id: z.string().uuid().nullable(),
   id: z.string().uuid(),
-  metadata: z.record(z.unknown()),
+  metadata: z.record(z.string(), z.unknown()),
   source_type: z.enum(['artifact', 'file']),
   updated_at: z.string(),
   workspace_id: z.string().uuid(),

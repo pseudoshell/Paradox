@@ -30,7 +30,7 @@ const providerSchema = z
   .max(120)
   .regex(/^[a-z0-9][a-z0-9._-]*$/);
 const timestampSchema = z.string().datetime({ offset: true });
-const descriptorListSchema = z.array(z.record(z.unknown())).max(64);
+const descriptorListSchema = z.array(z.record(z.string(), z.unknown())).max(64);
 export const MAX_BRANCH_MESSAGE_COUNT = 2_000;
 
 export class ChatValidationError extends Error {

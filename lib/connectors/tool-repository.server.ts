@@ -13,15 +13,15 @@ import {
 } from './tool-repository';
 
 const toolRowSchema = z.object({
-  annotations: z.record(z.boolean()),
+  annotations: z.record(z.string(), z.boolean()),
   created_at: z.string().datetime({ offset: true }),
   description: z.string().max(2_000),
   discovered_at: z.string().datetime({ offset: true }),
   enabled: z.boolean(),
-  input_schema: z.record(z.unknown()),
+  input_schema: z.record(z.string(), z.unknown()),
   installation_id: z.string().uuid(),
   name: z.string().min(1).max(128),
-  output_schema: z.record(z.unknown()).nullable(),
+  output_schema: z.record(z.string(), z.unknown()).nullable(),
   schema_hash: z.string().regex(/^[0-9a-f]{64}$/),
   title: z.string().min(1).max(200).nullable(),
   updated_at: z.string().datetime({ offset: true }),

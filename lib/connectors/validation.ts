@@ -21,7 +21,7 @@ const capabilitySchema = z
   .min(1)
   .max(80)
   .regex(/^[a-z][a-z0-9._:-]*$/);
-const configurationSchema = z.record(z.unknown());
+const configurationSchema = z.record(z.string(), z.unknown());
 const timestampSchema = z.string().datetime({ offset: true });
 const SENSITIVE_CONFIGURATION_KEYS = new Set([
   'accesstoken',

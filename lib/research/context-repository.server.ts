@@ -6,7 +6,7 @@ import type { RunActorScope } from '@/lib/runs/repository';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 const rowSchema = z.object({
-  attachment_descriptors: z.array(z.record(z.unknown())),
+  attachment_descriptors: z.array(z.record(z.string(), z.unknown())),
   author_actor_id: z.string().uuid().nullable(),
   chat_id: z.string().uuid(),
   completed_at: z.string().nullable(),
@@ -17,7 +17,7 @@ const rowSchema = z.object({
   id: z.string().uuid(),
   position: z.number().int().nonnegative(),
   role: z.enum(['user', 'assistant', 'system', 'tool']),
-  source_descriptors: z.array(z.record(z.unknown())),
+  source_descriptors: z.array(z.record(z.string(), z.unknown())),
   status: z.enum(['accepted', 'streaming', 'completed', 'failed', 'cancelled']),
   updated_at: z.string(),
   workspace_id: z.string().uuid(),

@@ -5,7 +5,7 @@ const timestampSchema = z.string().min(1).transform((val) => {
   const parsed = new Date(val);
   return Number.isNaN(parsed.getTime()) ? val : parsed.toISOString();
 });
-const descriptorSchema = z.record(z.unknown());
+const descriptorSchema = z.record(z.string(), z.unknown());
 
 
 const numericPositionSchema = z.union([
