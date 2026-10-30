@@ -55,13 +55,13 @@ export const ChatInput = ({
           onSelectCommand={controller.commandMenu.selectCommand}
         />
         <div className={cn(
-          'relative z-10 w-full flex flex-col border group transition-colors duration-150 ease-out',
+          'relative z-10 w-full flex flex-col group transition-colors duration-150 ease-out',
           'rounded-[26px]',
           'bg-white dark:bg-[hsl(var(--surface-raised))]',
           'shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_16px_-6px_rgba(0,0,0,0.06)] dark:shadow-none',
           controller.isDragging
-            ? 'border-dashed border-foreground/25 overflow-hidden py-5'
-            : 'border-black/[0.07] dark:border-white/[0.06] overflow-visible',
+            ? 'border border-dashed border-foreground/25 overflow-hidden py-5'
+            : 'overflow-visible',
         )}>
           {controller.isDragging ? (
             <DropOverlay />
