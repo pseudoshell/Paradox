@@ -15,6 +15,12 @@ export interface MCPToolInfo {
 export interface MCPIntegration {
   authType: 'apiKey' | 'none' | 'oauth';
   cachedTools: MCPToolInfo[];
+  /**
+   * Catalog slug the installation was created from (`linear`, `notion`, or
+   * `custom_<id>` for user-defined servers). Catalog branding is keyed on this,
+   * not on `id`, which is the per-installation UUID.
+   */
+  catalogId?: string;
   connectionMode: 'auto' | 'direct' | 'proxy';
   createdAt?: number;
   expiresAt?: number;

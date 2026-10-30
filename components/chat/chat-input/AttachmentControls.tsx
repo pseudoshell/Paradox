@@ -14,6 +14,7 @@ import { MobileAttachSheet } from '@/components/chat/MobileAttachSheet';
 import { DeepResearchIcon, isMobileOrTablet, PlusIcon, WebSearchIcon } from './icons';
 import type { ConnectedApp } from './types';
 import { motionTransitions } from '@/lib/motion';
+import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
 
 const containerVariants = {
   hidden: { opacity: 0, scale: 0.96, y: 6, transformOrigin: 'bottom left' },
@@ -287,9 +288,10 @@ function AppsMenu(props: Props) {
               <div className="flex flex-col gap-0.5 max-h-[260px] overflow-y-auto pr-0.5 sidebar-scroll">
                 <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground/65">Connectors</div>
                 {props.activeApps.map(app => {
-                  const AppIcon = PROVIDER_LOGOS[app.id] || Puzzle;
+                  const logoTemplate = PROVIDER_LOGOS[resolveCatalogKey(app)];
+                  const AppIcon = logoTemplate || Puzzle;
                   const selected = props.selectedMcpIds.includes(app.id);
-                  const custom = !PROVIDER_LOGOS[app.id];
+                  const custom = !logoTemplate;
                   const presentation = getProviderPresentation(app);
                   return (
                     <button

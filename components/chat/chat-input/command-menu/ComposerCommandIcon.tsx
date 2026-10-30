@@ -5,6 +5,7 @@ import { PROVIDER_LOGOS } from '@/components/chat/integrations/provider-catalog'
 import { cn } from '@/lib/utils';
 import { DeepResearchIcon, WebSearchIcon } from '../icons';
 import type { ComposerCommandDefinition } from './registry';
+import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
 
 interface ComposerCommandIconProps {
   command: ComposerCommandDefinition;
@@ -30,7 +31,7 @@ export function ComposerCommandIcon({
   }
 
   if (command.action.type === 'toggle-app') {
-    const AppIcon = PROVIDER_LOGOS[command.action.appId];
+    const AppIcon = PROVIDER_LOGOS[resolveCatalogKey({ catalogId: command.action.catalogId, id: command.action.appId })];
     if (AppIcon) return <AppIcon className={className} />;
   }
 

@@ -13,6 +13,7 @@ export type ComposerCommandAction =
   | {
       type: 'toggle-app';
       appId: string;
+      catalogId?: string;
     }
   | {
       type: 'manage-apps';
@@ -85,7 +86,7 @@ export function buildComposerCommands(
         'tools',
       ],
       group: 'apps',
-      action: { type: 'toggle-app', appId: app.id },
+      action: { type: 'toggle-app', appId: app.id, catalogId: app.catalogId },
       disabled: isIncognito,
       disabledReason: isIncognito ? 'Disabled in Temp' : undefined,
     };

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
 
 export const PROVIDER_CATEGORIES = [
   { id: 'work', label: 'Work & Knowledge' },
@@ -279,9 +280,9 @@ export interface ProviderPresentation {
 }
 
 export function getProviderPresentation(
-  integration: Pick<{ id: string; name: string }, 'id' | 'name'>,
+  integration: Pick<{ catalogId?: string; id: string; name: string }, 'catalogId' | 'id' | 'name'>,
 ): ProviderPresentation {
-  const template = PROVIDER_TEMPLATE_BY_ID.get(integration.id);
+  const template = PROVIDER_TEMPLATE_BY_ID.get(resolveCatalogKey(integration));
   return {
     name: template?.name ?? integration.name,
     description: template?.desc ?? 'Use this connected app in the current chat.',

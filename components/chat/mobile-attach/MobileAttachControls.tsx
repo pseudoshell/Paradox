@@ -7,6 +7,7 @@ import {
   PROVIDER_LOGOS,
 } from '@/components/chat/integrations/provider-catalog';
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
+import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
 
 
 export function SwitchPill({ checked }: { checked: boolean }) {
@@ -82,8 +83,9 @@ export function AppToggleRow({
   selected: boolean;
   onToggle: () => void;
 }) {
-  const AppIcon = PROVIDER_LOGOS[app.id] || Puzzle;
-  const isCustom = !PROVIDER_LOGOS[app.id];
+  const logoTemplate = PROVIDER_LOGOS[resolveCatalogKey(app)];
+  const AppIcon = logoTemplate || Puzzle;
+  const isCustom = !logoTemplate;
   const presentation = getProviderPresentation(app);
   return (
     <button
