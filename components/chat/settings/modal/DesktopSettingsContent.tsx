@@ -26,11 +26,11 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
         Configure your API credentials and appearance preferences
       </DialogPrimitive.Description>
 
-      <aside className="flex w-[196px] shrink-0 select-none flex-col bg-foreground/[0.02] px-3 py-4">
-        <div className="px-2 pb-1.5">
+      <aside className="flex w-[176px] shrink-0 select-none flex-col border-r border-border/60 px-2.5 py-3.5">
+        <div className="px-2 pb-3.5">
           <span className="text-[13px] font-semibold tracking-tight text-foreground">Settings</span>
         </div>
-        <nav className="mt-2 flex flex-col gap-0.5" aria-label="Settings sections">
+        <nav className="flex flex-col gap-px" aria-label="Settings sections">
           {SETTINGS_TABS.map(tab => {
             const Icon = tab.icon;
             const isActive = controller.activeTab === tab.id;
@@ -41,9 +41,9 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
                 onClick={() => controller.setActiveTab(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[7px] px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
-                    ? 'bg-foreground/[0.07] font-medium text-foreground'
+                    ? 'bg-foreground/[0.06] font-medium text-foreground'
                     : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
                 )}
               >
@@ -56,25 +56,27 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-start justify-between gap-4 px-7 pb-4 pt-5">
+        <header className="flex shrink-0 items-start justify-between gap-4 px-6 pb-3.5 pt-5">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold leading-6 text-foreground">{activeTab?.label}</h2>
-            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{activeTab?.description}</p>
+            <h2 className="text-[15px] font-semibold leading-5 tracking-[-0.01em] text-foreground">
+              {activeTab?.label}
+            </h2>
+            <p className="mt-1 text-[12px] leading-4 text-muted-foreground">{activeTab?.description}</p>
           </div>
           <DialogPrimitive.Close asChild>
             <button
               type="button"
               aria-label="Close settings"
-              className="-mr-1 -mt-0.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="size-4" strokeWidth={1.8} />
+              <X className="size-3.5" strokeWidth={1.8} />
             </button>
           </DialogPrimitive.Close>
         </header>
 
         <div
           ref={scrollRef}
-          className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-1"
+          className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-6 pb-5"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -90,19 +92,19 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
           </AnimatePresence>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border/70 px-7 py-3">
-          <p className="truncate text-[11.5px] leading-4 text-muted-foreground/80">
+        <footer className="flex h-[46px] shrink-0 items-center justify-between gap-4 border-t border-border/60 px-6">
+          <p className="truncate text-[11.5px] leading-4 text-muted-foreground/75">
             {showSave
               ? 'Saved on this device.'
               : controller.activeTab === 'cloud-byok'
                 ? 'Keys are encrypted before storage.'
                 : 'Account details come from your sign-in.'}
           </p>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <DialogPrimitive.Close asChild>
               <button
                 type="button"
-                className="h-8 cursor-pointer rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-7 cursor-pointer rounded-[7px] px-2 text-[12px] text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {showSave ? 'Cancel' : 'Done'}
               </button>
@@ -111,7 +113,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
               <button
                 type="button"
                 onClick={controller.save}
-                className="h-8 cursor-pointer rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-7 cursor-pointer rounded-[7px] bg-foreground px-2.5 text-[12px] font-medium text-background transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Save changes
               </button>

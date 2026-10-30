@@ -95,7 +95,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: -18 }}
                     transition={desktopSettingsSpring}
-                    className="fixed inset-0 z-50 m-auto flex h-[min(600px,calc(100dvh-3rem))] w-[calc(100vw-3rem)] max-w-[860px] overflow-hidden rounded-[16px] border border-border/80 bg-card shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)] outline-none"
+                    className="fixed inset-0 z-50 m-auto flex max-h-[min(620px,calc(100dvh-3rem))] min-h-[280px] w-[calc(100vw-3rem)] max-w-[760px] overflow-hidden rounded-[14px] border border-border/80 bg-card shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)] outline-none"
                     style={{ fontFamily: 'inherit' }}
                   >
                     <DesktopSettingsContent controller={controller} />

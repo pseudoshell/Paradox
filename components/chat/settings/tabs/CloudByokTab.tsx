@@ -140,11 +140,11 @@ export function CloudByokTab() {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-[14px] border border-emerald-200/70 bg-emerald-50/60 p-4 dark:border-emerald-500/15 dark:bg-emerald-500/[0.06]">
+      <div className="rounded-[9px] bg-emerald-500/[0.07] p-3.5">
         <div className="flex gap-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
-            <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-100">
+            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
               Encrypted cloud credentials
             </h3>
             <p className="mt-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
@@ -157,7 +157,7 @@ export function CloudByokTab() {
 
       <div className="space-y-3">
         <div>
-          <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">
+          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
             Model credential source
           </h3>
           <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">
@@ -166,7 +166,7 @@ export function CloudByokTab() {
             during normal chat.
           </p>
         </div>
-        <div className="divide-y divide-zinc-200/60 overflow-hidden rounded-[14px] border border-zinc-200/70 dark:divide-white/[0.06] dark:border-white/[0.08]">
+        <div className="divide-y divide-border/50 overflow-hidden rounded-[9px] bg-foreground/[0.03]">
           {MODEL_PROVIDERS.map((provider) => (
             <ModelCredentialSourceRow
               key={provider.provider}
@@ -182,7 +182,7 @@ export function CloudByokTab() {
 
       <form onSubmit={handleCreate} className="space-y-3">
         <div>
-          <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">
+          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
             Add personal provider key
           </h3>
           <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">
@@ -283,7 +283,7 @@ export function CloudByokTab() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">
+            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
               Saved credentials
             </h3>
             <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-600">
@@ -302,15 +302,15 @@ export function CloudByokTab() {
         </div>
 
         {isLoading ? (
-          <div className="rounded-[14px] border border-zinc-200/70 px-4 py-6 text-center text-xs text-zinc-400 dark:border-white/[0.08]">
+          <div className="rounded-[9px] bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-muted-foreground">
             Loading credentials…
           </div>
         ) : credentials.length === 0 ? (
-          <div className="rounded-[14px] border border-dashed border-zinc-200 px-4 py-6 text-center text-xs text-zinc-400 dark:border-white/[0.09] dark:text-zinc-600">
+          <div className="rounded-[9px] border border-dashed border-border/80 px-4 py-6 text-center text-[12px] leading-5 text-muted-foreground">
             No cloud credentials saved yet.
           </div>
         ) : (
-          <div className="divide-y divide-zinc-200/60 overflow-hidden rounded-[14px] border border-zinc-200/70 dark:divide-white/[0.06] dark:border-white/[0.08]">
+          <div className="divide-y divide-border/50 overflow-hidden rounded-[9px] bg-foreground/[0.03]">
             {credentials.map((credential) => (
               <CredentialRow
                 key={credential.id}

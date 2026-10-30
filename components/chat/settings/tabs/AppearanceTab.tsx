@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { Check, Moon } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useAnswerFont } from '@/components/answer-font-provider';
-import { Switch } from '@/components/ui/switch';
 import type { AnswerFont } from '@/lib/answer-font';
 import { cn } from '@/lib/utils';
-import {
-  SettingsCard,
-  SettingsRow,
-  SettingsSection,
-  SettingsStack,
-} from '../modal/settings-primitives';
+import { SettingsGroup, SettingsSection, SettingsStack } from '../modal/settings-primitives';
+
+const THEME_OPTIONS = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+] as const;
 
 const ANSWER_FONT_OPTIONS: Array<{
   id: AnswerFont;
@@ -35,41 +35,54 @@ const ANSWER_FONT_OPTIONS: Array<{
 ];
 
 export function AppearanceTab() {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { answerFont, setAnswerFont } = useAnswerFont();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  // Direct next-themes switch: no local mirror state or deferred setTheme.
-  const isDark = mounted && resolvedTheme === 'dark';
-
-  const handleThemeToggle = () => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-  };
+  // next-themes resolves on the client; until then no option is claimed as
+  // selected so the control never contradicts the rendered page.
+  const activeTheme = mounted ? theme ?? 'system' : null;
 
   return (
     <SettingsStack>
-      <SettingsSection
-        title="Theme"
-        description="Applied to every page on this device."
-      >
-        <SettingsCard>
-          <SettingsRow icon={Moon} label="Dark mode" hint="Use a darker interface in low light">
-            <Switch
-              checked={isDark}
-              onCheckedChange={handleThemeToggle}
-              aria-label="Dark mode"
-            />
-          </SettingsRow>
-        </SettingsCard>
+      <SettingsSection title="Theme">
+        <SettingsGroup>
+          <div className="flex min-h-[44px] items-center justify-between gap-4 px-3">
+            <span className="text-[13px] text-foreground">Color scheme</span>
+            <div
+              role="radiogroup"
+              aria-label="Color scheme"
+              className="flex shrink-0 gap-0.5 rounded-[7px] bg-foreground/[0.06] p-0.5"
+            >
+              {THEME_OPTIONS.map(option => {
+                const isSelected = activeTheme === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setTheme(option.id)}
+                    className={cn(
+                      'h-[26px] cursor-pointer rounded-[5px] px-2.5 text-[12px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      isSelected
+                        ? 'bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)]'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </SettingsGroup>
       </SettingsSection>
 
-      <SettingsSection
-        title="Answer font"
-        description="The typeface used for assistant responses."
-      >
-        <SettingsCard>
+      <SettingsSection title="Answer font">
+        <SettingsGroup>
           <div role="radiogroup" aria-label="Answer font" className="flex flex-col">
             {ANSWER_FONT_OPTIONS.map((option, index) => {
               const isSelected = answerFont === option.id;
@@ -81,42 +94,35 @@ export function AppearanceTab() {
                   aria-checked={isSelected}
                   onClick={() => setAnswerFont(option.id)}
                   className={cn(
-                    'flex min-h-[46px] w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                    index > 0 && 'border-t border-border/60',
-                    isSelected ? 'bg-foreground/[0.03]' : 'hover:bg-foreground/[0.025]',
+                    'flex h-[44px] w-full cursor-pointer items-center justify-between gap-4 px-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                    index > 0 && 'border-t border-border/50',
+                    isSelected ? '' : 'hover:bg-foreground/[0.02]',
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background text-[14px] leading-none text-foreground',
-                      option.previewClassName,
-                    )}
-                  >
-                    Aa
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] leading-5 text-foreground">{option.label}</span>
-                    <span className="block text-[11.5px] leading-4 text-muted-foreground/80">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className={cn('text-[13px] text-foreground', option.previewClassName)}>
+                      {option.label}
+                    </span>
+                    <span className="truncate text-[12px] text-muted-foreground/70">
                       {option.description}
                     </span>
                   </span>
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
+                      'flex size-[15px] shrink-0 items-center justify-center rounded-full border transition-colors',
                       isSelected
                         ? 'border-foreground bg-foreground text-background'
                         : 'border-border',
                     )}
                   >
-                    {isSelected ? <Check className="size-2.5" strokeWidth={3} /> : null}
+                    {isSelected ? <Check className="size-2" strokeWidth={4} /> : null}
                   </span>
                 </button>
               );
             })}
           </div>
-        </SettingsCard>
+        </SettingsGroup>
       </SettingsSection>
     </SettingsStack>
   );

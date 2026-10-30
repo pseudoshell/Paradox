@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Mail } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { getCurrentUserEmail } from '@/lib/auth/actions';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import {
-  SettingsCard,
+  SettingsGroup,
   SettingsRow,
   SettingsSection,
   SettingsStack,
@@ -89,18 +88,15 @@ export function ProfileTab() {
 
   return (
     <SettingsStack>
-      <SettingsSection
-        title="Account"
-        description="The identity this workspace signs in with."
-      >
-        <SettingsCard>
-          <SettingsRow icon={Mail} label="Email address" hint="Used to sign in and recover access">
+      <SettingsSection title="Account">
+        <SettingsGroup>
+          <SettingsRow label="Email">
             {loading && !email ? (
               <div className="h-4 w-40 animate-pulse rounded bg-foreground/[0.08]" />
             ) : (
               <span
                 className={cn(
-                  'max-w-[220px] truncate text-[13px] text-muted-foreground transition-[filter,opacity] duration-200',
+                  'max-w-[260px] truncate text-[13px] text-muted-foreground transition-[filter,opacity] duration-200',
                   email && isBlurred ? 'select-none blur-[6px] opacity-70' : 'select-all',
                 )}
               >
@@ -108,25 +104,19 @@ export function ProfileTab() {
               </span>
             )}
           </SettingsRow>
-        </SettingsCard>
+        </SettingsGroup>
       </SettingsSection>
 
-      <SettingsSection
-        title="Privacy"
-        description="Only affects this browser."
-      >
-        <SettingsCard>
-          <SettingsRow
-            label="Hide email address"
-            hint="Blur it whenever this pane opens"
-          >
+      <SettingsSection title="Privacy">
+        <SettingsGroup>
+          <SettingsRow label="Hide email address">
             <Switch
               checked={isBlurred}
               onCheckedChange={toggleBlur}
               aria-label="Hide email address"
             />
           </SettingsRow>
-        </SettingsCard>
+        </SettingsGroup>
       </SettingsSection>
     </SettingsStack>
   );
