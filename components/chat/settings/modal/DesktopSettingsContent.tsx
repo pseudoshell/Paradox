@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { SETTINGS_TABS } from './settings-modal-config';
 import { SettingsTabContent } from './SettingsTabContent';
 import type { SettingsModalController } from './use-settings-modal-controller';
@@ -27,12 +26,11 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
         Configure your API credentials and appearance preferences
       </DialogPrimitive.Description>
 
-      <aside className="flex w-[196px] shrink-0 select-none flex-col border-r border-border bg-muted/30 px-4 py-7 xl:w-[216px]">
-        <div className="px-3 pb-8">
-          <h1 className="text-lg font-semibold text-foreground">Settings</h1>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">Workspace preferences</p>
+      <aside className="flex w-[196px] shrink-0 select-none flex-col bg-foreground/[0.02] px-3 py-4">
+        <div className="px-2 pb-1.5">
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">Settings</span>
         </div>
-        <nav className="flex flex-col gap-1.5" aria-label="Settings sections">
+        <nav className="mt-2 flex flex-col gap-0.5" aria-label="Settings sections">
           {SETTINGS_TABS.map(tab => {
             const Icon = tab.icon;
             const isActive = controller.activeTab === tab.id;
@@ -43,14 +41,14 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
                 onClick={() => controller.setActiveTab(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
-                    ? 'bg-foreground/[0.06] text-foreground'
+                    ? 'bg-foreground/[0.07] font-medium text-foreground'
                     : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
                 )}
               >
-                <Icon className="size-4 shrink-0" strokeWidth={1.7} />
-                <span>{tab.label}</span>
+                <Icon className="size-[15px] shrink-0" strokeWidth={1.7} />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
@@ -58,50 +56,66 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-start justify-between gap-5 px-6 pb-6 pt-7 lg:px-10 lg:pt-9">
+        <header className="flex shrink-0 items-start justify-between gap-4 px-7 pb-4 pt-5">
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold leading-7 text-foreground">{activeTab?.label}</h2>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{activeTab?.description}</p>
+            <h2 className="text-[15px] font-semibold leading-6 text-foreground">{activeTab?.label}</h2>
+            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{activeTab?.description}</p>
           </div>
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-lg text-muted-foreground" aria-label="Close settings">
-              <X className="size-4" />
-            </Button>
+            <button
+              type="button"
+              aria-label="Close settings"
+              className="-mr-1 -mt-0.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-4" strokeWidth={1.8} />
+            </button>
           </DialogPrimitive.Close>
         </header>
 
-        <div ref={scrollRef} className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-6 pb-8 lg:px-10">
+        <div
+          ref={scrollRef}
+          className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-1"
+        >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={controller.activeTab}
               className={styles.content}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
             >
               <SettingsTabContent activeTab={controller.activeTab} />
             </motion.div>
           </AnimatePresence>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border px-6 py-5 lg:px-10">
-          <p className="text-xs leading-5 text-muted-foreground">
-            {showSave ? 'Preferences apply to this device.'
-              : controller.activeTab === 'cloud-byok' ? 'Keys are encrypted before storage.'
-                : 'Email visibility is saved on this device.'}
+        <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border/70 px-7 py-3">
+          <p className="truncate text-[11.5px] leading-4 text-muted-foreground/80">
+            {showSave
+              ? 'Saved on this device.'
+              : controller.activeTab === 'cloud-byok'
+                ? 'Keys are encrypted before storage.'
+                : 'Account details come from your sign-in.'}
           </p>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" className="h-9 rounded-lg px-4 text-sm text-muted-foreground">
+              <button
+                type="button"
+                className="h-8 cursor-pointer rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 {showSave ? 'Cancel' : 'Done'}
-              </Button>
+              </button>
             </DialogPrimitive.Close>
-            {showSave && (
-              <Button onClick={controller.save} className="h-9 rounded-lg px-4 text-sm font-medium shadow-none">
+            {showSave ? (
+              <button
+                type="button"
+                onClick={controller.save}
+                className="h-8 cursor-pointer rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 Save changes
-              </Button>
-            )}
+              </button>
+            ) : null}
           </div>
         </footer>
       </div>
