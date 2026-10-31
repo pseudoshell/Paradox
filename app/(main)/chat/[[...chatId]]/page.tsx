@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { useSidebarContext } from '@/components/chat/SidebarContext';
+import { useChatCanvasWidth } from '@/components/chat/table/use-chat-canvas-width';
 import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { cn } from '@/lib/utils';
@@ -87,6 +88,7 @@ export default function ChatPage() {
   const [expandedThinking, setExpandedThinking] = useState<number[]>([]);
   const isNewChatCreatedRef = useRef(false);
   const initialMessageCountRef = useRef(0);
+  const columnRef = useRef<HTMLDivElement>(null);
   const [feedKey, setFeedKey] = useState<string>(() => chatId ?? 'initial-chat');
 
   // Synchronously swap messages during render when chatId changes:
@@ -185,6 +187,7 @@ export default function ChatPage() {
     isLoading,
     messagesCount: messages.length,
   });
+  useChatCanvasWidth(scrollContainerRef, columnRef);
   const {
     isLoadingHistory,
     sentinelRef,
@@ -523,10 +526,13 @@ export default function ChatPage() {
               : 'overflow-y-auto chat-scrollbar pt-16 sm:pt-20 pb-24 sm:pb-32',
         )}
       >
-        <div className={cn(
-          'w-full mx-auto px-2 sm:px-4 relative',
-          isSearchActive ? 'max-w-4xl h-full overflow-hidden' : 'max-w-[50rem]',
-        )}>
+        <div
+          ref={columnRef}
+          className={cn(
+            'w-full mx-auto px-2 sm:px-4 relative',
+            isSearchActive ? 'max-w-4xl h-full overflow-hidden' : 'max-w-[50rem]',
+          )}
+        >
           <ChatPageContent
             isSearchActive={isSearchActive}
             isInitialView={isInitialView}

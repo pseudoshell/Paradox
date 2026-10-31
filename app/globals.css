@@ -1016,6 +1016,23 @@ html[data-answer-font='serif'] .typeset-chat {
 }
 
 /* Table scrollbar styling */
+/*
+ * Wide tables break out of the message measure: the table sizes to its content
+ * so a many-column table overflows the scroll surface built by TableScrollArea
+ * instead of being squeezed into the readable column. Cells keep a 20rem cap so
+ * prose-heavy columns wrap rather than stretching one column across the screen,
+ * and the min-width keeps a narrow table exactly as wide as the text.
+ */
+.table-container .answer-table-content {
+  width: max-content;
+  min-width: var(--chat-column-width, 100%);
+  max-width: none;
+}
+
+.table-container .answer-table-content td {
+  max-width: 20rem;
+}
+
 .table-container .overflow-x-auto::-webkit-scrollbar {
   height: 4px;
   background-color: transparent;
