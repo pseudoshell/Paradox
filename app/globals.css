@@ -1033,38 +1033,49 @@ html[data-answer-font='serif'] .typeset-chat {
   max-width: 20rem;
 }
 
-.table-container .overflow-x-auto::-webkit-scrollbar {
+/*
+ * The surface reaches past the table, so its native scrollbar would draw across
+ * the empty gutter. TableScrollbar replaces it with a bar pinned to the table.
+ */
+.table-scroll-surface {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.table-scroll-surface::-webkit-scrollbar {
+  display: none;
+}
+
+.table-scrollbar {
+  position: absolute;
+  bottom: -10px;
   height: 4px;
-  background-color: transparent;
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
-.table-container .overflow-x-auto::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--muted-foreground) / 0.14);
+.table-scrollbar[data-visible='true'] {
+  opacity: 1;
+}
+
+.table-scrollbar-thumb {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
   border-radius: 100px;
-  transition: background-color 0.2s ease;
+  background-color: hsl(var(--muted-foreground) / 0.24);
+  transition: background-color 0.15s ease;
+  cursor: grab;
+  touch-action: none;
 }
 
-.table-container:hover .overflow-x-auto::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--muted-foreground) / 0.32);
+.table-scrollbar:hover .table-scrollbar-thumb,
+.table-scrollbar-thumb:active {
+  background-color: hsl(var(--muted-foreground) / 0.44);
 }
 
-.table-container .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(var(--muted-foreground) / 0.48);
-}
-
-.table-container .overflow-x-auto::-webkit-scrollbar-track {
-  background-color: transparent;
-}
-
-/* For Firefox */
-.table-container .overflow-x-auto {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted-foreground) / 0.14) transparent;
-  transition: scrollbar-color 0.2s ease;
-}
-
-.table-container:hover .overflow-x-auto {
-  scrollbar-color: hsl(var(--muted-foreground) / 0.32) transparent;
+.table-scrollbar-thumb:active {
+  cursor: grabbing;
 }
 
 /* KaTeX math display block styles */
