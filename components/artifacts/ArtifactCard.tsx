@@ -11,6 +11,9 @@ export type ArtifactCardState = "streaming" | "ready" | "unavailable";
  * One card for every artifact a message produces. The document and the research
  * report differ in what they open and what their meta line says, not in how they
  * look, so the shape lives here and the callers keep the data.
+ *
+ * The card sizes to its own content rather than spanning the message, and the
+ * title is the only part allowed to truncate when it grows past the column.
  */
 export function ArtifactCard({
   title,
@@ -38,7 +41,7 @@ export function ArtifactCard({
       disabled={isUnavailable}
       aria-label={ariaLabel}
       className={cn(
-        "my-5 inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-[9px] bg-foreground/[0.035] px-3 py-2.5 text-left",
+        "my-5 inline-flex max-w-full cursor-pointer items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left",
         "transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "disabled:cursor-default disabled:opacity-60 disabled:hover:bg-foreground/[0.035]",
@@ -47,13 +50,13 @@ export function ArtifactCard({
     >
       <span
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center text-muted-foreground",
+          "flex size-4 shrink-0 items-center justify-center text-muted-foreground",
           isUnavailable && "text-foreground/45",
         )}
       >
         {state === "streaming" ? (
           <DotmSquare15
-            size={18}
+            size={16}
             dotSize={2.5}
             cellPadding={2}
             speed={1.2}
@@ -71,15 +74,15 @@ export function ArtifactCard({
         )}
       </span>
 
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span className="block truncate text-[13px] font-medium leading-5 text-foreground">{title}</span>
-        <span className="mt-px flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground/60">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground/60">
           {meta}
         </span>
       </span>
 
       {!isUnavailable && (
-        <ArrowUpRight className="ml-1 size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+        <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
       )}
     </button>
   );

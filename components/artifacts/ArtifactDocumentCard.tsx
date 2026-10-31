@@ -34,7 +34,7 @@ export const ArtifactDocumentCard = memo(function ArtifactDocumentCard({ artifac
       onOpen={openDocument}
       loaderLabel="Writing artifact document"
       ariaLabel={`${isStreaming ? 'Open document while it is being written' : 'Open document'}: ${title}`}
-      meta={<span className="truncate">{statusLabel}</span>}
+      meta={statusLabel}
     />
   );
 });

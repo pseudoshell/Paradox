@@ -79,9 +79,7 @@ export const DeepResearchReportCard = memo(function DeepResearchReportCard({
       ariaLabel={`${isStreaming ? 'Open report while it is being written' : 'Open report'}: ${artifact.title}`}
       meta={
         <>
-          <span className="shrink-0">
-            {isUnavailable ? 'Synthesis stopped' : isStreaming ? 'Live report' : 'Research report'}
-          </span>
+          <span className="shrink-0">{isUnavailable ? 'Synthesis stopped' : isStreaming ? 'Live report' : 'Research report'}</span>
           {!isStreaming && researchTime > 0 && (
             <span className="shrink-0 text-foreground/45">· {formatResearchDuration(researchTime)}</span>
           )}
