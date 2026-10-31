@@ -83,7 +83,7 @@ export const UserMessage = memo(({ message }: { message: ChatMessageData }) => {
         <div className="shrink-0 opacity-100 transition-opacity duration-150 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
           <CopyMessageButton content={message.content} />
         </div>
-        <div className="bg-white dark:bg-[hsl(var(--surface-raised))] text-zinc-800 dark:text-zinc-200/90 border border-zinc-200/80 dark:border-white/[0.06] rounded-[28px] rounded-br-[6px] px-5 py-3 sm:px-6 sm:py-3.5 max-w-[85%] sm:max-w-[70%] text-[15px] sm:text-base leading-relaxed space-y-3">
+        <div className="bg-white dark:bg-[hsl(var(--surface-raised))] text-zinc-800 dark:text-zinc-200/90 rounded-[28px] rounded-br-[6px] px-5 py-3 sm:px-6 sm:py-3.5 max-w-[85%] sm:max-w-[70%] text-[15px] sm:text-base leading-relaxed space-y-3">
           {/* Rich Attachments Support: On-demand cloud streaming capsules */}
           {hasRichAttachments ? (
             <div className="flex flex-wrap gap-2.5 mb-2.5">
