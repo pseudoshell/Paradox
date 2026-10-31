@@ -144,10 +144,10 @@ export function CloudByokTab() {
         <div className="flex gap-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
-            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
+            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/60">
               Encrypted cloud credentials
             </h3>
-            <p className="mt-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
               Personal provider keys are encrypted by the Paradox server. Only
               labels, status, and a last-four hint return to this device.
             </p>
@@ -157,10 +157,10 @@ export function CloudByokTab() {
 
       <div className="space-y-3">
         <div>
-          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
+          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/60">
             Model credential source
           </h3>
-          <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">
+          <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
             Choose Paradox-managed access or one encrypted personal key for
             each model provider. Model secrets are never sent from the browser
             during normal chat.
@@ -182,16 +182,16 @@ export function CloudByokTab() {
 
       <form onSubmit={handleCreate} className="space-y-3">
         <div>
-          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
+          <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/60">
             Add personal provider key
           </h3>
-          <p className="mt-1 text-[11px] leading-4 text-zinc-400 dark:text-zinc-600">
+          <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
             Saving is immediate. Select the saved key above to use it.
           </p>
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+          <span className="text-[12px] font-medium text-foreground/60">
             Provider
           </span>
           <Select
@@ -199,10 +199,10 @@ export function CloudByokTab() {
             onValueChange={setProviderId}
             disabled={isPending}
           >
-            <SelectTrigger className="h-10 w-full rounded-[10px] text-xs">
+            <SelectTrigger className="h-9 w-full rounded-[7px] text-[13px]">
               <SelectValue placeholder="Select provider" />
             </SelectTrigger>
-            <SelectContent className="text-xs">
+            <SelectContent className="text-[13px]">
               {PROVIDERS.map((provider) => (
                 <SelectItem key={provider.provider} value={provider.provider}>
                   {provider.label}
@@ -213,7 +213,7 @@ export function CloudByokTab() {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+          <span className="text-[12px] font-medium text-foreground/60">
             Label
           </span>
           <Input
@@ -222,12 +222,12 @@ export function CloudByokTab() {
             maxLength={120}
             disabled={isPending}
             placeholder={`${selectedProvider.label} key`}
-            className="h-10 rounded-[10px] text-xs"
+            className="h-9 rounded-[7px] text-[13px]"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+          <span className="text-[12px] font-medium text-foreground/60">
             API key
           </span>
           <span className="relative flex items-center">
@@ -239,12 +239,12 @@ export function CloudByokTab() {
               disabled={isPending}
               required
               placeholder="Paste provider key"
-              className="h-10 rounded-[10px] pr-10 text-xs"
+              className="h-9 rounded-[7px] pr-10 text-[13px]"
             />
             <button
               type="button"
               onClick={() => setShowSecret((visible) => !visible)}
-              className="absolute right-3 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              className="absolute right-3 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showSecret ? 'Hide API key' : 'Show API key'}
             >
               {showSecret ? (
@@ -259,7 +259,7 @@ export function CloudByokTab() {
         <Button
           type="submit"
           disabled={isPending || secret.length === 0}
-          className="h-9 rounded-full px-4 text-xs"
+          className="h-8 rounded-[7px] px-3 text-[12px]"
         >
           <KeyRound className="mr-2 h-3.5 w-3.5" />
           {pendingAction === 'create' ? 'Encrypting…' : 'Save to cloud'}
@@ -270,7 +270,7 @@ export function CloudByokTab() {
         <div
           role={error ? 'alert' : 'status'}
           className={cn(
-            'rounded-[10px] border px-3 py-2 text-[11px] leading-4',
+            'rounded-[9px] border px-3 py-2 text-[12px] leading-[18px]',
             error
               ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/[0.06] dark:text-red-300'
               : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06] dark:text-emerald-300',
@@ -283,10 +283,10 @@ export function CloudByokTab() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
+            <h3 className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/60">
               Saved credentials
             </h3>
-            <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-600">
+            <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
               Secret values cannot be viewed after saving.
             </p>
           </div>
@@ -294,19 +294,19 @@ export function CloudByokTab() {
             type="button"
             onClick={() => void refresh()}
             disabled={isLoading || isPending}
-            className="rounded-full p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200"
+            className="rounded-[6px] p-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
             aria-label="Refresh cloud credentials"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
+            <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
           </button>
         </div>
 
         {isLoading ? (
-          <div className="rounded-[9px] bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-muted-foreground">
+          <div className="rounded-[9px] bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
             Loading credentials…
           </div>
         ) : credentials.length === 0 ? (
-          <div className="rounded-[9px] border border-dashed border-border/80 px-4 py-6 text-center text-[12px] leading-5 text-muted-foreground">
+          <div className="rounded-[9px] border border-dashed border-border/80 px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
             No cloud credentials saved yet.
           </div>
         ) : (
@@ -403,8 +403,8 @@ function ModelCredentialSourceRow({
   };
 
   return (
-    <div className="flex items-center justify-between gap-4 bg-white px-4 py-3 dark:bg-white/[0.015]">
-      <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+    <div className="flex min-h-[44px] items-center justify-between gap-4 px-4 py-2.5">
+      <span className="text-[13px] font-medium text-foreground">
         {provider.label}
       </span>
       <Select
@@ -412,12 +412,12 @@ function ModelCredentialSourceRow({
         onValueChange={handleChange}
         disabled={disabled}
       >
-        <SelectTrigger className="h-8 w-[190px] rounded-[9px] border-zinc-200/80 bg-white text-[10px] dark:border-white/[0.09] dark:bg-black/20 dark:text-zinc-300">
+        <SelectTrigger className="h-8 w-[190px] rounded-[7px] text-[12px]">
           <SelectValue placeholder="Paradox managed">
             {selectedDisplayLabel}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent className="text-[11px]">
+        <SelectContent className="text-[13px]">
           <SelectItem value="platform">Paradox managed</SelectItem>
           {matchingCredentials.map((credential) => (
             <SelectItem key={credential.id} value={`byok:${credential.id}`}>
@@ -467,55 +467,55 @@ function CredentialRow({
   const isPending = pendingAction !== null;
 
   return (
-    <div className="bg-white dark:bg-white/[0.015]">
+    <div>
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left"
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate text-[12px] font-medium text-zinc-800 dark:text-zinc-200">
+            <span className="truncate text-[13px] font-medium text-foreground">
               {credential.label}
             </span>
             {isRevoked ? (
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-medium text-zinc-500 dark:bg-white/[0.06]">
+              <span className="rounded-[4px] bg-foreground/[0.06] px-1.5 py-px text-[11px] font-medium text-foreground/60">
                 Revoked
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-medium text-emerald-600 dark:bg-emerald-500/[0.08] dark:text-emerald-400">
-                <Check className="h-2.5 w-2.5" />
+              <span className="inline-flex items-center gap-1 rounded-[4px] bg-emerald-500/[0.12] px-1.5 py-px text-[11px] font-medium text-emerald-800 dark:text-emerald-400">
+                <Check className="h-3 w-3" />
                 Active
               </span>
             )}
           </div>
-          <p className="mt-1 text-[10px] text-zinc-400 dark:text-zinc-600">
+          <p className="mt-0.5 text-[12px] text-foreground/60">
             {providerLabel}
             {credential.hint ? ` · ${credential.hint}` : ''}
           </p>
         </div>
         <ChevronDown
           className={cn(
-            'h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform',
+            'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
             expanded && 'rotate-180',
           )}
         />
       </button>
 
       {expanded && (
-        <div className="space-y-3 border-t border-zinc-200/60 px-4 py-4 dark:border-white/[0.06]">
-          <dl className="grid grid-cols-2 gap-2 text-[10px]">
+        <div className="space-y-3 border-t border-border/50 px-4 py-3">
+          <dl className="grid grid-cols-2 gap-2 text-[12px]">
             <div>
-              <dt className="text-zinc-400">Purpose</dt>
-              <dd className="mt-0.5 text-zinc-600 dark:text-zinc-300">
+              <dt className="text-foreground/60">Purpose</dt>
+              <dd className="mt-0.5 text-foreground">
                 {credential.purpose === 'model-provider-key'
                   ? 'AI model'
                   : 'Search and scrape'}
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-400">Last used</dt>
-              <dd className="mt-0.5 text-zinc-600 dark:text-zinc-300">
+              <dt className="text-foreground/60">Last used</dt>
+              <dd className="mt-0.5 text-foreground">
                 {credential.lastUsedAt
                   ? new Date(credential.lastUsedAt).toLocaleDateString()
                   : 'Never'}
@@ -535,14 +535,14 @@ function CredentialRow({
                   autoComplete="off"
                   disabled={isPending}
                   placeholder="Replacement API key"
-                  className="h-9 rounded-[9px] text-xs"
+                  className="h-8 rounded-[7px] text-[12px]"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   onClick={onRotate}
                   disabled={isPending || rotationSecret.length === 0}
-                  className="h-9 rounded-[9px] px-3 text-[11px]"
+                  className="h-8 rounded-[7px] px-3 text-[12px]"
                 >
                   {pendingAction === `rotate:${credential.id}`
                     ? 'Rotating…'
@@ -552,7 +552,7 @@ function CredentialRow({
 
               {confirmRevoke ? (
                 <div className="flex items-center justify-between gap-3 rounded-[9px] border border-red-200 bg-red-50 px-3 py-2 dark:border-red-500/20 dark:bg-red-500/[0.06]">
-                  <span className="text-[10px] text-red-700 dark:text-red-300">
+                  <span className="text-[12px] text-red-700 dark:text-red-300">
                     Revoke this credential permanently?
                   </span>
                   <div className="flex gap-1.5">
@@ -560,7 +560,7 @@ function CredentialRow({
                       type="button"
                       onClick={onCancelRevoke}
                       disabled={isPending}
-                      className="px-2 py-1 text-[10px] text-zinc-500"
+                      className="rounded-[6px] px-2 py-1 text-[12px] text-foreground/60 hover:text-foreground"
                     >
                       Cancel
                     </button>
@@ -568,7 +568,7 @@ function CredentialRow({
                       type="button"
                       onClick={onRevoke}
                       disabled={isPending}
-                      className="rounded-md bg-red-600 px-2 py-1 text-[10px] font-medium text-white disabled:opacity-50"
+                      className="rounded-[6px] bg-red-600 px-2 py-1 text-[12px] font-medium text-white disabled:opacity-50"
                     >
                       {pendingAction === `revoke:${credential.id}`
                         ? 'Revoking…'
@@ -581,9 +581,9 @@ function CredentialRow({
                   type="button"
                   onClick={onStartRevoke}
                   disabled={isPending}
-                  className="inline-flex items-center gap-1.5 text-[10px] font-medium text-red-600 hover:text-red-700 disabled:opacity-50 dark:text-red-400"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-red-600 hover:text-red-700 disabled:opacity-50 dark:text-red-400"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-3.5 w-3.5" />
                   Revoke credential
                 </button>
               )}

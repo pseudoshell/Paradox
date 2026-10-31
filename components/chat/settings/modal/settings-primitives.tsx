@@ -22,7 +22,7 @@ export function SettingsSection({
 }) {
   return (
     <section>
-      <h3 className="mb-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground/75">
+      <h3 className="mb-2 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/60">
         {title}
       </h3>
       {children}

@@ -69,7 +69,7 @@ export function AppearanceTab() {
                       'h-[26px] cursor-pointer rounded-[5px] px-2.5 text-[12px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       isSelected
                         ? 'bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)]'
-                        : 'text-muted-foreground hover:text-foreground',
+                        : 'text-foreground/60 hover:text-foreground',
                     )}
                   >
                     {option.label}
@@ -103,7 +103,7 @@ export function AppearanceTab() {
                     <span className={cn('text-[13px] text-foreground', option.previewClassName)}>
                       {option.label}
                     </span>
-                    <span className="truncate text-[12px] text-muted-foreground/70">
+                    <span className="truncate text-[12px] text-foreground/60">
                       {option.description}
                     </span>
                   </span>

@@ -28,7 +28,7 @@ export function MobileSettingsContent({ controller }: { controller: SettingsModa
         {controller.mobileView ? (
           <button
             onClick={controller.closeMobileView}
-            className="flex items-center gap-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground transition-[color,transform] duration-fast ease-motion-out cursor-pointer active:scale-[0.96] motion-reduce:transform-none select-none"
+            className="flex items-center gap-1.5 text-[15px] font-medium text-foreground/60 hover:text-foreground transition-[color,transform] duration-fast ease-motion-out cursor-pointer active:scale-[0.96] motion-reduce:transform-none select-none"
           >
             <ChevronRight className="w-4 h-4 rotate-180" />
             <span>Settings</span>

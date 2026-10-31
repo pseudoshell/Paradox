@@ -96,7 +96,7 @@ export function ProfileTab() {
             ) : (
               <span
                 className={cn(
-                  'max-w-[260px] truncate text-[13px] text-muted-foreground transition-[filter,opacity] duration-200',
+                  'max-w-[260px] truncate text-[13px] text-foreground/70 transition-[filter,opacity] duration-200',
                   email && isBlurred ? 'select-none blur-[6px] opacity-70' : 'select-all',
                 )}
               >
