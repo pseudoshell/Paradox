@@ -8,18 +8,19 @@ const canvasWidth = `var(${CHAT_CANVAS_WIDTH_VAR}, 100%)`;
 const columnWidth = `var(${CHAT_COLUMN_WIDTH_VAR}, 100%)`;
 
 /**
- * Escapes the message column: the scroll surface spans the whole chat canvas so
- * a wide table can be read across the window instead of inside the readable
- * measure. The leading gutter keeps the first column lined up with the prose at
- * rest, and the table's own min-width keeps a narrow table as wide as the text.
+ * Escapes the message column to the right: a wide table is read out to the edge
+ * of the chat canvas instead of inside the readable measure. The surface starts
+ * level with the prose so the horizontal scrollbar never runs across the empty
+ * gutter, and the table's own min-width keeps a narrow table as wide as the
+ * text.
  *
  * Without the canvas variables every term collapses to zero and the surface
  * behaves like a plain scroller.
  */
+const gutter = `calc((${canvasWidth} - ${columnWidth}) / 2)`;
+
 const breakoutStyle: CSSProperties = {
-  width: canvasWidth,
-  marginInline: `calc((${columnWidth} - ${canvasWidth}) / 2)`,
-  paddingInlineStart: `calc((${canvasWidth} - ${columnWidth}) / 2)`,
+  width: `calc(${canvasWidth} - ${gutter})`,
   paddingInlineEnd: '1rem',
 };
 
