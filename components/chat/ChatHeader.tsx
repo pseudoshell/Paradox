@@ -85,7 +85,7 @@ export function ChatHeader({
         <motion.div
           layout
           transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }}
-          className="pointer-events-auto flex items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12 shrink-0 overflow-hidden"
+          className="pointer-events-auto flex items-center gap-1.5 p-1 rounded-full liquid-glass-dock liquid-glass-flat h-11 md:h-12 shrink-0 overflow-hidden"
         >
           {isSettingsActive ? (
             <Button
@@ -244,7 +244,7 @@ export function ChatHeader({
         {!hideModelSelector && !isSearchActive && !isSettingsActive && !isLibraryPageActive && (
           <div className="absolute right-0 left-auto md:left-0 md:mx-auto md:w-fit pointer-events-auto flex items-center justify-center gap-2">
             {activeChatId && artifacts.length > 0 && (
-              <div className="flex h-11 w-11 items-center justify-center rounded-full p-1 liquid-glass-dock md:hidden">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full p-1 liquid-glass-dock liquid-glass-flat md:hidden">
                 <ArtifactNavigatorTrigger
                   count={artifacts.length}
                   isActive={isArtifactLibraryActive}
@@ -253,7 +253,7 @@ export function ChatHeader({
                 />
               </div>
             )}
-            <div className="flex h-11 items-center justify-center rounded-full p-1 liquid-glass-dock md:h-12">
+            <div className="flex h-11 items-center justify-center rounded-full p-1 liquid-glass-dock liquid-glass-flat md:h-12">
               <ModelSelector
                 selectedModelId={selectedModelId}
                 onSelectModel={setSelectedModelId}
@@ -267,7 +267,7 @@ export function ChatHeader({
 
         {/* Right Pill: Temporary / Incognito Chat Trigger (Desktop only; on mobile it lives in the sidebar footer) */}
         {!isSearchActive && !isLibraryPageActive && (
-          <div className="hidden md:flex pointer-events-auto items-center gap-1.5 p-1 rounded-full liquid-glass-dock h-11 md:h-12">
+          <div className="hidden md:flex pointer-events-auto items-center gap-1.5 p-1 rounded-full liquid-glass-dock liquid-glass-flat h-11 md:h-12">
             {!isSettingsActive && activeChatId && (
               <ArtifactNavigatorTrigger
                 count={artifacts.length}

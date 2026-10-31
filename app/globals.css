@@ -1167,6 +1167,28 @@ html[data-answer-font='serif'] .typeset-chat {
     inset 0 -1px 0 rgba(255, 255, 255, 0.02);
 }
 
+/*
+ * Optical variant of the glass dock with no outline: the hairline, the ring and
+ * the bottom inset are dropped so only the fill and the drop shadow define the
+ * surface. Used by the chat header pills.
+ */
+.liquid-glass-dock.liquid-glass-flat,
+.dark .liquid-glass-dock.liquid-glass-flat {
+  border-color: transparent;
+}
+
+.liquid-glass-dock.liquid-glass-flat {
+  box-shadow:
+    0 14px 36px rgba(24, 24, 27, 0.08),
+    0 2px 8px rgba(24, 24, 27, 0.04);
+}
+
+.dark .liquid-glass-dock.liquid-glass-flat {
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.5),
+    0 3px 12px rgba(0, 0, 0, 0.34);
+}
+
 @media (max-width: 767px) {
   .max-md\:liquid-glass-dock {
     background:
