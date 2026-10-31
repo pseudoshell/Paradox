@@ -525,7 +525,7 @@ export default function ChatPage() {
       >
         <div className={cn(
           'w-full mx-auto px-2 sm:px-4 relative',
-          isSearchActive ? 'max-w-4xl h-full overflow-hidden' : 'max-w-4xl',
+          isSearchActive ? 'max-w-4xl h-full overflow-hidden' : 'max-w-[50rem]',
         )}>
           <ChatPageContent
             isSearchActive={isSearchActive}
