@@ -1320,8 +1320,11 @@ html[data-answer-font='serif'] .typeset-chat {
   }
 }
 
-/* Viewport-based rendering containments for infinite chat scalability */
-.message-viewport-contain {
+/* Viewport-based rendering containments for infinite chat scalability.
+ * content-visibility also turns on paint containment, which clips every
+ * descendant to the message box - that would crop a wide table's breakout
+ * surface back to the readable column, so messages holding a table opt out. */
+.message-viewport-contain:not(:has(.table-container)) {
   content-visibility: auto;
   contain-intrinsic-size: auto 200px;
 }
