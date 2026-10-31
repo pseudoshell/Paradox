@@ -1054,7 +1054,14 @@ html[data-answer-font='serif'] .typeset-chat {
   transition: opacity 0.15s ease;
 }
 
-.table-scrollbar[data-visible='true'] {
+/*
+ * Only on hover (or keyboard focus on the surface, or while dragging) so a
+ * table at rest reads as part of the message rather than a widget.
+ */
+.table-container:hover .table-scrollbar[data-visible='true'],
+.table-scrollbar[data-visible='true']:hover,
+.table-scrollbar[data-visible='true']:has(.table-scrollbar-thumb:active),
+.table-scroll-surface:focus-visible + .table-scrollbar[data-visible='true'] {
   opacity: 1;
 }
 
