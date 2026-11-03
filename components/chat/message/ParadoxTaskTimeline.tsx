@@ -140,28 +140,32 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="overflow-hidden"
           >
-            <div className="pt-3 pl-3 ml-[7px] mt-1.5 pb-1">
-              {groupedSteps.map((group, groupIndex) => {
-                let icon: React.ReactNode;
-                if (group.type === 'integration') {
-                  const AppIcon = group.logo;
-                  icon = (
-                    <div className="w-4 h-4 shrink-0 flex items-center justify-center text-foreground">
-                      <AppIcon className="w-3.5 h-3.5" />
-                    </div>
-                  );
-                } else {
-                  const LucideIcon = group.type === 'read'
-                    ? Globe
-                    : group.type === 'map' ? Network
-                      : group.type === 'code' ? Terminal : Search;
-                  icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
-                }
+            <div className="pt-3 pl-3 ml-[7px] mt-1.5">
+              <AnimatePresence initial={false}>
+                {groupedSteps.map((group, groupIndex) => {
+                  let icon: React.ReactNode;
+                  if (group.type === 'integration') {
+                    const AppIcon = group.logo;
+                    icon = (
+                      <div className="w-4 h-4 shrink-0 flex items-center justify-center text-foreground">
+                        <AppIcon className="w-3.5 h-3.5" />
+                      </div>
+                    );
+                  } else {
+                    const LucideIcon = group.type === 'read'
+                      ? Globe
+                      : group.type === 'map' ? Network
+                        : group.type === 'code' ? Terminal : Search;
+                    icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
+                  }
                 const isLast = groupIndex === groupedSteps.length - 1;
                 return (
-                  <div
+                  <motion.div
                     key={group.key}
-                    className={cn('flex items-start gap-2.5 relative group', !isLast && 'pb-3')}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                    className="relative group"
                   >
                     <span
                       aria-hidden="true"
@@ -179,29 +183,34 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                         className={cn('pointer-events-none absolute -left-3 top-0 bottom-0', RAIL_LINE)}
                       />
                     )}
-                    <div className="pt-0.5 select-none">{icon}</div>
-                    <div className="flex-1 min-w-0 flex flex-col pt-0.5">
-                      <span className={cn(
-                        'text-[13px] font-medium leading-[18px] truncate',
-                        group.isItemLoading
-                          ? 'thinking-shine'
-                          : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
-                      )}>
-                        {group.label}
-                      </span>
-                      {group.subActions.length > 0 && (
-                        <div className="flex flex-col gap-1 mt-1 pl-1">
-                          {group.subActions.map((action, index) => (
-                            <span key={index} className="text-[11px] font-mono leading-4 text-zinc-500">
-                              {action}
-                            </span>
-                          ))}
+                    <div className="overflow-hidden">
+                      <div className="flex items-start gap-2.5 pb-3">
+                        <div className="pt-0.5 select-none">{icon}</div>
+                        <div className="flex-1 min-w-0 flex flex-col pt-0.5">
+                          <span className={cn(
+                            'text-[13px] font-medium leading-[18px] truncate',
+                            group.isItemLoading
+                              ? 'thinking-shine'
+                              : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
+                          )}>
+                            {group.label}
+                          </span>
+                          {group.subActions.length > 0 && (
+                            <div className="flex flex-col gap-1 mt-1 pl-1">
+                              {group.subActions.map((action, index) => (
+                                <span key={index} className="text-[11px] font-mono leading-4 text-zinc-500">
+                                  {action}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
-              })}
+                })}
+              </AnimatePresence>
             </div>
           </motion.div>
         )}
