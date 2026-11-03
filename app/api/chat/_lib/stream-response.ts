@@ -1,6 +1,7 @@
 import { streamText } from 'ai';
 import { createArtifactId } from '@/lib/artifacts/identity';
 import { serializeArtifactReference } from '@/lib/artifacts/reference';
+import { describeComputerAction } from '@/lib/sandbox/step-label';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
 import {
   ARTIFACT_TOOL_NAME,
@@ -271,8 +272,14 @@ export function createChatStreamResponse({
               }
             } else {
               const toolName = part.toolName;
+              const computerDetail = describeComputerAction(toolName, (part as any).input);
               streamLogger.logEnqueuedSearch(toolName);
-              emitSearchTaskStart(`Executing ${toolName}...`, (part as any).toolCallId);
+              emitSearchTaskStart(
+                computerDetail
+                  ? `Executing ${toolName}: ${computerDetail}...`
+                  : `Executing ${toolName}...`,
+                (part as any).toolCallId,
+              );
             }
           } else if (part.type === 'tool-result') {
             streamLogger.logToolResult(part.toolName, part);

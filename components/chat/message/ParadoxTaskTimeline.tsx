@@ -1,11 +1,12 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Globe, Network, Search } from 'lucide-react';
+import { ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
+import { parseComputerStep } from '@/lib/sandbox/step-label';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
 const RAIL_LINE = 'w-0.5 bg-zinc-300 dark:bg-zinc-600';
@@ -24,7 +25,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
   const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
-      type: 'integration' | 'web' | 'read' | 'map';
+      type: 'integration' | 'web' | 'read' | 'map' | 'code';
       key: string;
       integrationId?: string;
       logo?: any;
@@ -36,6 +37,17 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
     const lastStepIndex = steps.length - 1;
     steps.forEach((step, index) => {
       const isItemLoading = isStreaming && index === lastStepIndex;
+      const computerStep = parseComputerStep(step);
+      if (computerStep) {
+        grouped.push({
+          type: 'code',
+          key: `code-${index}-${step}`,
+          label: computerStep.label,
+          subActions: computerStep.detail ? [computerStep.detail] : [],
+          isItemLoading,
+        });
+        return;
+      }
       const integration = getIntegrationFromToolName(step, toolToIntegrationMap);
       if (integration) {
         const previous = grouped[grouped.length - 1];
@@ -141,7 +153,8 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                 } else {
                   const LucideIcon = group.type === 'read'
                     ? Globe
-                    : group.type === 'map' ? Network : Search;
+                    : group.type === 'map' ? Network
+                      : group.type === 'code' ? Terminal : Search;
                   icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                 }
                 const isLast = groupIndex === groupedSteps.length - 1;
