@@ -122,8 +122,8 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="overflow-hidden"
           >
-            <div className="pt-3 pl-3 space-y-3 border-l border-zinc-200 dark:border-zinc-800 ml-[7px] mt-1.5 pb-1">
-              {groupedSteps.map(group => {
+            <div className="pt-3 pl-3 ml-[7px] mt-1.5 pb-1">
+              {groupedSteps.map((group, groupIndex) => {
                 let icon: React.ReactNode;
                 if (group.type === 'integration') {
                   const AppIcon = group.logo;
@@ -140,8 +140,29 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                       : group.type === 'web' ? Search : Terminal;
                   icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                 }
+                const isLast = groupIndex === groupedSteps.length - 1;
                 return (
-                  <div key={group.key} className="flex items-start gap-2.5 relative group">
+                  <div
+                    key={group.key}
+                    className={cn('flex items-start gap-2.5 relative group', !isLast && 'pb-3')}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l border-zinc-300 dark:border-zinc-700/70"
+                    />
+                    {groupIndex === 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -left-3 -top-[18px] h-[18px] w-px bg-zinc-200 dark:bg-zinc-800"
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute -left-3 top-0 w-px bg-zinc-300 dark:bg-zinc-700/70',
+                        isLast ? 'h-2.5' : 'bottom-0',
+                      )}
+                    />
                     <div className="pt-0.5 select-none">{icon}</div>
                     <div className="flex-1 min-w-0 flex flex-col pt-0.5">
                       <span className={cn(
