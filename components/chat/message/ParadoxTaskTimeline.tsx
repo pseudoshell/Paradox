@@ -83,7 +83,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
         onClick={() => setIsCollapsed(previous => !previous)}
         className="flex items-center gap-2 text-left cursor-pointer focus:outline-hidden group"
       >
-        {isStreaming ? (
+        {isStreaming && (
           <div className="relative w-4 h-4 flex items-center justify-center shrink-0">
             <DotmSquare11
               size={17}
@@ -96,8 +96,6 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
               className="text-zinc-500/85 dark:text-zinc-400/85"
             />
           </div>
-        ) : (
-          <div className="w-4 h-4 shrink-0" aria-hidden="true" />
         )}
         <span className={cn(
           'flex items-center gap-1.5 text-sm font-medium tracking-tight',
