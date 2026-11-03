@@ -99,7 +99,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
         )}
         <span className={cn(
           'flex items-center gap-1.5 text-sm font-medium tracking-tight',
-          !isStreaming && 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200 hover:text-foreground',
+          !isStreaming && 'text-foreground',
         )}>
           <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
             {isStreaming ? 'Running Paradox task...' : 'Paradox task complete'}
