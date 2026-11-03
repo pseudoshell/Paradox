@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
-const RAIL_LINE = 'w-px bg-zinc-300 dark:bg-zinc-600';
-const RAIL_EDGE = 'border-b border-l border-zinc-300 dark:border-zinc-600';
+const RAIL_LINE = 'w-0.5 bg-zinc-300 dark:bg-zinc-600';
+const RAIL_EDGE = 'border-b-2 border-l-2 border-zinc-300 dark:border-zinc-600';
 
 interface Props {
   steps: string[];
