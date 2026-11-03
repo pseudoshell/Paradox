@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
+import { ChevronDown, Globe, Network, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
@@ -24,7 +24,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
   const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
-      type: 'integration' | 'web' | 'read' | 'map' | 'other';
+      type: 'integration' | 'web' | 'read' | 'map';
       key: string;
       integrationId?: string;
       logo?: any;
@@ -56,22 +56,25 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
         return;
       }
       let label = step;
-      let type: GroupedStep['type'] = 'other';
+      let type: GroupedStep['type'] = 'web';
+      const subActions: string[] = [];
       if (step.startsWith('Reading ')) {
         label = `Reading page: ${step.replace('Reading ', '')}`;
         type = 'read';
       } else if (step.startsWith('Mapping ')) {
         label = `Mapping site: ${step.replace('Mapping ', '')}`;
         type = 'map';
-      } else if (step === 'Searching web...') {
+      } else if (step === 'Searching web...' || step === 'Search the web' || step === 'Perplexity Search') {
+        label = step === 'Perplexity Search' ? 'Perplexity search' : 'Searching the web';
+      } else {
         label = 'Searching the web';
-        type = 'web';
+        subActions.push(step);
       }
       grouped.push({
         type,
         key: `${type}-${index}-${step}`,
         label,
-        subActions: [],
+        subActions,
         isItemLoading,
       });
     });
@@ -138,9 +141,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                 } else {
                   const LucideIcon = group.type === 'read'
                     ? Globe
-                    : group.type === 'map'
-                      ? Network
-                      : group.type === 'web' ? Search : Terminal;
+                    : group.type === 'map' ? Network : Search;
                   icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                 }
                 const isLast = groupIndex === groupedSteps.length - 1;
