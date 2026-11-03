@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
-const RAIL_LINE = 'bg-zinc-300 dark:bg-zinc-600';
-const RAIL_EDGE = 'border-zinc-300 dark:border-zinc-600';
+const RAIL_LINE = 'w-px bg-zinc-300 dark:bg-zinc-600';
+const RAIL_EDGE = 'border-b border-l border-zinc-300 dark:border-zinc-600';
 
 interface Props {
   steps: string[];
@@ -101,7 +101,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
           </div>
         )}
         <span className={cn(
-          'flex items-center gap-1.5 text-sm font-medium tracking-tight',
+          'flex items-center gap-1.5 text-sm font-medium',
           !isStreaming && 'text-foreground',
         )}>
           <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
@@ -151,24 +151,24 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                   >
                     <span
                       aria-hidden="true"
-                      className={cn('pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l', RAIL_EDGE)}
+                      className={cn('pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px]', RAIL_EDGE)}
                     />
                     {groupIndex === 0 && (
                       <span
                         aria-hidden="true"
-                        className={cn('pointer-events-none absolute -left-3 -top-[18px] h-[18px] w-px', RAIL_LINE)}
+                        className={cn('pointer-events-none absolute -left-3 -top-[18px] h-[18px]', RAIL_LINE)}
                       />
                     )}
                     {!isLast && (
                       <span
                         aria-hidden="true"
-                        className={cn('pointer-events-none absolute -left-3 top-0 bottom-0 w-px', RAIL_LINE)}
+                        className={cn('pointer-events-none absolute -left-3 top-0 bottom-0', RAIL_LINE)}
                       />
                     )}
                     <div className="pt-0.5 select-none">{icon}</div>
                     <div className="flex-1 min-w-0 flex flex-col pt-0.5">
                       <span className={cn(
-                        'text-xs font-medium leading-snug truncate',
+                        'text-[13px] font-medium leading-[18px] truncate',
                         group.isItemLoading
                           ? 'thinking-shine'
                           : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
@@ -178,7 +178,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                       {group.subActions.length > 0 && (
                         <div className="flex flex-col gap-1 mt-1 pl-1">
                           {group.subActions.map((action, index) => (
-                            <span key={index} className="text-[11px] font-mono leading-snug text-zinc-500 dark:text-zinc-400/80">
+                            <span key={index} className="text-[11px] font-mono leading-4 text-zinc-500">
                               {action}
                             </span>
                           ))}

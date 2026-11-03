@@ -725,9 +725,7 @@ html[data-answer-font='serif'] .typeset-chat {
 
 .thinking-shine {
   font-style: normal;
-  letter-spacing: 0.025em;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .thinking-shine,
   .deep-research-shimmer {
