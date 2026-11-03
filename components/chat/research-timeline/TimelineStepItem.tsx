@@ -39,7 +39,7 @@ export const TimelineStepItem = memo(({
         <span className={cn(
           'text-xs transition-colors duration-content ease-motion-out flex-1 truncate pr-2 font-medium leading-relaxed',
           isStepLoading
-            ? 'thinking-shine font-semibold text-foreground'
+            ? 'thinking-shine text-foreground'
             : step.status === 'failed'
               ? 'text-muted-foreground/65'
               : 'text-foreground/80 group-hover:text-primary'

@@ -710,11 +710,11 @@ html[data-answer-font='serif'] .typeset-chat {
   max-width: 100%;
   background: linear-gradient(
     90deg,
-    hsl(var(--muted-foreground) / 0.46) 0%,
-    hsl(var(--muted-foreground) / 0.46) 38%,
-    hsl(var(--foreground) / 0.88) 50%,
-    hsl(var(--muted-foreground) / 0.46) 62%,
-    hsl(var(--muted-foreground) / 0.46) 100%
+    hsl(var(--foreground) / 0.55) 0%,
+    hsl(var(--foreground) / 0.55) 38%,
+    hsl(var(--foreground) / 0.95) 50%,
+    hsl(var(--foreground) / 0.55) 62%,
+    hsl(var(--foreground) / 0.55) 100%
   );
   background-size: 200% 100%;
   background-clip: text;

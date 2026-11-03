@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
+import { ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
@@ -97,18 +97,16 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
             />
           </div>
         ) : (
-          <div className="w-4 h-4 rounded-full bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-center shrink-0">
-            <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
-          </div>
+          <div className="w-4 h-4 shrink-0" aria-hidden="true" />
         )}
         <span className={cn(
-          'text-xs font-medium tracking-tight flex items-center gap-1.5',
-          isStreaming
-            ? 'thinking-shine font-semibold'
-            : 'text-zinc-500 dark:text-zinc-400 hover:text-foreground transition-colors duration-200',
+          'flex items-center gap-1.5 text-sm font-medium tracking-tight',
+          !isStreaming && 'text-zinc-500 dark:text-zinc-400 transition-colors duration-200 hover:text-foreground',
         )}>
-          {isStreaming ? 'Running Paradox task...' : 'Paradox task complete'}
-          <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">
+          <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
+            {isStreaming ? 'Running Paradox task...' : 'Paradox task complete'}
+          </span>
+          <span className="text-[11px] font-normal text-zinc-400 dark:text-zinc-500">
             ({steps.length} {steps.length === 1 ? 'action' : 'actions'})
           </span>
         </span>
@@ -151,7 +149,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                       <span className={cn(
                         'text-[11px] font-medium leading-tight truncate',
                         group.isItemLoading
-                          ? 'thinking-shine font-semibold'
+                          ? 'thinking-shine'
                           : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
                       )}>
                         {group.label}
