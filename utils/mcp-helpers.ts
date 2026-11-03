@@ -1,5 +1,6 @@
 import { Puzzle } from 'lucide-react';
 import { PROVIDER_LOGOS } from '@/components/chat/integrations/provider-catalog';
+import { formatToolAction } from './tool-action-label';
 
 export const KEYWORD_MAP: Record<string, string[]> = {
   yahoofinance: ['quote', 'ticker', 'stock', 'finance', 'chart', 'historical', 'history'],
@@ -44,17 +45,11 @@ export const getIntegrationFromToolName = (
     else if (key === 'swiggy_instamart') name = 'Swiggy Instamart';
     else if (key === 'parallel') name = 'Parallel Search';
 
-    let action = toolName;
-    const prefix = `${key.toLowerCase()}_`;
-    if (toolName.toLowerCase().startsWith(prefix)) {
-      action = toolName.substring(prefix.length);
-    }
-
     return {
       id: key,
       name,
       logo: PROVIDER_LOGOS[key] || Puzzle,
-      action
+      action: formatToolAction(toolName, key)
     };
   }
 
@@ -70,13 +65,7 @@ export const getIntegrationFromToolName = (
       else if (key === 'swiggy_instamart') name = 'Swiggy Instamart';
       else if (key === 'parallel') name = 'Parallel Search';
       
-      let action = toolName;
-      const keySegments = key.split('_');
-      const toolSegments = toolName.split('_');
-      const actionSegments = toolSegments.filter(seg => !keySegments.includes(seg.toLowerCase()) && !normalizedKey.includes(seg.toLowerCase()));
-      if (actionSegments.length > 0) {
-        action = actionSegments.join('_');
-      }
+      const action = formatToolAction(toolName, key);
 
       return {
         id: key,
@@ -102,7 +91,7 @@ export const getIntegrationFromToolName = (
         id: key,
         name,
         logo: PROVIDER_LOGOS[key] || Puzzle,
-        action: toolName
+        action: formatToolAction(toolName, key)
       };
     }
   }
@@ -111,6 +100,6 @@ export const getIntegrationFromToolName = (
     id: 'unknown',
     name: 'App Tool',
     logo: Puzzle,
-    action: toolName
+    action: formatToolAction(toolName)
   };
 };
