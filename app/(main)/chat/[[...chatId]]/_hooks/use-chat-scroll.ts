@@ -193,30 +193,25 @@ export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, 
     const content = contentRef.current;
     if (!container || !content) return;
 
-    let resizeFrame: number | null = null;
     const observer = new ResizeObserver(() => {
-      if (resizeFrame !== null) return;
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        const c = scrollContainerRef.current;
-        if (!c) return;
+      const c = scrollContainerRef.current;
+      if (!c) return;
 
-        // Keep pinned to the bottom ONLY when auto-scroll is locked (user has not scrolled up)
-        if (isAutoScrollLockedRef.current) {
-          isProgrammaticScrollingRef.current = true;
-          c.scrollTop = c.scrollHeight;
-          requestAnimationFrame(() => {
-            isProgrammaticScrollingRef.current = false;
-          });
-        }
-        measureScrollState();
-      });
+      // Keep pinned to the bottom ONLY when auto-scroll is locked (user has not scrolled up).
+      // This callback runs after layout and before paint, so the height change and the scroll
+      // that answers it land in the same frame. Deferring the write to an animation frame
+      // painted the growth first and pulled it back a frame later - a hop on every height change.
+      if (isAutoScrollLockedRef.current) {
+        isProgrammaticScrollingRef.current = true;
+        c.scrollTop = c.scrollHeight;
+        requestAnimationFrame(() => {
+          isProgrammaticScrollingRef.current = false;
+        });
+      }
+      measureScrollState();
     });
     observer.observe(content);
-    return () => {
-      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [chatId, isInitialView, measureScrollState]);
 
   useEffect(() => () => {

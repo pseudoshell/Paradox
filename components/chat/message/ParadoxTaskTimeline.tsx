@@ -136,7 +136,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            exit={{ height: 0, opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="overflow-hidden"
           >
