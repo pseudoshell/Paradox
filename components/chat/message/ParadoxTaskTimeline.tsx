@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
+const RAIL_LINE = 'bg-zinc-300 dark:bg-zinc-600';
+const RAIL_EDGE = 'border-zinc-300 dark:border-zinc-600';
+
 interface Props {
   steps: string[];
   isStreaming: boolean;
@@ -148,18 +151,18 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l border-zinc-300 dark:border-zinc-600"
+                      className={cn('pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l', RAIL_EDGE)}
                     />
                     {groupIndex === 0 && (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute -left-3 -top-[18px] h-[18px] w-px bg-zinc-200 dark:bg-zinc-800"
+                        className={cn('pointer-events-none absolute -left-3 -top-[18px] h-[18px] w-px', RAIL_LINE)}
                       />
                     )}
                     {!isLast && (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute -left-3 top-0 bottom-0 w-px bg-zinc-300 dark:bg-zinc-600"
+                        className={cn('pointer-events-none absolute -left-3 top-0 bottom-0 w-px', RAIL_LINE)}
                       />
                     )}
                     <div className="pt-0.5 select-none">{icon}</div>
