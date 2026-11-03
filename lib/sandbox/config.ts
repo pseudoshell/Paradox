@@ -6,6 +6,7 @@ export interface SandboxConfig {
   apiKey: string | null;
   commandTimeoutMs: number;
   enabled: boolean;
+  machineId: string | null;
   maxMachinesPerWorkspace: number;
   maxOutputChars: number;
   template: string;
@@ -37,6 +38,12 @@ function readTemplate(value: string | undefined): string {
   return normalized;
 }
 
+function readMachineId(value: string | undefined): string | null {
+  const normalized = (value ?? '').trim();
+  if (!normalized || normalized.length > 200) return null;
+  return normalized;
+}
+
 export function readSandboxConfig(env: Environment = process.env): SandboxConfig {
   const apiKey = (env.INSTABOX_API_KEY ?? '').trim();
   return {
@@ -48,6 +55,7 @@ export function readSandboxConfig(env: Environment = process.env): SandboxConfig
       MAX_COMMAND_TIMEOUT_MS,
     ),
     enabled: readFlag(env.AGENT_COMPUTER_ENABLED),
+    machineId: readMachineId(env.INSTABOX_MACHINE_ID),
     maxMachinesPerWorkspace: readInteger(env.AGENT_COMPUTER_MAX_MACHINES, 1, 1, 100),
     maxOutputChars: readInteger(
       env.AGENT_COMPUTER_MAX_OUTPUT,

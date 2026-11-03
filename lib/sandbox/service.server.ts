@@ -44,6 +44,17 @@ async function provision(
   repository: ChatSandboxRepository,
 ): Promise<ComputerResult> {
   const config = readSandboxConfig();
+
+  // One machine shared by every chat, for the plans that allow exactly one. The
+  // chat-to-machine rows only exist when each chat can own a machine.
+  if (config.machineId) {
+    try {
+      return { ok: true, machine: await connectMachine(config.machineId) };
+    } catch (error) {
+      return { ok: false, failure: classifySandboxFailure(error) };
+    }
+  }
+
   const existing = await repository.find(scope.chatId);
   const decision = decideProvision({
     activeMachineCount: existing ? 1 : await repository.countActive(scope.workspaceId),
