@@ -101,17 +101,17 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
         )}
         <span className={cn(
           'flex items-center gap-1.5 text-sm font-medium tracking-tight',
-          !isStreaming && 'text-zinc-500 dark:text-zinc-400 transition-colors duration-200 hover:text-foreground',
+          !isStreaming && 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200 hover:text-foreground',
         )}>
           <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
             {isStreaming ? 'Running Paradox task...' : 'Paradox task complete'}
           </span>
-          <span className="text-[11px] font-normal text-zinc-400 dark:text-zinc-500">
+          <span className="text-xs font-normal text-zinc-500">
             ({steps.length} {steps.length === 1 ? 'action' : 'actions'})
           </span>
         </span>
         <ChevronDown className={cn(
-          'w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 transition-transform duration-250',
+          'w-3.5 h-3.5 text-zinc-500 transition-transform duration-250',
           !isCollapsed && 'rotate-180',
         )} />
       </button>
@@ -124,7 +124,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="overflow-hidden"
           >
-            <div className="pt-3 pl-3 space-y-3.5 border-l border-zinc-200 dark:border-zinc-800 ml-[7px] mt-1.5 pb-1">
+            <div className="pt-3 pl-3 space-y-3 border-l border-zinc-200 dark:border-zinc-800 ml-[7px] mt-1.5 pb-1">
               {groupedSteps.map(group => {
                 let icon: React.ReactNode;
                 if (group.type === 'integration') {
@@ -140,14 +140,14 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                     : group.type === 'map'
                       ? Network
                       : group.type === 'web' ? Search : Terminal;
-                  icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />;
+                  icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                 }
                 return (
                   <div key={group.key} className="flex items-start gap-2.5 relative group">
                     <div className="pt-0.5 select-none">{icon}</div>
                     <div className="flex-1 min-w-0 flex flex-col pt-0.5">
                       <span className={cn(
-                        'text-[11px] font-medium leading-tight truncate',
+                        'text-xs font-medium leading-snug truncate',
                         group.isItemLoading
                           ? 'thinking-shine'
                           : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
@@ -155,9 +155,9 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                         {group.label}
                       </span>
                       {group.subActions.length > 0 && (
-                        <div className="flex flex-col gap-0.5 mt-0.5 pl-0.5">
+                        <div className="flex flex-col gap-1 mt-1 pl-1">
                           {group.subActions.map((action, index) => (
-                            <span key={index} className="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono font-medium leading-none">
+                            <span key={index} className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400/80">
                               {action}
                             </span>
                           ))}
