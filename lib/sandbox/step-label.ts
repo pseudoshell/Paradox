@@ -40,7 +40,13 @@ export function parseComputerStep(stepText: string): ComputerStepLabel | null {
 
 function firstLineOf(text: string): string | null {
   const line = text.split('\n').find((candidate) => candidate.trim().length > 0)?.trim() ?? '';
-  const trimmed = line.replace(/["'`]+$/, '').trim();
-  if (!trimmed) return null;
-  return trimmed.length > 100 ? `${trimmed.slice(0, 100)}…` : trimmed;
+  if (!line) return null;
+  let label = line;
+  for (const quote of ['"', "'", '`']) {
+    if (!label.endsWith(quote)) continue;
+    const occurrences = label.split(quote).length - 1;
+    if (occurrences % 2 === 1) label = label.slice(0, -1).trimEnd();
+  }
+  if (!label) return null;
+  return label.length > 100 ? `${label.slice(0, 100)}…` : label;
 }
