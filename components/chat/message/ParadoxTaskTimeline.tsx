@@ -148,7 +148,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l border-zinc-300 dark:border-zinc-700/70"
+                      className="pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px] border-b border-l border-zinc-300 dark:border-zinc-600"
                     />
                     {groupIndex === 0 && (
                       <span
@@ -156,13 +156,12 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                         className="pointer-events-none absolute -left-3 -top-[18px] h-[18px] w-px bg-zinc-200 dark:bg-zinc-800"
                       />
                     )}
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none absolute -left-3 top-0 w-px bg-zinc-300 dark:bg-zinc-700/70',
-                        isLast ? 'h-2.5' : 'bottom-0',
-                      )}
-                    />
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -left-3 top-0 bottom-0 w-px bg-zinc-300 dark:bg-zinc-600"
+                      />
+                    )}
                     <div className="pt-0.5 select-none">{icon}</div>
                     <div className="flex-1 min-w-0 flex flex-col pt-0.5">
                       <span className={cn(
