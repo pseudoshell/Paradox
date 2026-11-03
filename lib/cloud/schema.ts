@@ -660,6 +660,33 @@ export const artifacts = pgTable(
   ],
 ).enableRLS();
 
+export const chatSandboxes = pgTable(
+  'chat_sandboxes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chatId: uuid('chat_id')
+      .notNull()
+      .references(() => chats.id, { onDelete: 'cascade' }),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    createdByActorId: uuid('created_by_actor_id').notNull(),
+    machineId: text('machine_id').notNull(),
+    template: text('template').default('agent-browser').notNull(),
+    status: text('status').default('active').notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique('chat_sandboxes_chat_id_unique').on(table.chatId),
+    index('chat_sandboxes_workspace_status_idx').on(table.workspaceId, table.status),
+    check('chat_sandboxes_status_check', sql`${table.status} in ('active', 'deleted')`),
+    check('chat_sandboxes_machine_id_length_check', sql`char_length(${table.machineId}) between 1 and 200`),
+  ],
+);
+
 export const artifactVersions = pgTable(
   'artifact_versions',
   {

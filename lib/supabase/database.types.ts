@@ -1,5 +1,5 @@
 // Synchronized with Supabase project jvdauodyhooqffvcdwna after migration
-// Synchronized through the connector tool allowlist migration.
+// Synchronized through the chat sandboxes migration.
 export type Json =
   | string
   | number
@@ -13,6 +13,19 @@ type TableDefinition<Row, RequiredOnInsert extends keyof Row> = {
   Insert: Partial<Row> & Pick<Row, RequiredOnInsert>;
   Update: Partial<Row>;
   Relationships: [];
+};
+
+type ChatSandboxRow = {
+  chat_id: string;
+  created_at: string;
+  created_by_actor_id: string;
+  id: string;
+  last_used_at: string;
+  machine_id: string;
+  status: string;
+  template: string;
+  updated_at: string;
+  workspace_id: string;
 };
 
 type ActorRow = {
@@ -460,6 +473,10 @@ export interface Database {
   __InternalSupabase: { PostgrestVersion: '14.5' };
   public: {
     Tables: {
+      chat_sandboxes: TableDefinition<
+        ChatSandboxRow,
+        'chat_id' | 'created_by_actor_id' | 'machine_id' | 'workspace_id'
+      >;
       actors: TableDefinition<ActorRow, 'auth_user_id' | 'id'>;
       artifact_versions: TableDefinition<
         ArtifactVersionRow,

@@ -102,11 +102,23 @@ Assistant: "Here is the latest market data for Bitcoin:
 [CryptoQuote symbol="BTC_USDT" name="Bitcoin" price="$61,697.17" change="+$1,542.18" changePercent="+2.51%" isPositive="true" high24h="$62,210.80" low24h="$59,584.45" volume24h="3,055.20 BTC" markPrice="$61,648.61" /]"
 `;
 
+const COMPUTER_INSTRUCTION = `You have your own Linux computer for this conversation, with a shell and a persistent disk. Its home is /data/home and everything there survives between messages, so a file you write now is still there next turn.
+
+Use it whenever the answer is better computed than recalled: maths over real data, parsing a large file, producing a spreadsheet, a chart or an archive, testing code you wrote, or checking the output of a command before you show it to the user.
+
+- run_code runs a shell command and returns its exit code, stdout and stderr. Commands time out after two minutes unless you ask for longer, so start a server in the background and read its log rather than waiting on it.
+- write_file and read_file take text. Keep paths inside /data/home.
+- Say what you did in one short sentence before the result, not a transcript of every command.
+- When a command fails, read stderr and fix the command before trying again. Do not repeat an identical failing command.
+- The computer can reach the network. Never mine cryptocurrency, never send unsolicited messages, and never run anything you would not run on the user's own laptop.
+- A result the user will open, such as a .xlsx, .pdf or .zip, is an artifact: create the file on the computer, then hand it back rather than describing it.`;
+
 interface BuildSystemPromptOptions {
   systemPrompt?: string;
   modelConfig: ModelConfig;
   canUseSearchTools: boolean;
   canCreateArtifacts: boolean;
+  canUseComputer?: boolean;
 }
 
 export function buildChatSystemPrompt({
@@ -114,6 +126,7 @@ export function buildChatSystemPrompt({
   modelConfig,
   canUseSearchTools,
   canCreateArtifacts,
+  canUseComputer = false,
 }: BuildSystemPromptOptions): string {
   const dateInstruction = `Today's date is ${new Date().toLocaleDateString('en-US', {
     year: 'numeric',
@@ -136,6 +149,10 @@ export function buildChatSystemPrompt({
 
   if (canCreateArtifacts) {
     finalSystemPrompt = `${finalSystemPrompt}\n${ARTIFACT_INSTRUCTION}`.trim();
+  }
+
+  if (canUseComputer) {
+    finalSystemPrompt = `${finalSystemPrompt}\n${COMPUTER_INSTRUCTION}`.trim();
   }
 
   return `${finalSystemPrompt}\n${GENERATIVE_UI_INSTRUCTION}`.trim();

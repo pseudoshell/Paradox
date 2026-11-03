@@ -14,6 +14,7 @@ import {
 import { createChatStreamResponse } from './_lib/stream-response';
 import { buildChatSystemPrompt } from './_lib/system-prompt';
 import { buildChatTools } from './_lib/tools';
+import { resolveComputerScope } from '@/lib/sandbox/scope.server';
 import type { ChatRequestBody } from './_lib/types';
 import { injectArtifactRequestContext } from './_lib/artifact-context';
 import {
@@ -148,13 +149,16 @@ export async function POST(req: Request) {
     );
     streamLogger.logFormattedMessages(formattedMessages);
 
+    const computerScope = await resolveComputerScope(effectiveChatId);
     const {
       tools,
       canUseTools,
       canUseSearchTools,
       canCreateArtifacts,
+      canUseComputer,
     } = await buildChatTools({
       allowArtifactCreation: !execution,
+      computerScope,
       connectorInstallationIds,
       modelConfig,
       searchEnabled: requestHeaders.searchEnabled,
@@ -164,6 +168,7 @@ export async function POST(req: Request) {
       modelConfig,
       canUseSearchTools,
       canCreateArtifacts,
+      canUseComputer,
     });
 
     const toolsConfig =

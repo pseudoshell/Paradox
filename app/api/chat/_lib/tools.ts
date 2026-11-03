@@ -4,6 +4,8 @@ import {
   createArtifactDocumentTool,
 } from '@/lib/artifacts/tool';
 import type { ModelConfig } from '@/lib/models';
+import { createComputerTools } from '@/lib/sandbox/tools';
+import type { ComputerScope } from '@/lib/sandbox/types';
 import { requireServerActorContext } from '@/lib/auth/server';
 import type { ProductId } from '@/lib/cloud/ids';
 import { ChatExecutionValidationError } from '@/lib/chats/execution-contract';
@@ -26,6 +28,7 @@ import type { SearchKeys } from './types';
 
 interface BuildChatToolsOptions {
   allowArtifactCreation?: boolean;
+  computerScope?: ComputerScope | null;
   connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
   searchEnabled: boolean;
@@ -36,6 +39,7 @@ interface ChatToolsResult {
   canUseTools: boolean;
   canUseSearchTools: boolean;
   canCreateArtifacts: boolean;
+  canUseComputer: boolean;
 }
 
 function cleanMcpToolOutput(value: any): any {
@@ -145,6 +149,7 @@ async function bindMcpTools(
 
 export async function buildChatTools({
   allowArtifactCreation = true,
+  computerScope,
   connectorInstallationIds,
   modelConfig,
   searchEnabled,
@@ -156,6 +161,8 @@ export async function buildChatTools({
     && searchEnabled;
   const canCreateArtifacts =
     allowArtifactCreation && modelSupportsCustomTools(modelConfig);
+  const canUseComputer =
+    Boolean(computerScope) && modelSupportsCustomTools(modelConfig);
   const tools: Record<string, any> = {};
 
   if (canUseSearchTools) {
@@ -164,6 +171,7 @@ export async function buildChatTools({
     tools.mapWebsite = createMapWebsiteTool(resolvedSearchKeys);
   }
   if (canCreateArtifacts) tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
+  if (canUseComputer && computerScope) Object.assign(tools, createComputerTools(computerScope));
   await bindMcpTools(tools, connectorInstallationIds, modelConfig);
 
   return {
@@ -171,5 +179,6 @@ export async function buildChatTools({
     canUseTools: Object.keys(tools).length > 0,
     canUseSearchTools,
     canCreateArtifacts,
+    canUseComputer,
   };
 }
