@@ -193,8 +193,8 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                     )}
                     <div className="overflow-hidden">
                       <div className="flex items-start gap-2.5 pb-3">
-                        <div className="pt-0.5 select-none">{icon}</div>
-                        <div className="flex-1 min-w-0 flex flex-col pt-0.5">
+                        <div className="flex h-[18px] shrink-0 items-center justify-center select-none">{icon}</div>
+                        <div className="flex-1 min-w-0 flex flex-col">
                           <span className={cn(
                             'text-[13px] font-medium leading-[18px] truncate',
                             group.isItemLoading
@@ -204,7 +204,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                             {group.label}
                           </span>
                           {group.subActions.length > 0 && (
-                            <div className="flex flex-col gap-1 mt-1 pl-1">
+                            <div className="flex flex-col gap-1 mt-1">
                               {group.subActions.map((action, index) => (
                                 <span key={index} className="text-[11px] font-mono leading-4 text-zinc-500">
                                   {action}
@@ -233,10 +233,10 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                       className={cn('pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px]', RAIL_EDGE)}
                     />
                     <div className="flex items-start gap-2.5 pb-1">
-                      <div className="pt-0.5 select-none">
+                      <div className="flex h-[18px] shrink-0 items-center justify-center select-none">
                         <PauseCircle className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                       </div>
-                      <div className="flex-1 min-w-0 flex flex-col pt-0.5">
+                      <div className="flex-1 min-w-0 flex flex-col">
                         <span className="text-[13px] font-medium leading-[18px] text-zinc-600 dark:text-zinc-400">
                           {turnLimit.reason === 'time'
                             ? 'Stopped on the time limit'
