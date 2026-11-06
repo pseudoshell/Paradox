@@ -14,6 +14,11 @@ import {
 import { createChatStreamResponse } from './_lib/stream-response';
 import { buildChatSystemPrompt } from './_lib/system-prompt';
 import { buildChatTools } from './_lib/tools';
+import { createTurnAttachments } from '@/lib/chat-attachments/turn-attachments';
+import type { ProductId } from '@/lib/cloud/ids';
+import { publishAssistantFile } from '@/lib/files/assistant-file.server';
+import { describeSharedFile } from '@/lib/sandbox/attachments';
+import type { ShareFileRequest } from '@/lib/sandbox/tools';
 import { resolveComputerScope } from '@/lib/sandbox/scope.server';
 import type { ChatRequestBody } from './_lib/types';
 import { injectArtifactRequestContext } from './_lib/artifact-context';
@@ -150,6 +155,31 @@ export async function POST(req: Request) {
     streamLogger.logFormattedMessages(formattedMessages);
 
     const computerScope = await resolveComputerScope(effectiveChatId);
+
+    // Files the agent produces are stored against the chat as they are made, so
+    // the tools that hand something back only exist where a message can keep it.
+    const turnAttachments = createTurnAttachments();
+    const shareFile = !isTemporary && computerScope
+      ? async (file: ShareFileRequest) => {
+          const published = await publishAssistantFile({
+            actorContext: security.context,
+            bytes: file.bytes,
+            chatId: (effectiveChatId ?? null) as ProductId | null,
+            filename: file.filename,
+            metadata: file.metadata,
+            mimeType: file.mimeType,
+          });
+          const descriptor = describeSharedFile({
+            fileId: published.fileId,
+            mimeType: published.mimeType,
+            name: published.name,
+            size: published.size,
+          });
+          turnAttachments.add(descriptor);
+          return descriptor;
+        }
+      : undefined;
+
     const {
       tools,
       canUseTools,
@@ -162,6 +192,7 @@ export async function POST(req: Request) {
       connectorInstallationIds,
       modelConfig,
       searchEnabled: requestHeaders.searchEnabled,
+      shareFile,
     });
     const finalSystemPrompt = buildChatSystemPrompt({
       systemPrompt,
@@ -239,6 +270,7 @@ export async function POST(req: Request) {
       providerOptions,
       chatId: effectiveChatId,
       actorContext: security.context,
+      attachments: turnAttachments,
       isTemporary,
       streamId,
       model,

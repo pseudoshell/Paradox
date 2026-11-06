@@ -1,10 +1,12 @@
 import type { ArtifactStreamEvent } from '../artifacts/stream';
+import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 
 export const CHAT_STREAM_PROTOCOL = 'paradox-sse-json-v1';
 
 export type ChatStreamEvent =
   | { type: 'content'; content: string; id?: string | number }
   | { type: 'artifact'; artifact: ArtifactStreamEvent; id?: string | number }
+  | { type: 'attachment'; attachment: SharedFileDescriptor; id?: string | number }
   | { type: 'done'; messageId?: string; position?: number; id?: string | number }
   | { type: 'error'; error: string; id?: string | number };
 
@@ -32,6 +34,20 @@ function isArtifactStreamEvent(value: unknown): value is ArtifactStreamEvent {
   }
 }
 
+function isSharedFileDescriptor(value: unknown): value is SharedFileDescriptor {
+  if (!value || typeof value !== 'object') return false;
+  const file = value as Record<string, unknown>;
+  return (
+    typeof file.fileId === 'string'
+    && typeof file.name === 'string'
+    && typeof file.mimeType === 'string'
+    && typeof file.size === 'number'
+    && Number.isFinite(file.size)
+    && file.size >= 0
+    && typeof file.category === 'string'
+  );
+}
+
 function findFrameBoundary(buffer: string): { index: number; length: number } | null {
   const lfIndex = buffer.indexOf(FRAME_SEPARATOR);
   const crlfIndex = buffer.indexOf('\r\n\r\n');
@@ -57,6 +73,14 @@ export function encodeChatStreamArtifact(
 ): string {
   const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
   return `${idPrefix}event: artifact\ndata: ${JSON.stringify(artifact)}${FRAME_SEPARATOR}`;
+}
+
+export function encodeChatStreamAttachment(
+  attachment: SharedFileDescriptor,
+  options?: { id?: number | string },
+): string {
+  const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: attachment\ndata: ${JSON.stringify(attachment)}${FRAME_SEPARATOR}`;
 }
 
 export function encodeChatStreamError(
@@ -103,6 +127,10 @@ function parseFrame(frame: string): ChatStreamEvent | null {
   if (eventType === 'artifact') {
     if (!isArtifactStreamEvent(parsed)) throw new Error('Invalid artifact stream frame');
     return { type: 'artifact', artifact: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
+  }
+  if (eventType === 'attachment') {
+    if (!isSharedFileDescriptor(parsed)) throw new Error('Invalid chat stream attachment frame');
+    return { type: 'attachment', attachment: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
   }
   if (eventType === 'done') {
     if (typeof parsed === 'object' && parsed !== null) {

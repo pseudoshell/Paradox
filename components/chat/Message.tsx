@@ -64,6 +64,7 @@ const MessageComponent = ({
       onBranchOff={onBranchOff}
       chatId={chatId}
       messageId={message.id}
+      attachments={message.attachments}
     />
   );
 };
@@ -74,6 +75,7 @@ export const Message = memo(MessageComponent, (previous, next) => (
   && previous.message.role === next.message.role
   && previous.message.position === next.message.position
   && previous.message.model === next.message.model
+  && previous.message.attachments === next.message.attachments
   && previous.index === next.index
   && previous.isLatest === next.isLatest
   && previous.isStreaming === next.isStreaming

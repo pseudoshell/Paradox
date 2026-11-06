@@ -25,6 +25,7 @@ import { cancelCloudRun, streamCloudRunEvents } from '@/lib/runs/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 
+import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import type { ChatMessage } from '../_lib/types';
 
 
@@ -356,6 +357,22 @@ export function useChatStreaming({
         if (!previous) return { id: assistantMessageId, role: 'assistant', content: '', model: modelId };
         return { ...previous, model: modelId };
       });
+
+      // Files the agent shares arrive as they are produced, so a screenshot
+      // lands in the message while the turn is still writing.
+      const streamedAttachments: SharedFileDescriptor[] = [];
+      const handleStreamedAttachment = (attachment: SharedFileDescriptor) => {
+        if (!isCurrentAuthGeneration(requestGeneration)) return;
+        if (streamedAttachments.some((file) => file.fileId === attachment.fileId)) return;
+        streamedAttachments.push(attachment);
+        setStreamingMessage(previous => {
+          const attachments = [...streamedAttachments];
+          if (!previous) {
+            return { id: assistantMessageId, role: 'assistant', content: '', model: modelId, attachments };
+          }
+          return { ...previous, attachments };
+        });
+      };
       let completionResult: { messageId?: string; position?: number } | void = undefined;
 
       if (isResearch && chatId && !isEphemeral) {
@@ -453,6 +470,7 @@ export function useChatStreaming({
               undefined,
               isEphemeral,
               chatId,
+              { onAttachmentEvent: handleStreamedAttachment },
             );
           } else {
             throw researchErr;
@@ -493,6 +511,7 @@ export function useChatStreaming({
           undefined,
           isEphemeral,
           chatId,
+          { onAttachmentEvent: handleStreamedAttachment },
         );
       }
 
@@ -531,6 +550,7 @@ export function useChatStreaming({
           position: nextPos,
           role: 'assistant' as const,
           model: modelId,
+          ...(streamedAttachments.length > 0 ? { attachments: [...streamedAttachments] } : {}),
         }];
         if (chatId && !isEphemeral) {
           setChatMemoryCache(chatId, {
@@ -567,6 +587,9 @@ export function useChatStreaming({
                   role: 'assistant',
                   content: finalContent,
                   modelId,
+                  ...(streamedAttachments.length > 0
+                    ? { attachmentDescriptors: [...streamedAttachments] as unknown as Record<string, unknown>[] }
+                    : {}),
                 });
                 if (!isCurrentAuthGeneration(requestGeneration)) return;
                 serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
@@ -594,10 +617,12 @@ export function useChatStreaming({
                 .equals(chatId)
                 .reverse()
                 .first();
+              const sharedFiles = streamedAttachments.length > 0 ? [...streamedAttachments] : undefined;
               if (existing && existing.role === 'assistant' && !existing.content) {
                 await db.messages.update(existing.id!, {
                   content: finalContent,
                   model: modelId,
+                  ...(sharedFiles ? { attachments: sharedFiles } : {}),
                 });
               } else if (
                 !existing ||
@@ -610,6 +635,7 @@ export function useChatStreaming({
                   createdAt: Date.now(),
                   role: 'assistant',
                   model: modelId,
+                  ...(sharedFiles ? { attachments: sharedFiles } : {}),
                 });
               }
             } catch {

@@ -5,6 +5,7 @@ import {
 } from '@/lib/streaming/chat-stream-protocol';
 import { isPageUnloading } from '@/lib/client-unload';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
+import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
 import type { CloudChatExecutionReference } from '@/lib/chats/execution-contract';
 import {
@@ -38,6 +39,10 @@ export const streamChatContent = async (
   cloudExecution?: CloudChatExecutionReference,
   isTemporary?: boolean,
   chatId?: string,
+  streamOptions?: {
+    /** A file the agent shared on its computer, ready to show mid-turn. */
+    onAttachmentEvent?: (attachment: SharedFileDescriptor) => void;
+  },
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
 
@@ -102,6 +107,8 @@ export const streamChatContent = async (
       onToken(event.content);
     } else if (event.type === 'artifact') {
       onArtifactEvent?.(event.artifact);
+    } else if (event.type === 'attachment') {
+      streamOptions?.onAttachmentEvent?.(event.attachment);
     } else if (event.type === 'done') {
       serverCompletion = { messageId: event.messageId, position: event.position };
       isStreamDone = true;

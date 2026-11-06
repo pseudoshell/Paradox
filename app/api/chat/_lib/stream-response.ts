@@ -36,6 +36,7 @@ import {
 } from './source-utils';
 import type { SearchResultData } from './types';
 import { streamArtifactDocument } from './artifact-writer';
+import { encodeChatStreamAttachment } from '@/lib/streaming/chat-stream-protocol';
 import {
   publishStreamChunk,
   publishStreamChunks,
@@ -43,12 +44,17 @@ import {
   abortStreamPublishing,
   encodeDoneFrame,
 } from '@/lib/streaming/paradox-resumable-stream.server';
+import type { TurnAttachments } from '@/lib/chat-attachments/turn-attachments';
+import { attachFilesToMessage, releaseUnattachedFiles } from '@/lib/files/message-attachments.server';
+import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
 import { parseAppendMessageCommand } from '@/lib/chats/validation';
 import { createProductId } from '@/lib/cloud/ids';
 
 interface CreateChatStreamResponseOptions {
   abortSignal?: AbortSignal;
+  /** The files this turn shares, so they reach the reader as they are produced. */
+  attachments?: TurnAttachments;
   result: any;
   aiModel: any;
   formattedMessages: any[];
@@ -89,6 +95,7 @@ export function createChatStreamResponse({
   streamId,
   model,
   onStreamFinished,
+  attachments,
 }: CreateChatStreamResponseOptions): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -137,6 +144,30 @@ export function createChatStreamResponse({
         safeEnqueue(encodeChatStreamContent(content));
       const emitArtifact = (artifact: ArtifactStreamEvent) =>
         safeEnqueue(encodeChatStreamArtifact(artifact));
+      const emitAttachment = (attachment: SharedFileDescriptor) =>
+        safeEnqueue(encodeChatStreamAttachment(attachment));
+      attachments?.setEmitter(emitAttachment);
+
+      /**
+       * Binds the files shared during the turn to the message that carries
+       * them. Best effort: a file that misses the bind stays unbound and is
+       * cleaned up with its reservation, which must never fail the answer.
+       */
+      const persistSharedFiles = async (messageId?: string | null) => {
+        const descriptors = attachments?.list ?? [];
+        if (!messageId || descriptors.length === 0) return;
+        if (isTemporary || !isUuidChatId || !actorContext || !chatId) return;
+        try {
+          await attachFilesToMessage({
+            actorContext,
+            chatId,
+            descriptors,
+            messageId,
+          });
+        } catch (error) {
+          console.warn('[CHAT] Shared files were not attached to the message:', error);
+        }
+      };
       const emitComment = (label: string, paddingLength = 0) =>
         safeEnqueue(encodeChatStreamComment(label, paddingLength));
 
@@ -646,6 +677,7 @@ export function createChatStreamResponse({
             );
             persistedMessageId = (receipt as any)?.outputMessageId;
             persistedPosition = (receipt as any)?.outputMessagePosition;
+            await persistSharedFiles(persistedMessageId);
           } catch (persistenceError) {
             console.error('[CHAT] Completion persistence failed:', persistenceError);
             safeEnqueue(encodeChatStreamError('The response completed, but could not be saved.'));
@@ -666,6 +698,7 @@ export function createChatStreamResponse({
               const saved = await chatMessageRepository.appendMessage(actorContext, command);
               persistedMessageId = saved.id;
               persistedPosition = saved.position;
+              await persistSharedFiles(saved.id);
               console.log(
                 `[CHAT Server] Persisted completed assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
               );
@@ -673,6 +706,13 @@ export function createChatStreamResponse({
               console.warn('[CHAT Server] Failed to persist assistant message to cloud:', saveErr);
             }
           }
+        }
+
+        if (!persistedMessageId && attachments && attachments.list.length > 0 && actorContext) {
+          await releaseUnattachedFiles({
+            actorContext,
+            descriptors: attachments.list,
+          }).catch(() => undefined);
         }
 
         safeEnqueue(
@@ -714,6 +754,7 @@ export function createChatStreamResponse({
                 const saved = await chatMessageRepository.appendMessage(actorContext, command);
                 persistedMessageId = saved.id;
                 persistedPosition = saved.position;
+                await persistSharedFiles(saved.id);
                 console.log(
                   `[CHAT Server] Persisted interrupted assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
                 );

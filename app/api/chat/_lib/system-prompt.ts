@@ -108,10 +108,11 @@ Use it whenever the answer is better computed than recalled: maths over real dat
 
 - run_code runs a shell command and returns its exit code, stdout and stderr. Commands time out after two minutes unless you ask for longer, so start a server in the background and read its log rather than waiting on it.
 - write_file and read_file take text. Keep paths inside /data/home.
+- share_file hands a file from /data/home to the chat, where the user can open or download it. A result they will open, such as a .xlsx, .pdf, .csv, .png or .zip, is shared this way once: create it on the computer, then share it. Files have to be under 10 MB.
+- screenshot captures a page or your own desktop and shares the image. Give it a URL to show what a site looks like; leave the URL out to show the desktop.
 - Say what you did in one short sentence before the result, not a transcript of every command.
 - When a command fails, read stderr and fix the command before trying again. Do not repeat an identical failing command.
-- The computer can reach the network. Never mine cryptocurrency, never send unsolicited messages, and never run anything you would not run on the user's own laptop.
-- A result the user will open, such as a .xlsx, .pdf or .zip, is an artifact: create the file on the computer, then hand it back rather than describing it.`;
+- The computer can reach the network. Never mine cryptocurrency, never send unsolicited messages, and never run anything you would not run on the user's own laptop.`;
 
 interface BuildSystemPromptOptions {
   systemPrompt?: string;

@@ -4,7 +4,7 @@ import {
   createArtifactDocumentTool,
 } from '@/lib/artifacts/tool';
 import type { ModelConfig } from '@/lib/models';
-import { createComputerTools } from '@/lib/sandbox/tools';
+import { createComputerTools, type ComputerToolOptions } from '@/lib/sandbox/tools';
 import type { ComputerScope } from '@/lib/sandbox/types';
 import { requireServerActorContext } from '@/lib/auth/server';
 import type { ProductId } from '@/lib/cloud/ids';
@@ -32,6 +32,8 @@ interface BuildChatToolsOptions {
   connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
   searchEnabled: boolean;
+  /** Publishes bytes the computer produces as a file the chat can show. */
+  shareFile?: ComputerToolOptions['shareFile'];
 }
 
 interface ChatToolsResult {
@@ -153,6 +155,7 @@ export async function buildChatTools({
   connectorInstallationIds,
   modelConfig,
   searchEnabled,
+  shareFile,
 }: BuildChatToolsOptions): Promise<ChatToolsResult> {
   const resolvedSearchKeys = resolvePlatformSearchKeys();
   const canUseSearchTools =
@@ -171,7 +174,9 @@ export async function buildChatTools({
     tools.mapWebsite = createMapWebsiteTool(resolvedSearchKeys);
   }
   if (canCreateArtifacts) tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
-  if (canUseComputer && computerScope) Object.assign(tools, createComputerTools(computerScope));
+  if (canUseComputer && computerScope) {
+    Object.assign(tools, createComputerTools(computerScope, { shareFile }));
+  }
   await bindMcpTools(tools, connectorInstallationIds, modelConfig);
 
   return {

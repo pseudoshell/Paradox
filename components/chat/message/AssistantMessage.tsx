@@ -8,8 +8,10 @@ import { MessageMarkdown } from './markdown-renderer';
 import { MessageActions } from './MessageActions';
 import { ParadoxTaskTimeline } from './ParadoxTaskTimeline';
 import { SearchStatus } from './SearchStatus';
+import { AssistantAttachments } from './AssistantAttachments';
 import { DeepResearchReportCard } from '@/components/artifacts/DeepResearchReportCard';
 import { ArtifactDocumentCard } from '@/components/artifacts/ArtifactDocumentCard';
+import type { AttachmentDescriptor } from '@/lib/attachments/types';
 import type { ParsedMessageContent } from './types';
 
 interface Props {
@@ -23,6 +25,7 @@ interface Props {
   onBranchOff?: (index: number, position?: number) => void;
   chatId?: string | null;
   messageId?: number | string;
+  attachments?: AttachmentDescriptor[];
 }
 
 
@@ -37,6 +40,7 @@ export const AssistantMessage = memo(({
   onBranchOff,
   chatId,
   messageId,
+  attachments,
 }: Props) => (
   <div className={cn(
     'px-2 sm:px-4 mb-12 text-foreground message-viewport-contain',
@@ -96,6 +100,11 @@ export const AssistantMessage = memo(({
         messageContent={rawContent}
         messageIndex={index}
       />
+      {attachments && attachments.length > 0 && (
+        <div className="mt-4">
+          <AssistantAttachments attachments={attachments} />
+        </div>
+      )}
       {!isStreaming && parsed.mainContent && (
         <MessageActions
           content={parsed.mainContent}
