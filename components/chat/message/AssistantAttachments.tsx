@@ -2,7 +2,6 @@
 
 import { memo, useCallback, useState } from 'react';
 import {
-  ArrowUpRight,
   Code2,
   FileText,
   Film,
@@ -59,9 +58,9 @@ function labelFor(category: AttachmentDescriptor['category']): string {
 
 /**
  * The files an answer brings back, in the same pill an artifact opens from: a
- * muted icon, the name, a quiet meta line, and an arrow that says it opens
- * something. The bytes are fetched only when a file is opened, so a long chat
- * with many screenshots still loads as fast as a text-only one.
+ * muted icon, the name and a quiet meta line, with no arrow so a row of them
+ * stays quiet under the answer. The bytes are fetched only when a file is
+ * opened, so a long chat with many screenshots loads as fast as a text-only one.
  */
 export const AssistantAttachments = memo(function AssistantAttachments({
   attachments,
@@ -123,7 +122,6 @@ export const AssistantAttachments = memo(function AssistantAttachments({
                   {size && <span className="shrink-0 text-foreground/45">· {size}</span>}
                 </span>
               </span>
-              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
             </button>
           );
         })}
