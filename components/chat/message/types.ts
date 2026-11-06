@@ -1,3 +1,4 @@
+import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import type { ResearchStep } from '@/lib/research/parser';
 import type { ParsedDeepResearchArtifact } from '@/lib/artifacts/deep-research';
 
@@ -50,4 +51,5 @@ export interface ParsedMessageContent {
   steps: ResearchStep[];
   thinking: string;
   toolSteps: string[];
+  turnLimit: TurnLimitNotice | null;
 }

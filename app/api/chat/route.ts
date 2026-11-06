@@ -12,6 +12,8 @@ import {
   readSearchRequestHeaders,
 } from './_lib/providers';
 import { createChatStreamResponse } from './_lib/stream-response';
+import { createStepPruner } from '@/lib/agent-loop/step-pruning';
+import { resolveTurnStepBudget } from '@/lib/agent-loop/turn-budget';
 import { buildChatSystemPrompt } from './_lib/system-prompt';
 import { buildChatTools } from './_lib/tools';
 import { createTurnAttachments } from '@/lib/chat-attachments/turn-attachments';
@@ -202,13 +204,15 @@ export async function POST(req: Request) {
       canUseComputer,
     });
 
+    const turnStepBudget = resolveTurnStepBudget({ canUseComputer, canUseTools });
+
     const toolsConfig =
       Object.keys(tools).length > 0
         ? {
             tools,
             toolChoice: 'auto' as const,
-            maxSteps: 5,
-            stopWhen: stepCountIs(5),
+            stopWhen: stepCountIs(turnStepBudget),
+            prepareStep: createStepPruner(),
             onStepFinish: ({ text, toolCalls, toolResults, finishReason }: any) => {
               console.log(
                 `[CHAT Step Finish] reason=${finishReason}, textLength=${text?.length || 0}, toolCalls=${toolCalls?.length || 0}, toolResults=${toolResults?.length || 0}`,
@@ -218,7 +222,7 @@ export async function POST(req: Request) {
         : {};
 
     console.log(
-      `[CHAT] Starting streamText with tools: ${Object.keys(toolsConfig).join(', ') || 'none'}`,
+      `[CHAT] Starting streamText with tools: ${Object.keys(toolsConfig).join(', ') || 'none'} (step budget ${turnStepBudget})`,
     );
 
     const providerOptions = buildProviderOptions(modelConfig, model, canUseTools);
@@ -274,6 +278,7 @@ export async function POST(req: Request) {
       isTemporary,
       streamId,
       model,
+      turnStepBudget,
       abortSignal: turnAbortController.signal,
       onStreamFinished: async () => {
         try {

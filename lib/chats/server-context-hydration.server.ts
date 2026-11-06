@@ -22,6 +22,7 @@ const RESEARCH_TIME_REGEX = /<researchTime>[\d\.]+<\/researchTime>/g;
 const THINKING_TIME_REGEX = /<thinkingTime>[\d\.]+<\/thinkingTime>/g;
 const RESEARCH_BLOCKS_REGEX = /```deepresearch[\s\S]*?```/g;
 const RESEARCH_STEPS_REGEX = /<research-step[\s\S]*?\/>/g;
+const TURN_LIMIT_MARKER_REGEX = /<turn-limit steps="\d+" budget="\d+" \/>/g;
 const THINK_BLOCK_REGEX = /<think>[\s\S]*?<\/think>/g;
 
 /**
@@ -35,7 +36,8 @@ function pruneInternalAssistantTags(content: string): string {
     .replace(RESEARCH_TIME_REGEX, '')
     .replace(THINKING_TIME_REGEX, '')
     .replace(RESEARCH_BLOCKS_REGEX, '')
-    .replace(RESEARCH_STEPS_REGEX, '');
+    .replace(RESEARCH_STEPS_REGEX, '')
+    .replace(TURN_LIMIT_MARKER_REGEX, '');
 
   if (cleaned.includes('</think>')) {
     cleaned = cleaned.replace(THINK_BLOCK_REGEX, '').trim();

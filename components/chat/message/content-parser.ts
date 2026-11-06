@@ -1,6 +1,10 @@
 import type { ResearchStep } from '../../../lib/research/parser.ts';
 import { normalizeSourceCollection } from '../../../lib/research/source-normalization.ts';
 import { decodeSearchTaskMarkerAttribute } from '../../../lib/streaming/search-task-stream.ts';
+import {
+  parseTurnLimitMarkers,
+  type TurnLimitNotice,
+} from '../../../lib/agent-loop/turn-budget.ts';
 import type { SearchData, SearchResult } from './types.ts';
 
 export function processThinkingContent(content: string) {
@@ -118,16 +122,22 @@ export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoadin
 
 export function extractSearchData(content: string) {
   const { searchData, cleanContent: contentWithoutResults } = parseSearchResultsBlocks(content);
-  const { searchLoadingQuery, toolSteps, cleanContent: finalCleanContent } =
+  const { searchLoadingQuery, toolSteps, cleanContent: contentWithoutMarkers } =
     parseSearchLoadingBlocks(contentWithoutResults);
+  const { turnLimit, cleanContent: finalCleanContent } =
+    parseTurnLimitMarkers(contentWithoutMarkers);
 
   return {
     searchLoadingQuery,
     searchData,
     toolSteps,
+    turnLimit,
     cleanContent: finalCleanContent.trim(),
   };
 }
+
+/** The pause marker a turn carries when its step budget ended the work. */
+export type { TurnLimitNotice };
 
 export function areStepsEqual(first: ResearchStep, second: ResearchStep): boolean {
   if (first.type !== second.type || first.status !== second.status

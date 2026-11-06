@@ -1,5 +1,6 @@
 "use client";
 
+import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { useMemo, useRef } from 'react';
 import { parseDeepResearchArtifact } from '@/lib/artifacts/deep-research';
 import { parseArtifactReferences } from '@/lib/artifacts/reference';
@@ -40,6 +41,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
     let searchLoadingQuery: string | null = null;
     let parsedSearchData: SearchData | null = null;
     let toolSteps: string[] = [];
+    let turnLimit: TurnLimitNotice | null = null;
     if (isDeepResearch) {
       const researchStream = parseResearchStream(mainContent);
       parsedSteps = researchStream.steps;
@@ -53,6 +55,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
       searchLoadingQuery = streamData.searchLoadingQuery;
       parsedSearchData = streamData.searchData;
       toolSteps = streamData.toolSteps;
+      turnLimit = streamData.turnLimit;
       mainContent = extractSearchData(mainContent).cleanContent;
     }
 
@@ -80,6 +83,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
       searchLoadingQuery,
       searchData,
       toolSteps,
+      turnLimit,
       mainContent,
       researchTime,
       artifact: artifactEnvelope.artifact,

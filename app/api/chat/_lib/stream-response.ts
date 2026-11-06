@@ -46,6 +46,7 @@ import {
 } from '@/lib/streaming/paradox-resumable-stream.server';
 import type { TurnAttachments } from '@/lib/chat-attachments/turn-attachments';
 import { attachFilesToMessage, releaseUnattachedFiles } from '@/lib/files/message-attachments.server';
+import { formatTurnLimitMarker, isTurnBudgetExhausted } from '@/lib/agent-loop/turn-budget';
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
 import { parseAppendMessageCommand } from '@/lib/chats/validation';
@@ -66,6 +67,8 @@ interface CreateChatStreamResponseOptions {
   isTemporary?: boolean;
   streamId?: string;
   model?: string;
+  /** The step budget the loop ran under, so exhaustion can be reported. */
+  turnStepBudget?: number;
   onStreamFinished?: () => Promise<void>;
 }
 
@@ -94,6 +97,7 @@ export function createChatStreamResponse({
   isTemporary,
   streamId,
   model,
+  turnStepBudget,
   onStreamFinished,
   attachments,
 }: CreateChatStreamResponseOptions): Response {
@@ -491,6 +495,26 @@ export function createChatStreamResponse({
 
         if (hasThinkingStarted) {
           emit('</think>');
+        }
+
+        // The loop can end with the model still asking for tools, which means
+        // the step budget ended the turn mid-work. Say so on the message rather
+        // than letting the timeline claim the task completed.
+        if (turnStepBudget !== undefined) {
+          const [finishReason, steps] = await Promise.all([
+            result.finishReason,
+            result.steps,
+          ]);
+          if (isTurnBudgetExhausted(finishReason)) {
+            const marker = formatTurnLimitMarker({
+              budget: turnStepBudget,
+              steps: steps.length,
+            });
+            emit(`\n\n${marker}`);
+            console.log(
+              `[CHAT] Turn stopped at the ${turnStepBudget}-step budget after ${steps.length} steps.`,
+            );
+          }
         }
 
         if (orderedCitationUrls.size > 0 || harvestedSourcesMap.size > 0) {

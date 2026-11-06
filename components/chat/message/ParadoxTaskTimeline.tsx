@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Globe, Network, Search, Terminal } from 'lucide-react';
+import { ChevronDown, Globe, Network, PauseCircle, Search, Terminal } from 'lucide-react';
+import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
@@ -15,13 +16,16 @@ const RAIL_EDGE = 'border-b-2 border-l-2 border-zinc-300 dark:border-zinc-600';
 interface Props {
   steps: string[];
   isStreaming: boolean;
+  /** Set when the turn's step budget ended the work before the model was done. */
+  turnLimit?: TurnLimitNotice | null;
 }
 
-export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
+export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Props) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
   useEffect(() => {
     if (isStreaming) setIsCollapsed(false);
   }, [isStreaming]);
+  const showsPause = Boolean(turnLimit) && !isStreaming;
   const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
@@ -120,7 +124,11 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
           !isStreaming && 'text-foreground',
         )}>
           <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
-            {isStreaming ? 'Running Paradox task...' : 'Paradox task complete'}
+            {isStreaming
+              ? 'Running Paradox task...'
+              : turnLimit
+                ? 'Paradox task paused'
+                : 'Paradox task complete'}
           </span>
           <span className="text-xs font-normal text-zinc-500">
             ({steps.length} {steps.length === 1 ? 'action' : 'actions'})
@@ -158,7 +166,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                         : group.type === 'code' ? Terminal : Search;
                     icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                   }
-                const isLast = groupIndex === groupedSteps.length - 1;
+                const isLast = groupIndex === groupedSteps.length - 1 && !showsPause;
                 return (
                   <motion.div
                     key={group.key}
@@ -210,6 +218,35 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming }: Props) => {
                   </motion.div>
                 );
                 })}
+              </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {showsPause && turnLimit && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                    className="relative"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn('pointer-events-none absolute -left-3 top-0 h-2.5 w-3 rounded-bl-[10px]', RAIL_EDGE)}
+                    />
+                    <div className="flex items-start gap-2.5 pb-1">
+                      <div className="pt-0.5 select-none">
+                        <PauseCircle className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      </div>
+                      <div className="flex-1 min-w-0 flex flex-col pt-0.5">
+                        <span className="text-[13px] font-medium leading-[18px] text-zinc-600 dark:text-zinc-400">
+                          Stopped at the {turnLimit.budget}-action limit
+                        </span>
+                        <span className="text-[11px] leading-4 text-zinc-500">
+                          Send “continue” and it picks up where it left off.
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
               </AnimatePresence>
             </div>
           </motion.div>
