@@ -1,11 +1,46 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import {
+  DEFAULT_SHARE_MIME_TYPE,
+  MAX_SHARE_BYTES,
+  SCREENSHOT_FILE_NAME,
+  SCREENSHOT_MIME_TYPE,
+  fileNameFromPath,
+  formatByteSize,
+  inferMimeType,
+  isCapturableUrl,
+  type SharedFileDescriptor,
+} from './attachments';
 import type { MachineHandle } from './client.server';
 import { readSandboxConfig } from './config';
 import { isSandboxFailure, sandboxFailure, type SandboxFailure } from './errors';
-import { firstLine, resolveSandboxPath, truncateOutput } from './paths';
+import { SANDBOX_HOME, firstLine, resolveSandboxPath, truncateOutput } from './paths';
 import { getComputer } from './service.server';
 import type { ComputerScope } from './types';
+
+/** Bytes the computer produced, ready to become a file on the message. */
+export interface ShareFileRequest {
+  bytes: Uint8Array;
+  filename: string;
+  metadata: Record<string, unknown>;
+  mimeType: string;
+  source: 'file' | 'screenshot';
+}
+
+export interface ComputerToolOptions {
+  /**
+   * Publishes produced bytes as a file the chat can show and returns the
+   * descriptor the message carries. Files that hand something back are only
+   * registered when this is supplied, so a chat that cannot store files never
+   * offers the model a tool that would fail.
+   */
+  shareFile?: (file: ShareFileRequest) => Promise<SharedFileDescriptor | null>;
+}
+
+const SHARE_UNAVAILABLE = {
+  error: 'Sharing files is not available in this chat.',
+  errorCode: 'sharing_unavailable',
+} as const;
 
 interface CommandResultLike {
   exitCode: number;
@@ -42,8 +77,12 @@ function readCommandResult(error: unknown): CommandResultLike | null {
  * reach it comes back as a result the model can read rather than a thrown
  * error that would end the turn.
  */
-export function createComputerTools(scope: ComputerScope) {
+export function createComputerTools(
+  scope: ComputerScope,
+  options: ComputerToolOptions = {},
+) {
   const config = readSandboxConfig();
+  const shareFile = options.shareFile;
 
   const withMachine = async <T>(
     operation: (machine: MachineHandle) => Promise<T>,
@@ -174,7 +213,212 @@ export function createComputerTools(scope: ComputerScope) {
         });
       },
     }),
+
+    share_file: tool({
+      description:
+        'Share a file from your own computer into the chat, so the person can open or download it. Use it for anything they asked to see: a chart, a PDF, a CSV, an image. The file stays on the computer as well.',
+      inputSchema: z.object({
+        path: z.string().min(1).max(512).describe('The file to share, such as /data/home/report.pdf.'),
+      }),
+      execute: async ({ path }: { path: string }) => {
+        const target = resolveSandboxPath(path);
+        if (!target.ok) return { error: target.reason, path };
+        if (!shareFile) return { path: target.path, ...SHARE_UNAVAILABLE };
+
+        return withMachine(async (machine) => {
+          try {
+            // `stat` refuses a missing path by exiting non-zero, and the client
+            // turns that into a thrown error, so the result is read either way.
+            let statOutput: string;
+            try {
+              const stat = await machine.commands.run(
+                `stat -c '%F|%s' -- ${JSON.stringify(target.path)}`,
+                { cwd: SANDBOX_HOME, timeoutMs: 20_000 },
+              );
+              statOutput = stat.stdout.trim();
+            } catch (error) {
+              const result = readCommandResult(error);
+              if (result) {
+                return { error: 'There is no file at that path.', errorCode: 'file_not_found', path: target.path };
+              }
+              throw error;
+            }
+
+            const [kind, rawSize] = statOutput.split('|');
+            if (!kind?.toLowerCase().includes('regular')) {
+              return { error: 'That path is not a file.', errorCode: 'not_a_file', path: target.path };
+            }
+
+            const size = Number.parseInt(rawSize ?? '', 10);
+            if (!Number.isSafeInteger(size) || size < 0) {
+              return { error: 'That path is not a file.', errorCode: 'not_a_file', path: target.path };
+            }
+            if (size === 0) {
+              return { error: 'That file is empty.', errorCode: 'empty_file', path: target.path };
+            }
+            if (size > MAX_SHARE_BYTES) {
+              return {
+                error: `That file is ${formatByteSize(size)} and a chat can take ${formatByteSize(MAX_SHARE_BYTES)}. Split it or trim it first.`,
+                errorCode: 'file_too_large',
+                path: target.path,
+                size,
+              };
+            }
+
+            const bytes = await machine.files.read(target.path, { format: 'bytes' });
+            const name = fileNameFromPath(target.path);
+            const descriptor = await shareFile({
+              bytes,
+              filename: name,
+              metadata: { path: target.path, source: 'file' },
+              mimeType: inferMimeType(name),
+              source: 'file',
+            });
+            if (!descriptor) {
+              return { error: 'The file could not be added to the chat.', errorCode: 'share_failed', path: target.path };
+            }
+
+            return {
+              mimeType: descriptor.mimeType,
+              name: descriptor.name,
+              path: target.path,
+              shared: true,
+              size: descriptor.size,
+            };
+          } catch (error) {
+            const failure = isSandboxFailure(error) ? error : sandboxFailure('computer_unavailable');
+            return { path: target.path, ...failureResult(failure) };
+          }
+        });
+      },
+    }),
+
+    screenshot: tool({
+      description:
+        'Take a screenshot and share it in the chat. Give a url to open that page in a browser on your computer and capture it; leave it out to capture your own desktop. Use it to show what a site looks like or what you are working on.',
+      inputSchema: z.object({
+        height: z.number().int().min(240).max(1080).optional().describe('Capture height in pixels. Defaults to 800.'),
+        url: z
+          .string()
+          .min(1)
+          .max(2_000)
+          .optional()
+          .describe('An http or https page to capture. Omit it to capture the desktop instead.'),
+        width: z.number().int().min(320).max(1920).optional().describe('Capture width in pixels. Defaults to 1280.'),
+      }),
+      execute: async ({ url, width, height }: { url?: string; width?: number; height?: number }) => {
+        if (!shareFile) return { ...SHARE_UNAVAILABLE };
+        if (url !== undefined && !isCapturableUrl(url)) {
+          return { error: 'Only http and https pages can be captured.', errorCode: 'invalid_url', url };
+        }
+
+        const captureWidth = width ?? 1280;
+        const captureHeight = height ?? 800;
+
+        return withMachine(async (machine) => {
+          try {
+            const capture = url
+              ? await capturePage(machine, url, captureWidth, captureHeight)
+              : await captureDesktop(machine, captureWidth, captureHeight);
+            if ('error' in capture) return capture;
+
+            const descriptor = await shareFile({
+              bytes: capture.bytes,
+              filename: SCREENSHOT_FILE_NAME,
+              metadata: url ? { source: 'page', url } : { source: 'desktop' },
+              mimeType: SCREENSHOT_MIME_TYPE,
+              source: 'screenshot',
+            });
+            if (!descriptor) {
+              return { error: 'The screenshot could not be added to the chat.', errorCode: 'share_failed' };
+            }
+
+            return {
+              height: captureHeight,
+              mimeType: descriptor.mimeType,
+              name: descriptor.name,
+              shared: true,
+              size: descriptor.size,
+              source: url ? 'page' : 'desktop',
+              url: url ?? null,
+              width: captureWidth,
+            };
+          } catch (error) {
+            const failure = isSandboxFailure(error) ? error : sandboxFailure('computer_unavailable');
+            return { ...failureResult(failure) };
+          }
+        });
+      },
+    }),
   } as const;
+}
+
+interface CapturedImage {
+  bytes: Uint8Array;
+}
+
+/**
+ * Renders a page with the browser already installed on the machine and reads
+ * the PNG back. The temporary file lives in /tmp and is removed either way, so
+ * a turn that screenshots a dozen pages leaves nothing behind.
+ */
+async function capturePage(
+  machine: MachineHandle,
+  url: string,
+  width: number,
+  height: number,
+): Promise<CapturedImage | { error: string; errorCode: string }> {
+  const remotePath = `/tmp/paradox-screenshot-${Date.now().toString(36)}.png`;
+  try {
+    const result = await machine.commands.run(
+      [
+        'chromium',
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--hide-scrollbars',
+        '--force-device-scale-factor=1',
+        '--virtual-time-budget=4000',
+        `--window-size=${width},${height}`,
+        `--screenshot=${JSON.stringify(remotePath)}`,
+        JSON.stringify(url),
+      ].join(' '),
+      { cwd: SANDBOX_HOME, timeoutMs: 60_000 },
+    );
+    if (result.exitCode !== 0) {
+      return {
+        error: 'The page could not be rendered. Check the URL and try again.',
+        errorCode: 'capture_failed',
+      };
+    }
+
+    const bytes = await machine.files.read(remotePath, { format: 'bytes' });
+    if (bytes.byteLength === 0) {
+      return { error: 'The screenshot came back empty.', errorCode: 'capture_failed' };
+    }
+    return { bytes };
+  } finally {
+    await machine.commands
+      .run(`rm -f -- ${JSON.stringify(remotePath)}`, { cwd: SANDBOX_HOME, timeoutMs: 15_000 })
+      .catch(() => undefined);
+  }
+}
+
+/** Captures the machine's own desktop, starting it when it is not running. */
+async function captureDesktop(
+  machine: MachineHandle,
+  width: number,
+  height: number,
+): Promise<CapturedImage | { error: string; errorCode: string }> {
+  const status = await machine.desktop.status();
+  if (!status.running) {
+    await machine.desktop.start({ width, height });
+  }
+  const bytes = await machine.desktop.screenshot();
+  if (bytes.byteLength === 0) {
+    return { error: 'The screenshot came back empty.', errorCode: 'capture_failed' };
+  }
+  return { bytes };
 }
 
 function finishRun(command: string, result: CommandResultLike) {

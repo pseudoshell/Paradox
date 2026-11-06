@@ -12,18 +12,28 @@ const LABELS: Record<string, string> = {
   list_files: 'Listing files',
   read_file: 'Reading file',
   run_code: 'Running code',
+  screenshot: 'Taking screenshot',
+  share_file: 'Sharing file',
   write_file: 'Writing file',
 };
 
-const STEP_PATTERN = /^Executing (list_files|read_file|run_code|write_file)(?:: (.*?))?\.{3}$/;
+const STEP_PATTERN = /^Executing (list_files|read_file|run_code|screenshot|share_file|write_file)(?:: (.*?))?\.{3}$/;
 
 export function describeComputerAction(toolName: string, input: unknown): string | null {
   const detail = (input ?? {}) as Record<string, unknown>;
   if (toolName === 'run_code' && typeof detail.command === 'string') {
     return firstLineOf(detail.command);
   }
-  if ((toolName === 'read_file' || toolName === 'write_file' || toolName === 'list_files')
-    && typeof detail.path === 'string') {
+  if (toolName === 'screenshot' && typeof detail.url === 'string') {
+    return detail.url.trim() || null;
+  }
+  if (
+    (toolName === 'read_file'
+      || toolName === 'write_file'
+      || toolName === 'share_file'
+      || toolName === 'list_files')
+    && typeof detail.path === 'string'
+  ) {
     return detail.path.trim() || null;
   }
   return null;
