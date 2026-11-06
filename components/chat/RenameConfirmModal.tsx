@@ -2,7 +2,8 @@ import { useCallback, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Transition } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Edit3, Check, X } from 'lucide-react';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
+import { Edit3, Check } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMobileBackDismiss } from '@/hooks/use-mobile-back-dismiss';
 import { usePreparedEntrance } from '@/hooks/use-prepared-entrance';
@@ -133,27 +134,10 @@ export function RenameConfirmModal({
                 <form onSubmit={handleSubmit} style={{ padding: isMobile ? '10px 16px 16px' : '10px 24px 24px', position: 'relative' }}>
                   {/* Close button */}
                   <DialogPrimitive.Close asChild>
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.9 }}
-                      style={{
-                        position: 'absolute',
-                        top: 8,
-                        right: isMobile ? 16 : 20,
-                        width: 32,
-                        height: 32,
-                        borderRadius: '50%',
-                        background: 'hsl(var(--muted))',
-                        border: 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        color: 'hsl(var(--muted-foreground))',
-                      }}
-                    >
-                      <X size={16} />
-                    </motion.button>
+                    <ModalCloseButton
+                      aria-label="Close"
+                      className="absolute right-4 top-2 sm:right-5"
+                    />
                   </DialogPrimitive.Close>
 
                   {/* Header Title & Subtext */}

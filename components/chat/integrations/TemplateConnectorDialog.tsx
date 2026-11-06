@@ -108,7 +108,7 @@ export function TemplateConnectorDialog({
               <label className="block text-xs font-medium leading-5 tracking-normal text-zinc-700 dark:text-zinc-300">
                 Server endpoint URL
               </label>
-              <div className="group relative flex items-center justify-between gap-2 rounded-full border border-zinc-200/80 bg-zinc-100/60 py-1.5 pl-4 pr-1.5 transition-colors hover:border-zinc-300 dark:border-white/[0.07] dark:bg-white/[0.025] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.04]">
+              <div className="group relative flex items-center justify-between gap-2 rounded-full bg-zinc-100/70 py-1.5 pl-4 pr-1.5 transition-colors hover:bg-zinc-200/60 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]">
                 <span className="min-w-0 select-all truncate font-mono text-xs text-zinc-500 transition-colors group-hover:text-zinc-700 dark:text-zinc-400 dark:group-hover:text-zinc-300">
                   {renderedTemplate.url}
                 </span>
@@ -169,13 +169,13 @@ export function TemplateConnectorDialog({
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Authorized scopes
                 </label>
-                <div className="break-all rounded-2xl border border-zinc-200/80 bg-zinc-100/60 p-3.5 font-mono text-xs leading-relaxed text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.025] dark:text-zinc-400">
+                <div className="break-all rounded-2xl bg-zinc-100/60 p-3.5 font-mono text-xs leading-relaxed text-zinc-500 dark:bg-white/[0.03] dark:text-zinc-400">
                   {renderedConnection.scope}
                 </div>
               </div>
             )}
             {renderedConnection && (
-              <div className="space-y-3 border-t border-zinc-200/60 pt-4 dark:border-white/[0.07]">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Available tools</span>
                   <button
@@ -195,7 +195,7 @@ export function TemplateConnectorDialog({
                     <div className="max-h-48 overflow-y-auto pr-1 no-scrollbar pt-0.5 pb-0.5">
                       <div className="flex flex-wrap gap-1.5">
                         {(showAllTools ? renderedConnection.cachedTools : renderedConnection.cachedTools.slice(0, 6)).map(tool => (
-                          <div key={tool.name} className="inline-flex items-center rounded-full border border-zinc-200/80 bg-zinc-100/60 px-3 py-1 font-mono text-xs text-zinc-600 select-none dark:border-white/[0.06] dark:bg-white/[0.025] dark:text-zinc-400">
+                          <div key={tool.name} className="inline-flex items-center rounded-full bg-zinc-100/70 px-3 py-1 font-mono text-xs text-zinc-600 select-none dark:bg-white/[0.04] dark:text-zinc-400">
                             <span>{tool.name}</span>
                           </div>
                         ))}

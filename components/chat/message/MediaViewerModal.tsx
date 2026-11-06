@@ -4,7 +4,6 @@ import { memo, useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
@@ -46,6 +45,18 @@ function formatSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const TOOLBAR_BUTTON =
+  'inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+
+const TOOLBAR_ICON = 'h-[15px] w-[15px]';
+
+/**
+ * The full-size look at one shared file.
+ *
+ * One surface, no inner frames: the header carries the file and its controls,
+ * the body is a flat canvas the media sits on. Nothing inside the modal is
+ * outlined, so the only edges a reader sees are the modal's own.
+ */
 export const MediaViewerModal = memo(function MediaViewerModal({
   isOpen,
   onClose,
@@ -82,118 +93,118 @@ export const MediaViewerModal = memo(function MediaViewerModal({
   const isPdf = category === 'pdf';
 
   const categoryIcon = isImage ? (
-    <ImageIcon className="w-5 h-5 text-blue-500 shrink-0" />
+    <ImageIcon className="h-4 w-4 shrink-0" />
   ) : isVideo ? (
-    <Film className="w-5 h-5 text-purple-500 shrink-0" />
+    <Film className="h-4 w-4 shrink-0" />
   ) : isAudio ? (
-    <Music className="w-5 h-5 text-amber-500 shrink-0" />
+    <Music className="h-4 w-4 shrink-0" />
   ) : category === 'code' ? (
-    <Code2 className="w-5 h-5 text-emerald-500 shrink-0" />
+    <Code2 className="h-4 w-4 shrink-0" />
   ) : (
-    <FileText className="w-5 h-5 text-red-500 shrink-0" />
+    <FileText className="h-4 w-4 shrink-0" />
   );
+
+  const downloadHref = media.url.startsWith('/api/files/')
+    ? media.url.includes('?')
+      ? `${media.url}&download=1`
+      : `${media.url}?download=1`
+    : media.url;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl w-[95vw] sm:w-[90vw] max-h-[92vh] flex flex-col p-0 overflow-hidden bg-background/95 backdrop-blur-md border border-border/60 shadow-2xl rounded-2xl [&>button]:hidden">
-        {/* Header Bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border/50 bg-secondary/15 shrink-0 select-none">
-          <div className="flex items-center gap-3 min-w-0 pr-4">
-            <div className="w-9 h-9 rounded-xl bg-background border border-border/50 flex items-center justify-center shrink-0 shadow-sm">
-              {categoryIcon}
-            </div>
-            <div className="flex flex-col min-w-0">
-              <DialogTitle className="text-sm sm:text-base font-semibold truncate leading-tight">
-                {media.name}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground leading-tight mt-0.5">
-                {category.toUpperCase()} {media.size ? `• ${formatSize(media.size)}` : ''}
-              </DialogDescription>
-            </div>
+      <DialogContent
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        className="flex max-h-[92vh] w-[95vw] max-w-4xl flex-col gap-0 overflow-hidden rounded-[16px] border-0 bg-background p-0 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)] [&>button]:hidden"
+      >
+        <div className="flex h-14 shrink-0 select-none items-center gap-2.5 px-4">
+          <span className="shrink-0 text-muted-foreground">{categoryIcon}</span>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <DialogTitle className="min-w-0 truncate text-[13px] font-medium leading-5 tracking-normal">
+              {media.name}
+            </DialogTitle>
+            <DialogDescription className="shrink-0 text-[12px] leading-5 tracking-normal text-muted-foreground">
+              {category.toUpperCase()}
+              {media.size ? ` · ${formatSize(media.size)}` : ''}
+            </DialogDescription>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Image zoom controls */}
+          <div className="flex shrink-0 items-center gap-0.5">
             {isImage && (
-              <div className="hidden sm:flex items-center gap-1 mr-2 px-1.5 py-0.5 rounded-lg bg-background border border-border/50">
+              <div className="mr-1.5 hidden items-center gap-0.5 sm:flex">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                  className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                  title="Zoom Out"
+                  className={TOOLBAR_BUTTON}
+                  title="Zoom out"
+                  aria-label="Zoom out"
                 >
-                  <ZoomOut className="w-3.5 h-3.5" />
+                  <ZoomOut className={TOOLBAR_ICON} />
                 </button>
-                <span className="text-[11px] font-mono text-muted-foreground px-1 select-none">
+                <span className="min-w-9 select-none text-center text-[11px] tabular-nums text-muted-foreground">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-                  className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                  title="Zoom In"
+                  className={TOOLBAR_BUTTON}
+                  title="Zoom in"
+                  aria-label="Zoom in"
                 >
-                  <ZoomIn className="w-3.5 h-3.5" />
+                  <ZoomIn className={TOOLBAR_ICON} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setRotation((r) => (r + 90) % 360)}
-                  className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors ml-1 border-l border-border/50"
+                  className={TOOLBAR_BUTTON}
                   title="Rotate 90°"
+                  aria-label="Rotate 90 degrees"
                 >
-                  <RotateCw className="w-3.5 h-3.5" />
+                  <RotateCw className={TOOLBAR_ICON} />
                 </button>
               </div>
             )}
 
-            {/* External link */}
             <a
               href={media.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+              className={TOOLBAR_BUTTON}
               title="Open in new tab"
+              aria-label="Open in new tab"
             >
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className={TOOLBAR_ICON} />
             </a>
-
-            {/* Direct download */}
             <a
-              href={
-                media.url.startsWith('/api/files/')
-                  ? media.url.includes('?')
-                    ? `${media.url}&download=1`
-                    : `${media.url}?download=1`
-                  : media.url
-              }
+              href={downloadHref}
               download={media.name}
-              className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+              className={TOOLBAR_BUTTON}
               title="Download file"
+              aria-label="Download file"
             >
-              <Download className="w-4 h-4" />
+              <Download className={TOOLBAR_ICON} />
             </a>
-
-            {/* Close button */}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors ml-1 cursor-pointer"
+              className={cn(TOOLBAR_BUTTON, 'ml-0.5 cursor-pointer hover:bg-foreground/[0.09]')}
               title="Close"
               aria-label="Close"
             >
-              <X className="w-4 h-4" />
+              <X className={TOOLBAR_ICON} />
             </button>
           </div>
         </div>
 
-        {/* Media Viewing Area */}
-        <div className="flex-1 flex items-center justify-center p-4 sm:p-6 overflow-auto bg-black/[0.03] dark:bg-black/40 min-h-[300px] max-h-[75vh]">
+        {/* The canvas sizes to its content up to what the modal can show, so a
+            tall image scrolls inside it instead of being clipped by the modal. */}
+        <div className="max-h-[calc(92vh-3.5rem)] overflow-auto bg-foreground/[0.03] dark:bg-black/30">
+          <div className="flex min-h-[240px] items-center justify-center p-4 sm:p-6">
           {isImage && (
-            <div className="relative flex items-center justify-center w-full h-full min-h-[250px] overflow-hidden">
+            <div className="relative flex h-full min-h-[250px] w-full items-center justify-center">
               {!isLoaded && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="w-7 h-7 animate-spin text-primary" />
-                  <span className="text-xs">Loading high-resolution preview...</span>
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  <span className="text-[12px]">Loading preview…</span>
                 </div>
               )}
               <img
@@ -205,70 +216,72 @@ export const MediaViewerModal = memo(function MediaViewerModal({
                   transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
                 className={cn(
-                  'max-w-full max-h-[70vh] object-contain rounded-lg select-none shadow-sm transition-opacity duration-300',
-                  isLoaded ? 'opacity-100' : 'opacity-0'
+                  'max-h-[68vh] max-w-full select-none object-contain transition-opacity duration-300',
+                  isLoaded ? 'opacity-100' : 'opacity-0',
                 )}
               />
             </div>
           )}
 
           {isVideo && (
-            <div className="flex items-center justify-center w-full h-full">
+            <div className="flex h-full w-full items-center justify-center">
               <video
                 controls
                 autoPlay
                 playsInline
                 src={media.url}
-                className="max-w-full max-h-[70vh] rounded-xl shadow-md outline-none bg-black"
+                className="max-h-[68vh] max-w-full overflow-hidden rounded-[10px] bg-black outline-none"
               />
             </div>
           )}
 
           {isAudio && (
-            <div className="flex flex-col items-center justify-center py-12 px-6 w-full max-w-md bg-secondary/20 rounded-2xl border border-border/50 shadow-sm">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 mb-4">
-                <Music className="w-8 h-8" />
+            <div className="flex w-full max-w-md flex-col items-center justify-center gap-1 px-6 py-12">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-[14px] bg-foreground/[0.05] text-muted-foreground">
+                <Music className="h-7 w-7" />
               </div>
-              <h4 className="text-sm font-semibold truncate max-w-[280px] text-center mb-1">
+              <h4 className="mb-1 max-w-[280px] truncate text-center text-[13px] font-medium">
                 {media.name}
               </h4>
-              <p className="text-xs text-muted-foreground mb-6">
-                {media.size ? formatSize(media.size) : 'Audio Stream'}
+              <p className="mb-6 text-[12px] text-muted-foreground">
+                {media.size ? formatSize(media.size) : 'Audio'}
               </p>
               <audio controls autoPlay src={media.url} className="w-full" />
             </div>
           )}
 
           {isPdf && (
-            <div className="w-full h-[70vh] flex flex-col rounded-xl overflow-hidden border border-border/50 bg-background">
+            <div className="flex h-[68vh] w-full flex-col overflow-hidden rounded-[10px] bg-background">
               <iframe
                 src={media.url}
                 title={media.name}
-                className="w-full h-full border-0"
+                className="h-full w-full border-0"
               />
             </div>
           )}
 
           {!isImage && !isVideo && !isAudio && !isPdf && (
-            <div className="flex flex-col items-center justify-center py-12 px-6 text-center max-w-sm">
-              <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center text-primary mb-4">
-                <FileText className="w-8 h-8" />
+            <div className="flex max-w-sm flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] bg-foreground/[0.05] text-muted-foreground">
+                <FileText className="h-7 w-7" />
               </div>
-              <h4 className="text-base font-semibold mb-1">{media.name}</h4>
-              <p className="text-xs text-muted-foreground mb-6">
-                {category.toUpperCase()} • {media.size ? formatSize(media.size) : 'Ready'}
+              <h4 className="mb-1 text-[13px] font-medium">{media.name}</h4>
+              <p className="mb-6 text-[12px] text-muted-foreground">
+                {category.toUpperCase()}
+                {media.size ? ` · ${formatSize(media.size)}` : ''}
               </p>
               <a
                 href={media.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity shadow-sm"
+                className="inline-flex items-center gap-2 rounded-[9px] bg-foreground/[0.06] px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground/[0.1]"
               >
-                <ExternalLink className="w-4 h-4" />
-                Open Document
+                <ExternalLink className="h-4 w-4" />
+                Open document
               </a>
             </div>
           )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

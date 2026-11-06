@@ -2,12 +2,11 @@
 
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
-import { FloatingIconButton } from '@/components/ui/floating-icon-button';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import { cn } from '@/lib/utils';
 
 export const integrationDialogPanelClass =
-  'w-[92%] max-w-[500px] overflow-hidden rounded-[26px] border border-zinc-200/80 bg-white p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.22)] focus:outline-none focus-visible:outline-none dark:border-white/[0.09] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)]';
+  'w-[92%] max-w-[500px] overflow-hidden rounded-[26px] bg-white p-0 text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.22)] focus:outline-none focus-visible:outline-none dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)]';
 
 export const IntegrationDialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
@@ -56,13 +55,7 @@ export function IntegrationDialogHeader({
           </DialogPrimitive.Description>
         </div>
       </div>
-      <FloatingIconButton
-        onClick={onClose}
-        aria-label={closeLabel}
-        className="h-8 w-8 outline-none focus-visible:ring-2 focus-visible:ring-foreground/15"
-      >
-        <X className="h-3.5 w-3.5" />
-      </FloatingIconButton>
+      <ModalCloseButton onClick={onClose} aria-label={closeLabel} iconSize={15} className="mt-0.5" />
     </div>
   );
 }
@@ -77,7 +70,7 @@ export function IntegrationDialogFooter({
   return (
     <div
       className={cn(
-        'flex items-center justify-end gap-2.5 border-t border-zinc-200/60 px-7 py-4 dark:border-white/[0.07]',
+        'flex items-center justify-end gap-2.5 px-7 pb-6 pt-1',
         className,
       )}
     >
