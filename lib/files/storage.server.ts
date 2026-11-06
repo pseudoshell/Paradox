@@ -24,6 +24,7 @@ import type {
 } from './types';
 
 const STORAGE_READ_TIMEOUT_MS = 30_000;
+const STORAGE_WRITE_TIMEOUT_MS = 60_000;
 const STORAGE_METADATA_TIMEOUT_MS = 10_000;
 
 export class SupabaseFileObjectStorage implements FileObjectStorage {
@@ -102,6 +103,31 @@ export class SupabaseFileObjectStorage implements FileObjectStorage {
       signedUrl: data.signedUrl,
       token: data.token,
     };
+  }
+
+  async writeObject(
+    file: CloudFileRecord,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<void> {
+    assertUploadTarget(file, this.bucket);
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_PRIVATE_FILE_BYTES) {
+      throw new FileStorageError();
+    }
+
+    try {
+      const capability = await this.createUploadCapability(file);
+      const { error } = await withTimeout(
+        createSupabaseAdminClient()
+          .storage.from(this.bucket)
+          .uploadToSignedUrl(capability.path, capability.token, bytes, { contentType }),
+        STORAGE_WRITE_TIMEOUT_MS,
+      );
+      if (error) throw new FileStorageError();
+    } catch (error) {
+      if (error instanceof FileStorageError) throw error;
+      throw new FileStorageError();
+    }
   }
 
   async inspectUpload(file: CloudFileRecord): Promise<StoredFileInspection> {

@@ -74,6 +74,17 @@ export interface FileObjectStorage {
     file: CloudFileRecord,
   ): Promise<StorageUploadCapability>;
   inspectUpload(file: CloudFileRecord): Promise<StoredFileInspection>;
+  /**
+   * Writes the bytes for a reservation already moved to `uploading`, over the
+   * same signed route a browser uses, so a server-side producer (an agent
+   * sharing a file it made) goes through one validation path rather than a
+   * second one.
+   */
+  writeObject(
+    file: CloudFileRecord,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<void>;
 }
 
 export class FileStorageError extends Error {
