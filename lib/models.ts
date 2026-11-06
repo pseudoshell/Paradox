@@ -970,3 +970,19 @@ export function modelSupportsModality(
   const config = typeof configOrId === 'string' ? findModelConfig(configOrId) : configOrId;
   return getModelModalities(config).includes(modality);
 }
+
+/**
+ * The model's context window in tokens, read from the display string the
+ * registry carries ('1M tokens', '128k tokens'). Returns null when the string
+ * is not a size at all, so a caller can decide what to assume instead.
+ */
+export function contextWindowTokens(config?: Pick<ModelConfig, 'contextWindow'> | null): number | null {
+  const text = (config?.contextWindow ?? '').trim();
+  const match = /([\d.,]+)\s*(k|m|b)?/i.exec(text);
+  if (!match) return null;
+  const value = Number.parseFloat(match[1].replace(/,/g, ''));
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = (match[2] ?? '').toLowerCase();
+  const scale = unit === 'k' ? 1_000 : unit === 'm' ? 1_000_000 : unit === 'b' ? 1_000_000_000 : 1;
+  return Math.round(value * scale);
+}

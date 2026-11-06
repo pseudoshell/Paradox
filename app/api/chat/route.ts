@@ -4,7 +4,7 @@ export const maxDuration = 3600; // 1 hour for long-running tool and MCP session
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
 import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
-import { MODELS_REGISTRY } from '@/lib/models';
+import { MODELS_REGISTRY, contextWindowTokens } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
 import {
   buildProviderOptions,
@@ -212,7 +212,9 @@ export async function POST(req: Request) {
             tools,
             toolChoice: 'auto' as const,
             stopWhen: stepCountIs(turnStepBudget),
-            prepareStep: createStepPruner(),
+            prepareStep: createStepPruner({
+              contextTokens: contextWindowTokens(modelConfig) ?? undefined,
+            }),
             onStepFinish: ({ text, toolCalls, toolResults, finishReason }: any) => {
               console.log(
                 `[CHAT Step Finish] reason=${finishReason}, textLength=${text?.length || 0}, toolCalls=${toolCalls?.length || 0}, toolResults=${toolResults?.length || 0}`,
