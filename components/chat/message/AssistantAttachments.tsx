@@ -1,11 +1,18 @@
 'use client';
 
 import { memo, useCallback, useState } from 'react';
-import { Code2, Download, FileText, Film, ImageIcon, Loader2, Music } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Code2,
+  FileText,
+  Film,
+  ImageIcon,
+  Loader2,
+  Music,
+} from 'lucide-react';
 import { MediaViewerModal, type MediaViewerTarget } from './MediaViewerModal';
 import { resolveMediaUrl } from '@/lib/attachments/media-loader';
 import type { AttachmentDescriptor } from '@/lib/attachments/types';
-import { cn } from '@/lib/utils';
 
 interface AssistantAttachmentsProps {
   attachments: readonly AttachmentDescriptor[];
@@ -30,12 +37,12 @@ function categoryOf(attachment: Partial<AttachmentDescriptor>): AttachmentDescri
 
 function iconFor(category: AttachmentDescriptor['category']) {
   switch (category) {
-    case 'image': return <ImageIcon className="w-4 h-4 text-blue-500 shrink-0" />;
-    case 'video': return <Film className="w-4 h-4 text-purple-500 shrink-0" />;
-    case 'audio': return <Music className="w-4 h-4 text-amber-500 shrink-0" />;
-    case 'code': return <Code2 className="w-4 h-4 text-emerald-500 shrink-0" />;
-    case 'pdf': return <FileText className="w-4 h-4 text-red-500 shrink-0" />;
-    default: return <FileText className="w-4 h-4 text-zinc-500 shrink-0" />;
+    case 'image': return ImageIcon;
+    case 'video': return Film;
+    case 'audio': return Music;
+    case 'code': return Code2;
+    case 'pdf': return FileText;
+    default: return FileText;
   }
 }
 
@@ -51,9 +58,10 @@ function labelFor(category: AttachmentDescriptor['category']): string {
 }
 
 /**
- * The files an answer brings back: a chip per file, streaming the bytes only
- * when someone opens one, so a long chat with many screenshots still loads as
- * fast as a text-only one.
+ * The files an answer brings back, in the same pill an artifact opens from: a
+ * muted icon, the name, a quiet meta line, and an arrow that says it opens
+ * something. The bytes are fetched only when a file is opened, so a long chat
+ * with many screenshots still loads as fast as a text-only one.
  */
 export const AssistantAttachments = memo(function AssistantAttachments({
   attachments,
@@ -84,42 +92,38 @@ export const AssistantAttachments = memo(function AssistantAttachments({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap items-start gap-2 mb-4">
         {attachments.map((attachment, index) => {
           const key = attachment.id || String(index);
           const category = categoryOf(attachment);
+          const Icon = iconFor(category);
           const isLoading = loadingKey === key;
+          const size = formatSize(attachment.size);
+
           return (
             <button
               key={key}
               type="button"
               onClick={() => void openAttachment(attachment, index)}
               disabled={isLoading}
-              title={`Open ${attachment.name || labelFor(category)}`}
-              className={cn(
-                'group/attachment flex items-center gap-2.5 rounded-2xl px-3 py-2 text-left',
-                'bg-secondary/30 hover:bg-secondary/50 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
-                'border border-border/60 hover:border-primary/40 transition-colors duration-150',
-                'active:scale-[0.98] cursor-pointer select-none max-w-[280px]',
-              )}
+              aria-label={`Open ${attachment.name || labelFor(category)}`}
+              className="inline-flex max-w-full cursor-pointer items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
             >
-              <span className="w-8 h-8 rounded-xl bg-background border border-border/50 flex items-center justify-center shrink-0 relative">
-                {iconFor(category)}
-                {isLoading && (
-                  <span className="absolute inset-0 bg-background/80 flex items-center justify-center rounded-xl">
-                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                  </span>
-                )}
+              <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
+                {isLoading
+                  ? <Loader2 className="size-4 animate-spin" strokeWidth={1.7} />
+                  : <Icon className="size-4" strokeWidth={1.7} />}
               </span>
-              <span className="min-w-0 flex flex-col">
-                <span className="text-[13px] font-medium leading-[18px] truncate text-foreground/90">
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium leading-5 text-foreground">
                   {attachment.name || labelFor(category)}
                 </span>
-                <span className="text-[11px] leading-4 text-muted-foreground">
-                  {[labelFor(category), formatSize(attachment.size)].filter(Boolean).join(' · ')}
+                <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground/60">
+                  <span className="shrink-0">{labelFor(category)}</span>
+                  {size && <span className="shrink-0 text-foreground/45">· {size}</span>}
                 </span>
               </span>
-              <Download className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0 opacity-0 group-hover/attachment:opacity-100 transition-opacity" />
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
             </button>
           );
         })}
