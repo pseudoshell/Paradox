@@ -50,7 +50,7 @@ export const AnswerSources = memo(({ sources }: { sources: AnswerSource[] }) => 
           setIsMobileOpen(true);
         }
       }}
-      className="inline-flex h-8 items-center gap-2 rounded-full border border-zinc-950/[0.08] bg-zinc-100/90 pl-2.5 pr-3 text-xs font-medium text-foreground/75 transition-colors hover:bg-zinc-200/80 hover:text-foreground dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1] dark:hover:text-zinc-100 cursor-pointer select-none"
+      className="inline-flex h-8 items-center gap-2 rounded-full bg-zinc-200/70 pl-2.5 pr-3 text-xs font-medium text-foreground/75 transition-colors hover:bg-zinc-200/90 hover:text-foreground dark:bg-white/[0.075] dark:text-zinc-300 dark:hover:bg-white/[0.12] dark:hover:text-zinc-100 cursor-pointer select-none"
       aria-label={`View ${title}`}
     >
       <span className="flex -space-x-1 items-center shrink-0">
