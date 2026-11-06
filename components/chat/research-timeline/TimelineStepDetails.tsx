@@ -60,7 +60,7 @@ export function TimelineStepDetails({ step }: { step: ResearchStep }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={result.title || domain}
-                  className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.05] px-1.5 py-0.5 text-[11px] font-medium hover:bg-foreground/[0.08] hover:scale-[1.03] hover:-translate-y-0.5 transition-[background-color,color,transform] duration-content ease-motion-out motion-reduce:transform-none select-none cursor-pointer no-underline align-middle text-muted-foreground hover:text-foreground"
+                  className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.05] px-1.5 py-0.5 text-[11px] font-medium hover:bg-foreground/[0.08] transition-[background-color,color] duration-content ease-motion-out select-none cursor-pointer no-underline align-middle text-muted-foreground hover:text-foreground"
                 >
                   <FaviconImage domain={domain} className="w-3.5 h-3.5 rounded-sm shrink-0" />
                   <span className="truncate max-w-[120px]">{domain}</span>
@@ -87,7 +87,7 @@ function BrowseTarget({ step }: { step: ResearchStep }) {
           href={targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.05] px-1.5 py-0.5 text-[11px] font-medium hover:bg-foreground/[0.08] hover:scale-[1.03] hover:-translate-y-0.5 transition-[background-color,color,transform] duration-content ease-motion-out motion-reduce:transform-none select-none cursor-pointer no-underline align-middle text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.05] px-1.5 py-0.5 text-[11px] font-medium hover:bg-foreground/[0.08] transition-[background-color,color] duration-content ease-motion-out select-none cursor-pointer no-underline align-middle text-muted-foreground hover:text-foreground"
         >
           <FaviconImage domain={hostname} className="w-3.5 h-3.5 rounded-sm shrink-0" />
           <span className="truncate max-w-[120px] font-mono">{hostname}</span>
