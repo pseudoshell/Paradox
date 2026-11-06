@@ -6,6 +6,17 @@ import { formatToolName } from './integration-utils';
 import { IntegrationToolIcon } from './IntegrationToolIcon';
 import type { IntegrationToolView } from './use-integrations-view-model';
 
+/** Same surface and edge as a connector row, denser for a two-line card. */
+const toolCardClass =
+  'flex min-h-[104px] w-full cursor-pointer select-none flex-col rounded-2xl bg-white/80 p-4 text-left '
+  + 'shadow-[var(--pdx-card-edge-shadow)] transition-[box-shadow,background-color] duration-150 ease-soft '
+  + 'hover:bg-white hover:shadow-[var(--pdx-card-hover-shadow)] '
+  + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 '
+  + 'dark:bg-white/[0.025] dark:hover:bg-white/[0.05]';
+
+const emptyStateClass =
+  'flex flex-col items-center justify-center rounded-2xl bg-white/70 p-9 shadow-none dark:bg-white/[0.02]';
+
 export function SkillsGrid({
   tools,
   onSelect,
@@ -20,7 +31,7 @@ export function SkillsGrid({
   if (tools.length === 0) {
     if (isLoadingTools) {
       return (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200/20 bg-zinc-50/5 p-9 dark:border-zinc-800 dark:bg-zinc-950/10">
+        <div className={emptyStateClass}>
           <Puzzle className="mb-3 h-9 w-9 animate-pulse text-muted-foreground opacity-50" strokeWidth={1.5} />
           <p className="text-center text-xs font-medium text-muted-foreground">
             Loading skills and tool definitions...
@@ -29,7 +40,7 @@ export function SkillsGrid({
       );
     }
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200/20 bg-zinc-50/5 p-9 dark:border-zinc-800 dark:bg-zinc-950/10">
+      <div className={emptyStateClass}>
         <Puzzle className="mb-3 h-9 w-9 text-muted-foreground opacity-50" strokeWidth={1.5} />
         <p className="text-center text-xs font-medium text-muted-foreground">
           No active skills or tools found matching your search query.
@@ -57,7 +68,7 @@ export function SkillsGrid({
 
         return (
           <section key={integrationId} className="space-y-2.5">
-            <div className="flex items-center gap-2 px-0.5">
+            <div className="mb-0.5 flex items-center gap-2 px-1">
               <IntegrationToolIcon
                 integrationId={integrationId}
                 className="h-4 w-4 rounded-none bg-transparent dark:bg-transparent"
@@ -65,25 +76,25 @@ export function SkillsGrid({
               <h2 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {integrationName}
               </h2>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                 {integrationTools.length} {integrationTools.length === 1 ? 'tool' : 'tools'}
               </span>
             </div>
-            <div id={toolsRegionId} className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div id={toolsRegionId} className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {visibleTools.map(tool => (
                 <button
                   type="button"
                   key={`${tool.integrationId}-${tool.name}`}
                   onClick={() => onSelect(tool)}
-                  className="flex min-h-[108px] w-full cursor-pointer select-none flex-col rounded-2xl border border-zinc-200/75 bg-white/75 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/25 dark:border-zinc-900 dark:bg-zinc-950/65"
+                  className={toolCardClass}
                 >
-                  <span className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  <span className="truncate text-[13px] font-medium leading-5 text-zinc-900 dark:text-zinc-100">
                     {formatToolName(tool.name)}
                   </span>
-                  <span className="mt-1.5 line-clamp-2 text-xs font-normal leading-5 tracking-normal text-zinc-600 dark:text-zinc-400">
+                  <span className="mt-1 line-clamp-2 text-[12px] font-normal leading-[18px] text-zinc-600 dark:text-zinc-400">
                     {tool.description}
                   </span>
-                  <span className="mt-auto truncate pt-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span className="mt-auto truncate pt-3 font-mono text-[11px] leading-4 text-zinc-500">
                     {tool.name}
                   </span>
                 </button>
@@ -102,7 +113,7 @@ export function SkillsGrid({
                     return next;
                   });
                 }}
-                className="inline-flex items-center gap-1 px-0.5 pt-1 text-xs font-medium text-zinc-500 hover:text-zinc-800 focus-visible:outline-none focus-visible:underline dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-1 pt-0.5 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-800 focus-visible:outline-none focus-visible:underline dark:text-zinc-400 dark:hover:text-zinc-200 cursor-pointer"
               >
                 {isExpanded ? (
                   <>
