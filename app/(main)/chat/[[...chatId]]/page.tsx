@@ -18,7 +18,7 @@ import { useChatModes } from './_hooks/use-chat-modes';
 import { saveChatScrollPosition, useChatScroll } from './_hooks/use-chat-scroll';
 import { useChatStreaming } from './_hooks/use-chat-streaming';
 import { useParadoxAutoResume } from './_hooks/use-paradox-auto-resume';
-import { getChatModelId, getFreshChatMemory, getSidebarChatMetadata } from '@/lib/chats/memory-cache';
+import { getChatModelId, getFreshChatMemory, getSidebarChatMetadata, setSidebarChatModel } from '@/lib/chats/memory-cache';
 import { readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { MODELS_REGISTRY } from '@/lib/models';
 import type { ChatMessage, OpenSettingsTab } from './_lib/types';
@@ -247,6 +247,7 @@ export default function ChatPage() {
     setSelectedModelId(newModelId);
     if (typeof window !== 'undefined' && chatId) {
       window.sessionStorage.setItem(`paradox:selected-model:${chatId}`, newModelId);
+      setSidebarChatModel(chatId, newModelId);
     }
   }, [chatId]);
 

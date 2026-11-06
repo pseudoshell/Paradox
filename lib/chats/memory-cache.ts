@@ -110,6 +110,39 @@ export function getSidebarChatMetadata(chatId: string): SidebarChatSession | nul
   return null;
 }
 
+/**
+ * Writes the model a chat is now using into the sidebar cache, so a chat that
+ * was switched away from comes back on the model it was left on even when the
+ * tab-local selection is gone. The server records the same value on the next
+ * submission; this only keeps the browser from contradicting it in between.
+ */
+export function setSidebarChatModel(chatId: string, modelId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const activeUserId = localStorage.getItem('paradox:active-user-id');
+    const cacheKey = activeUserId ? `paradox:sidebar-chats:${activeUserId}` : 'paradox:sidebar-chats-cache';
+    const raw = sessionStorage.getItem(cacheKey);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed?.userId && activeUserId && parsed.userId !== activeUserId) return;
+    if (!Array.isArray(parsed?.chats)) return;
+    let changed = false;
+    const chats = parsed.chats.map((chat: SidebarChatSession) => {
+      if (chat?.id !== chatId || chat.modelId === modelId) return chat;
+      changed = true;
+      return { ...chat, modelId };
+    });
+    if (!changed) return;
+    sessionStorage.setItem(cacheKey, JSON.stringify({ ...parsed, chats }));
+  } catch {
+    // Ignore storage errors: the server value still wins on the next load.
+  }
+  const cached = chatMemoryCache.get(chatId);
+  if (cached && cached.modelId !== modelId) {
+    chatMemoryCache.set(chatId, { ...cached, modelId });
+  }
+}
+
 export function getCachedSidebarChats(): SidebarChatSession[] {
   if (typeof window === 'undefined') return [];
   try {
