@@ -1068,6 +1068,17 @@ export interface Database {
         };
         Returns: FileObjectRow[];
       };
+      file_attach_to_message: {
+        Args: {
+          target_actor_id: string;
+          target_attachment_descriptors?: Json | null;
+          target_chat_id: string;
+          target_file_ids: string[];
+          target_message_id: string;
+          target_workspace_id: string;
+        };
+        Returns: MessageRow[];
+      };
       file_begin_upload: {
         Args: {
           target_actor_id: string;

@@ -153,8 +153,9 @@ export function createChatStreamResponse({
        * them. Best effort: a file that misses the bind stays unbound and is
        * cleaned up with its reservation, which must never fail the answer.
        */
+      const sharedDescriptors = (): SharedFileDescriptor[] => [...(attachments?.list ?? [])];
       const persistSharedFiles = async (messageId?: string | null) => {
-        const descriptors = attachments?.list ?? [];
+        const descriptors = sharedDescriptors();
         if (!messageId || descriptors.length === 0) return;
         if (isTemporary || !isUuidChatId || !actorContext || !chatId) return;
         try {
@@ -165,7 +166,7 @@ export function createChatStreamResponse({
             messageId,
           });
         } catch (error) {
-          console.warn('[CHAT] Shared files were not attached to the message:', error);
+          console.error('[CHAT] Shared files were not attached to the message:', error);
         }
       };
       const emitComment = (label: string, paddingLength = 0) =>
@@ -692,6 +693,7 @@ export function createChatStreamResponse({
                   role: 'assistant',
                   content: finalContent,
                   modelId: model ?? undefined,
+                  attachmentDescriptors: sharedDescriptors(),
                 },
                 createProductId(),
               );
@@ -748,6 +750,7 @@ export function createChatStreamResponse({
                     role: 'assistant',
                     content: partialContent,
                     modelId: model ?? undefined,
+                    attachmentDescriptors: sharedDescriptors(),
                   },
                   createProductId(),
                 );

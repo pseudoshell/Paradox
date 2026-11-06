@@ -5,6 +5,7 @@ import type { ActorContext } from '@/lib/auth/context';
 import type { ProductId } from '@/lib/cloud/ids';
 import type { Database, Json } from '@/lib/supabase/database.types';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { bindFilesToMessage } from '@/lib/files/message-attachments.server';
 import {
   ChatRepositoryError,
   type ChatMessageRepository,
@@ -111,17 +112,7 @@ async function bindChatAttachments(
   if (fileIds.length === 0) return;
 
   try {
-    const client = createSupabaseAdminClient();
-    await client
-      .from('file_objects')
-      .update({
-        chat_id: chatId,
-        message_id: messageId,
-        purpose: 'chat-attachment',
-      })
-      .in('id', fileIds)
-      .eq('workspace_id', context.workspaceId)
-      .is('chat_id', null);
+    await bindFilesToMessage({ actorContext: context, chatId, fileIds, messageId });
   } catch (err) {
     console.warn('Failed to bind chat attachments to chat:', err);
   }
