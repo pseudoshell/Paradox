@@ -41,6 +41,12 @@ export function useCommandPaletteNavigation({
     }
   }, [isOpen]);
 
+  // A query change re-sorts the list, so the selection starts at the top again.
+  useEffect(() => {
+    if (!isOpen) return;
+    isKeyboardNavActiveRef.current = false;
+  }, [isOpen, itemCount]);
+
   // Keep selectedIndex within bounds when the filtered itemCount changes
   useEffect(() => {
     setSelectedIndex((current) => {
@@ -49,8 +55,11 @@ export function useCommandPaletteNavigation({
     });
   }, [itemCount]);
 
-  // Smooth, boundary-padded container scrolling (never scrolls parent modal or window)
+  // Keep the keyboard selection in view. Only keyboard navigation moves the
+  // list: scrolling that followed the pointer would fight the wheel, because
+  // rows passing under a still cursor still count as hover.
   useEffect(() => {
+    if (!isKeyboardNavActiveRef.current) return;
     const container = scrollContainerRef.current;
     if (!container || itemCount === 0) return;
 
@@ -85,10 +94,12 @@ export function useCommandPaletteNavigation({
     setIsPointerNavigationEnabled(true);
   }, []);
 
-  // Row highlight handler: ignored while keyboard navigation is actively in flight
+  // Row highlight handler: ignored while keyboard navigation is actively in
+  // flight, and a no-op when the row is already selected, so a hover across
+  // the list cannot cause a render it does not need.
   const highlightFromPointer = useCallback((index: number) => {
     if (isKeyboardNavActiveRef.current) return;
-    setSelectedIndex(index);
+    setSelectedIndex((current) => (current === index ? current : index));
   }, []);
 
   // Keyboard navigation: supports arrows, Home, End, PageUp, PageDown, Enter, and Emacs keys

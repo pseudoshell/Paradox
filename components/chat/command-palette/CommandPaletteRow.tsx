@@ -1,30 +1,22 @@
 "use client";
 
+import { memo } from 'react';
 import { Folder, Puzzle, Settings, SquarePen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
 import { cleanChatTitle, isBranchSession } from '@/lib/chats/title-utils';
 import type { CommandActionId } from './registry';
+import type { CommandPaletteItem } from './model';
 
-export type CommandPaletteItem =
-  | { type: 'action'; id: CommandActionId; title: string }
-  | {
-      type: 'chat';
-      id: string;
-      title: string;
-      updatedAt: number;
-      createdAt: number;
-      parentChatId?: string | null;
-    };
+export type { CommandPaletteItem } from './model';
 
 interface CommandPaletteRowProps {
   item: CommandPaletteItem;
   index: number;
   isSelected: boolean;
-  reduceMotion: boolean;
   isPointerNavigationEnabled: boolean;
-  onSelect: () => void;
-  onHighlight: () => void;
+  onSelect: (index: number) => void;
+  onHighlight: (index: number) => void;
 }
 
 function getRelativeTime(timestamp: number) {
@@ -55,11 +47,15 @@ function CommandActionIcon({ id }: { id: CommandActionId }) {
   }
 }
 
-export function CommandPaletteRow({
+/**
+ * One row. Memoized because a keystroke or a keyboard move changes at most two
+ * rows: the rest must not re-render, and the row only re-renders when its own
+ * selection or item changes.
+ */
+export const CommandPaletteRow = memo(function CommandPaletteRow({
   item,
   index,
   isSelected,
-  reduceMotion,
   isPointerNavigationEnabled,
   onSelect,
   onHighlight,
@@ -75,9 +71,8 @@ export function CommandPaletteRow({
       aria-label={displayTitle}
       aria-current={isSelected ? 'true' : undefined}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={onSelect}
-      onMouseEnter={onHighlight}
-      onPointerMove={onHighlight}
+      onClick={() => onSelect(index)}
+      onMouseEnter={() => onHighlight(index)}
       className={cn(
         'group relative flex h-9 w-full cursor-pointer select-none items-center justify-between overflow-hidden rounded-lg px-2.5 text-left outline-none',
         'text-zinc-700 transition-[background-color,color] duration-75 ease-out dark:text-zinc-300',
@@ -129,4 +124,6 @@ export function CommandPaletteRow({
       )}
     </button>
   );
-}
+});
+
+CommandPaletteRow.displayName = 'CommandPaletteRow';
