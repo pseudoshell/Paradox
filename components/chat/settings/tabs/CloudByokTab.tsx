@@ -49,6 +49,7 @@ const PROVIDERS: ProviderOption[] = [
   { label: 'ZenMux', provider: 'zenmux', purpose: 'model-provider-key' },
   { label: 'Inception Labs', provider: 'inception', purpose: 'model-provider-key' },
   { label: 'NVIDIA Build', provider: 'nvidia', purpose: 'model-provider-key' },
+  { label: 'OpenRouter', provider: 'openrouter', purpose: 'model-provider-key' },
   { label: 'Tavily', provider: 'tavily', purpose: 'search-provider-key' },
   { label: 'Exa', provider: 'exa', purpose: 'search-provider-key' },
   { label: 'Firecrawl', provider: 'firecrawl', purpose: 'search-provider-key' },

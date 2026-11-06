@@ -29,6 +29,7 @@ export interface ProviderKeys {
   zenmuxKey: string | null;
   inceptionKey: string | null;
   nvidiaKey: string | null;
+  openrouterKey: string | null;
 }
 
 export interface SearchKeys {

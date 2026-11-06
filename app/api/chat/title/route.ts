@@ -98,6 +98,15 @@ export async function POST(req: Request) {
           baseURL: 'https://api.inceptionlabs.ai/v1',
         });
         aiModel = inception.chat(modelConfig.id);
+      } else if (modelConfig.provider === 'openrouter') {
+        if (!providerKeys.openrouterKey) {
+          return new Response(JSON.stringify({ title: fallbackTitle }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        const openrouter = createOpenAI({
+          apiKey: providerKeys.openrouterKey,
+          baseURL: 'https://openrouter.ai/api/v1',
+        });
+        aiModel = openrouter.chat(modelConfig.id);
       }
     } catch {
       // If provider initialization fails, return fallback title

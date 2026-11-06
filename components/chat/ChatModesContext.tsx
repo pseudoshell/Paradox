@@ -24,6 +24,7 @@ const LEGACY_STORAGE_ENTRIES = [
   'inception-api-key',
   'zenmux-api-key',
   'nvidia-api-key',
+  'openrouter-api-key',
   'tavily-api-key',
   'exa-api-key',
   'firecrawl-api-key',

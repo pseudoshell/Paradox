@@ -50,7 +50,7 @@ export function getLogicalBrand(modelId: string, provider: string) {
   if (model.includes('microsoft') || model.includes('phi')) return 'microsoft';
   if (model.includes('sarvam')) return 'sarvam';
   if (model.includes('bytedance') || model.includes('seed-oss')) return 'bytedance';
-  if (model.includes('mercury')) return 'inception';
+  if (model.includes('mercury') || model.includes('crouton')) return 'inception';
 
   if (normalizedProvider === 'perplexity') return 'perplexity';
   if (normalizedProvider === 'google') return 'google';
@@ -82,6 +82,7 @@ export function getBrandLabel(brand: string) {
   if (brand === 'sarvam') return 'Sarvam AI';
   if (brand === 'bytedance') return 'ByteDance';
   if (brand === 'inception') return 'Inception Labs';
+  if (brand === 'openrouter') return 'OpenRouter';
   return brand;
 }
 
@@ -139,7 +140,9 @@ export function getProviderLogoUrl(provider: string, modelId: string | undefined
     return isDark ? '/logo/moonshot (dark).svg' : '/logo/moonshot.svg';
   }
   if (normalizedProvider === 'bytedance') return '/logo/bytedance-color.svg';
-  if (normalizedProvider === 'inception') return isDark ? '/logo/inception (dark).svg' : '/logo/inception.svg';
+  if (normalizedProvider === 'inception' || normalizedProvider === 'openrouter') {
+    return isDark ? '/logo/inception (dark).svg' : '/logo/inception.svg';
+  }
   if (normalizedProvider === 'xai') return isDark ? '/logo/xai (dark).svg' : '/logo/xai.svg';
 
   return null;

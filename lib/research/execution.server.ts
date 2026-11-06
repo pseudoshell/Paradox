@@ -92,6 +92,7 @@ async function prepareResources(
     inceptionKey: null,
     mistralKey: null,
     nvidiaKey: null,
+    openrouterKey: null,
     perplexityKey: null,
     zenmuxKey: null,
   };
@@ -100,6 +101,7 @@ async function prepareResources(
     inception: 'inceptionKey',
     mistral: 'mistralKey',
     nvidia: 'nvidiaKey',
+    openrouter: 'openrouterKey',
     perplexity: 'perplexityKey',
     zenmux: 'zenmuxKey',
   };

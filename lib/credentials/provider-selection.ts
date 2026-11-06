@@ -6,6 +6,7 @@ export const MODEL_CREDENTIAL_PROVIDERS = [
   'inception',
   'mistral',
   'nvidia',
+  'openrouter',
   'perplexity',
   'zenmux',
 ] as const;

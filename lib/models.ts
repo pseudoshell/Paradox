@@ -4,7 +4,7 @@ export type ModelModality = 'text' | 'image' | 'video' | 'audio' | 'pdf';
 export interface ModelConfig {
   id: string;
   name: string;
-  provider: 'google' | 'mistral' | 'perplexity' | 'zenmux' | 'nvidia' | 'inception';
+  provider: 'google' | 'mistral' | 'perplexity' | 'zenmux' | 'nvidia' | 'inception' | 'openrouter';
   description: string;
   contextWindow: string;
   maxOutputTokens?: string;
@@ -642,6 +642,16 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     contextWindow: '128k tokens',
     pricing: { input: '$0.25 / 1M', output: '$0.75 / 1M' },
     tags: ['Diffusion', 'Fast', 'Reasoning', 'Tool Use']
+  },
+  {
+    id: 'stealth/crouton-alpha',
+    name: 'Crouton Alpha (Free)',
+    provider: 'openrouter',
+    description: "OpenRouter's free stealth preview: a 1M-token multimodal model built for coding, tool use and document analysis in high-volume work. Served by an anonymous provider, and rate limited on the free tier.",
+    contextWindow: '1M tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Fast', 'Multimodal', 'Tool Use', 'Free', 'Long Context'],
+    modalities: ['text', 'image', 'pdf']
   },
   // --- ZENMUX PROVIDER ---
   {

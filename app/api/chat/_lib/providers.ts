@@ -24,6 +24,7 @@ export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
       zenmuxKey: req.headers.get('x-api-key-zenmux'),
       inceptionKey: req.headers.get('x-api-key-inception'),
       nvidiaKey: req.headers.get('x-api-key-nvidia'),
+      openrouterKey: req.headers.get('x-api-key-openrouter'),
     },
     ...searchHeaders,
   };
@@ -80,6 +81,17 @@ export function createProviderModel(
         baseURL: 'https://integrate.api.nvidia.com/v1',
       }).chat(config.id);
     }
+    if (config.provider === 'openrouter') {
+      if (!keys.openrouterKey) throw new Error('OpenRouter API key is missing');
+      return createOpenAI({
+        apiKey: keys.openrouterKey,
+        baseURL: 'https://openrouter.ai/api/v1',
+        headers: {
+          'HTTP-Referer': 'https://paradox.app',
+          'X-Title': 'Paradox',
+        },
+      }).chat(config.id);
+    }
     throw new Error(`Unsupported provider: ${config.provider}`);
   })();
 
@@ -87,6 +99,7 @@ export function createProviderModel(
     config.provider === 'nvidia' ||
     config.provider === 'zenmux' ||
     config.provider === 'inception' ||
+    config.provider === 'openrouter' ||
     config.provider === 'perplexity'
   ) {
     return wrapLanguageModel({

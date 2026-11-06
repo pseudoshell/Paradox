@@ -28,6 +28,7 @@ const PROVIDER_KEY_FIELDS: Record<
   inception: 'inceptionKey',
   mistral: 'mistralKey',
   nvidia: 'nvidiaKey',
+  openrouter: 'openrouterKey',
   perplexity: 'perplexityKey',
   zenmux: 'zenmuxKey',
 };
@@ -72,6 +73,7 @@ export function providerKeysForResolvedCredential(
     inceptionKey: null,
     mistralKey: null,
     nvidiaKey: null,
+    openrouterKey: null,
     perplexityKey: null,
     zenmuxKey: null,
   };
