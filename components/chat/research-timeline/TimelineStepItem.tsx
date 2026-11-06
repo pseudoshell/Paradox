@@ -59,7 +59,7 @@ export const TimelineStepItem = memo(({
             ))}
             {step.results!.length > 3 && (
               <span
-                className="text-[8px] font-bold text-muted-foreground/80 bg-muted border border-border/30 rounded-full w-4 h-4 flex items-center justify-center shrink-0 shadow-3xs pl-[0.5px]"
+                className="text-[8px] font-bold text-muted-foreground/80 bg-foreground/[0.06] rounded-full w-4 h-4 flex items-center justify-center shrink-0 pl-[0.5px]"
                 style={{ zIndex: 0 }}
               >
                 +{step.results!.length - 3}

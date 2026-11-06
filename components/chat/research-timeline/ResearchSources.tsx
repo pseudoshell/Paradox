@@ -22,13 +22,13 @@ export function ResearchSources({
     : sources.slice(0, 4);
 
   return (
-    <div className="border-t border-foreground/[0.06] px-3 pb-3 pt-2.5">
+    <div className="px-2.5 pb-2 pt-1">
       <div className="mb-2 px-1 text-[11px] font-normal text-muted-foreground/65 select-none">
         Sources
       </div>
 
-      <div className="overflow-hidden rounded-lg bg-foreground/[0.025] ring-1 ring-inset ring-foreground/[0.055]">
-        <div className="grid grid-cols-2 gap-px bg-foreground/[0.055] sm:grid-cols-3 md:grid-cols-4">
+      <div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {visibleSources.map((source, index) => (
             <ResearchSourceItem key={source.url} source={source} citationIndex={index + 1} />
           ))}
@@ -37,13 +37,13 @@ export function ResearchSources({
             <button
               type="button"
               onClick={() => setShowAllSources(true)}
-              className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 text-left transition-colors duration-content ease-motion-out hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
+              className="group flex min-h-[72px] cursor-pointer flex-col justify-between rounded-[9px] bg-foreground/[0.035] p-3 text-left transition-colors duration-content ease-motion-out hover:bg-foreground/[0.06] focus-visible:outline-none focus-visible:bg-foreground/[0.06]"
             >
               <div className="flex -space-x-1 select-none">
                 {sources.slice(3, 6).map((source, index) => (
                   <div
                     key={source.url}
-                    className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background ring-1 ring-background"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground/[0.06] ring-1 ring-foreground/[0.06]"
                     style={{ zIndex: 3 - index }}
                   >
                     <FaviconImage domain={source.domain} className="h-3.5 w-3.5 rounded-full" />
@@ -69,14 +69,14 @@ export function ResearchSources({
               transition={{ duration: 0.25, ease: 'easeInOut' }}
               className="overflow-hidden"
             >
-              <div className="grid grid-cols-2 gap-px border-t border-foreground/[0.055] bg-foreground/[0.055] sm:grid-cols-3 md:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                 {sources.slice(4).map((source, index) => (
                   <ResearchSourceItem key={source.url} source={source} citationIndex={index + 5} />
                 ))}
                 <button
                   type="button"
                   onClick={() => setShowAllSources(false)}
-                  className="group flex min-h-[72px] cursor-pointer items-center justify-center gap-1.5 bg-background/80 p-3 text-[11px] font-medium text-muted-foreground transition-colors duration-content ease-motion-out hover:bg-background/55 hover:text-foreground focus-visible:outline-none focus-visible:bg-background/55"
+                  className="group flex min-h-[72px] cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-foreground/[0.035] p-3 text-[11px] font-medium text-muted-foreground transition-colors duration-content ease-motion-out hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06]"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
                   <span>Show less</span>
@@ -102,7 +102,7 @@ function ResearchSourceItem({
       href={safeExternalHref(source.url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex min-h-[72px] cursor-pointer flex-col justify-between bg-background/80 p-3 no-underline transition-colors duration-content ease-motion-out hover:bg-background/55 focus-visible:outline-none focus-visible:bg-background/55"
+      className="group flex min-h-[72px] cursor-pointer flex-col justify-between rounded-[9px] bg-foreground/[0.035] p-3 no-underline transition-colors duration-content ease-motion-out hover:bg-foreground/[0.06] focus-visible:outline-none focus-visible:bg-foreground/[0.06]"
     >
       <h4 className="line-clamp-2 flex-1 text-[11px] font-medium leading-snug text-foreground/80 transition-colors group-hover:text-foreground">
         {source.title || source.domain}

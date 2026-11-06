@@ -25,11 +25,11 @@ export const ResearchTimeline = memo(function ResearchTimeline({
   const timelineSteps = controller.organizedSteps;
 
   return (
-    <section className="mb-7 w-full overflow-hidden rounded-xl border border-foreground/[0.08] bg-foreground/[0.018] dark:bg-foreground/[0.025]">
+    <section className="mb-7 w-full">
       <button
         type="button"
         onClick={() => controller.setIsTimelineCollapsed(previous => !previous)}
-        className="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left outline-none transition-colors duration-fast ease-motion-out hover:bg-foreground/[0.025] focus-visible:bg-foreground/[0.035]"
+        className="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-[10px] px-2.5 py-2.5 text-left outline-none transition-colors duration-fast ease-motion-out hover:bg-foreground/[0.035] focus-visible:bg-foreground/[0.035]"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <DeepResearchIcon className="h-[17px] w-[17px] shrink-0 text-muted-foreground" />
@@ -63,7 +63,7 @@ export const ResearchTimeline = memo(function ResearchTimeline({
             transition={{ duration: 0.25, ease: MOTION_EASE_IN_OUT }}
             className="overflow-hidden"
           >
-            <div className="space-y-3 border-t border-foreground/[0.06] px-4 pb-3.5 pt-3">
+            <div className="space-y-3 px-2.5 pb-1 pt-3">
               {controller.expandableStepsCount > 0 && (
                 <div className="flex items-center justify-between px-2 text-[11px] font-normal text-muted-foreground/65 select-none">
                   <span>{timelineSteps.length} {timelineSteps.length === 1 ? 'step' : 'steps'}</span>
