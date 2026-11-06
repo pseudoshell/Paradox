@@ -1,42 +1,49 @@
 /**
  * How long one turn's tool loop may run.
  *
- * Every step is a model request that re-sends the transcript, so the budget is
- * the turn's cost ceiling as much as its patience. A turn that can drive the
- * computer needs room to plan, run, read the result, correct itself and
- * verify; a turn with only search or connector tools finishes in far fewer
- * steps; a turn with no tools never loops at all.
+ * A turn runs for as long as the model keeps making progress. The step count is
+ * not a patience budget any more — it only stops a loop that never converges —
+ * and a wall-clock deadline stops the turn itself before the request is cut
+ * off. Both are cost guards: every step is a model request that re-sends the
+ * transcript, so an unbounded loop is a bill, not a feature.
  *
- * When the budget runs out mid-work the loop stops because the step count is
- * spent, not because the model finished, so the message that ends the turn
- * carries a marker saying so and the timeline stops claiming the task
- * completed.
+ * When either guard ends a turn mid-work, the loop stopped because the step
+ * count or the clock ran out, not because the model finished, so the message
+ * that ends the turn carries a marker saying so and the timeline stops claiming
+ * the task completed.
  */
 
 export const TURN_STEP_BUDGET = {
   /** No tools at all: one model response and the turn is over. */
   none: 1,
-  /** Search, connectors, artifacts: nothing to iterate against in a sandbox. */
-  tools: 16,
-  /** The computer is available, so the turn can run, read, fix and verify. */
-  computer: 30,
+  /** Any turn that has tools to call: as many steps as it keeps using. */
+  tools: 200,
 } as const;
 
-/** A ceiling no input can cross, so a bad configuration cannot open a runaway loop. */
-export const TURN_STEP_BUDGET_CEILING = 40;
+/** How long a turn may run before the loop stops itself. */
+export const TURN_TIME_BUDGET_MS = 50 * 60 * 1000;
 
 export interface TurnStepBudgetInput {
-  canUseComputer: boolean;
   canUseTools: boolean;
+  /** Kept for callers that decide from the whole tool set. */
+  canUseComputer?: boolean;
 }
 
 /** The step budget for one turn, from what the turn is able to do. */
 export function resolveTurnStepBudget(input: TurnStepBudgetInput): number {
-  if (!input.canUseTools) return TURN_STEP_BUDGET.none;
-  const budget = input.canUseComputer
-    ? TURN_STEP_BUDGET.computer
-    : TURN_STEP_BUDGET.tools;
-  return Math.min(budget, TURN_STEP_BUDGET_CEILING);
+  return input.canUseTools ? TURN_STEP_BUDGET.tools : TURN_STEP_BUDGET.none;
+}
+
+/**
+ * A stop condition for the wall clock: the loop ends once the turn has run for
+ * its whole budget, so a request is never cut off mid-answer by its own
+ * timeout.
+ */
+export function createTurnDeadline(
+  startedAt: number = Date.now(),
+  budgetMs: number = TURN_TIME_BUDGET_MS,
+): () => boolean {
+  return () => Date.now() - startedAt >= budgetMs;
 }
 
 /**
@@ -56,18 +63,24 @@ export function isTurnBudgetExhausted(
  * It rides the message text like the step markers, so the timeline can show
  * the pause live and history shows the same record after a reload.
  */
+export type TurnLimitReason = 'steps' | 'time';
+
 export function formatTurnLimitMarker(input: {
   budget: number;
   steps: number;
+  reason?: TurnLimitReason;
 }): string {
-  return `<turn-limit steps="${input.steps}" budget="${input.budget}" />`;
+  const reason = input.reason && input.reason !== 'steps' ? ` reason="${input.reason}"` : '';
+  return `<turn-limit steps="${input.steps}" budget="${input.budget}"${reason} />`;
 }
 
-const TURN_LIMIT_MARKER_PATTERN = /<turn-limit steps="(\d+)" budget="(\d+)" \/>/g;
+const TURN_LIMIT_MARKER_PATTERN =
+  /<turn-limit steps="(\d+)" budget="(\d+)"(?: reason="(\w+)")? \/>/g;
 
 export interface TurnLimitNotice {
   budget: number;
   steps: number;
+  reason: TurnLimitReason;
 }
 
 /** Splits the pause marker out of a message, leaving the text it surrounded. */
@@ -85,6 +98,7 @@ export function parseTurnLimitMarkers(content: string): {
     cleanContent: content.replace(TURN_LIMIT_MARKER_PATTERN, ''),
     turnLimit: {
       budget: Number(last[2]),
+      reason: last[3] === 'time' ? 'time' : 'steps',
       steps: Number(last[1]),
     },
   };

@@ -22,7 +22,7 @@ const RESEARCH_TIME_REGEX = /<researchTime>[\d\.]+<\/researchTime>/g;
 const THINKING_TIME_REGEX = /<thinkingTime>[\d\.]+<\/thinkingTime>/g;
 const RESEARCH_BLOCKS_REGEX = /```deepresearch[\s\S]*?```/g;
 const RESEARCH_STEPS_REGEX = /<research-step[\s\S]*?\/>/g;
-const TURN_LIMIT_MARKER_REGEX = /<turn-limit steps="\d+" budget="\d+" \/>/g;
+const TURN_LIMIT_MARKER_REGEX = /<turn-limit steps="\d+" budget="\d+"(?: reason="\w+")? \/>/g;
 const THINK_BLOCK_REGEX = /<think>[\s\S]*?<\/think>/g;
 
 /**

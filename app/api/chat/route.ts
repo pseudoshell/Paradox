@@ -13,7 +13,7 @@ import {
 } from './_lib/providers';
 import { createChatStreamResponse } from './_lib/stream-response';
 import { createStepPruner } from '@/lib/agent-loop/step-pruning';
-import { resolveTurnStepBudget } from '@/lib/agent-loop/turn-budget';
+import { createTurnDeadline, resolveTurnStepBudget } from '@/lib/agent-loop/turn-budget';
 import { buildChatSystemPrompt } from './_lib/system-prompt';
 import { buildChatTools } from './_lib/tools';
 import { createTurnAttachments } from '@/lib/chat-attachments/turn-attachments';
@@ -204,14 +204,15 @@ export async function POST(req: Request) {
       canUseComputer,
     });
 
-    const turnStepBudget = resolveTurnStepBudget({ canUseComputer, canUseTools });
+    const turnStartedAt = Date.now();
+    const turnStepBudget = resolveTurnStepBudget({ canUseTools });
 
     const toolsConfig =
       Object.keys(tools).length > 0
         ? {
             tools,
             toolChoice: 'auto' as const,
-            stopWhen: stepCountIs(turnStepBudget),
+            stopWhen: [stepCountIs(turnStepBudget), createTurnDeadline(turnStartedAt)],
             prepareStep: createStepPruner({
               contextTokens: contextWindowTokens(modelConfig) ?? undefined,
             }),
@@ -281,6 +282,7 @@ export async function POST(req: Request) {
       streamId,
       model,
       turnStepBudget,
+      turnStartedAt,
       abortSignal: turnAbortController.signal,
       onStreamFinished: async () => {
         try {

@@ -238,7 +238,9 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                       </div>
                       <div className="flex-1 min-w-0 flex flex-col pt-0.5">
                         <span className="text-[13px] font-medium leading-[18px] text-zinc-600 dark:text-zinc-400">
-                          Stopped at the {turnLimit.budget}-action limit
+                          {turnLimit.reason === 'time'
+                            ? 'Stopped on the time limit'
+                            : `Stopped at the ${turnLimit.budget}-action limit`}
                         </span>
                         <span className="text-[11px] leading-4 text-zinc-500">
                           Send “continue” and it picks up where it left off.

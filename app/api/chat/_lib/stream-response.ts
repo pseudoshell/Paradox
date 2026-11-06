@@ -46,7 +46,11 @@ import {
 } from '@/lib/streaming/paradox-resumable-stream.server';
 import type { TurnAttachments } from '@/lib/chat-attachments/turn-attachments';
 import { attachFilesToMessage, releaseUnattachedFiles } from '@/lib/files/message-attachments.server';
-import { formatTurnLimitMarker, isTurnBudgetExhausted } from '@/lib/agent-loop/turn-budget';
+import {
+  TURN_TIME_BUDGET_MS,
+  formatTurnLimitMarker,
+  isTurnBudgetExhausted,
+} from '@/lib/agent-loop/turn-budget';
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
 import { parseAppendMessageCommand } from '@/lib/chats/validation';
@@ -69,6 +73,7 @@ interface CreateChatStreamResponseOptions {
   model?: string;
   /** The step budget the loop ran under, so exhaustion can be reported. */
   turnStepBudget?: number;
+  turnStartedAt?: number;
   onStreamFinished?: () => Promise<void>;
 }
 
@@ -98,6 +103,7 @@ export function createChatStreamResponse({
   streamId,
   model,
   turnStepBudget,
+  turnStartedAt,
   onStreamFinished,
   attachments,
 }: CreateChatStreamResponseOptions): Response {
@@ -506,13 +512,18 @@ export function createChatStreamResponse({
             result.steps,
           ]);
           if (isTurnBudgetExhausted(finishReason)) {
+            const outOfTime = turnStartedAt !== undefined
+              && Date.now() - turnStartedAt >= TURN_TIME_BUDGET_MS;
             const marker = formatTurnLimitMarker({
               budget: turnStepBudget,
+              reason: outOfTime ? 'time' : 'steps',
               steps: steps.length,
             });
             emit(`\n\n${marker}`);
             console.log(
-              `[CHAT] Turn stopped at the ${turnStepBudget}-step budget after ${steps.length} steps.`,
+              outOfTime
+                ? `[CHAT] Turn stopped on the time budget after ${steps.length} steps.`
+                : `[CHAT] Turn stopped at the ${turnStepBudget}-step budget after ${steps.length} steps.`,
             );
           }
         }
