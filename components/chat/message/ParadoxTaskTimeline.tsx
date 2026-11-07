@@ -262,7 +262,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                             : group.tool === 'share_file' ? Share2
                               : group.tool === 'screenshot' ? Aperture
                                 : group.tool === 'read_file' ? Eye : Terminal;
-                    icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
+                    icon = <LucideIcon className="h-4 w-4 text-zinc-500 shrink-0" strokeWidth={1.75} />;
                   }
                 const isLast = groupIndex === groupedSteps.length - 1 && !showsPause;
                 return (
