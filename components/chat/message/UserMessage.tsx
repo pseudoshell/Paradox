@@ -8,6 +8,7 @@ import { CopyMessageButton } from './CopyMessageButton';
 import { MediaViewerModal, type MediaViewerTarget } from './MediaViewerModal';
 import { AttachmentPill, attachmentCategory } from './AttachmentPill';
 import { resolveMediaUrl } from '@/lib/attachments/media-loader';
+import { warmPreview } from '@/lib/attachments/preview-cache';
 
 export const UserMessage = memo(({ message }: { message: ChatMessageData }) => {
   const [expanded, setExpanded] = useState(false);
@@ -44,6 +45,14 @@ export const UserMessage = memo(({ message }: { message: ChatMessageData }) => {
     } finally {
       setLoadingAttachmentId(null);
     }
+  }, []);
+
+  const prefetchMedia = useCallback((att: any) => {
+    void resolveMediaUrl(att)
+      .then((url) => warmPreview(url, attachmentCategory(att.mimeType, att.category)))
+      .catch(() => {
+        // The open reports a failure properly; a warm attempt stays silent.
+      });
   }, []);
 
   const handleOpenLegacyImage = useCallback((imageUrl: string, index: number) => {
@@ -91,6 +100,7 @@ export const UserMessage = memo(({ message }: { message: ChatMessageData }) => {
                     previewUrl={previewUrl}
                     isLoading={loadingAttachmentId === itemKey}
                     onOpen={() => void handleOpenMedia(att, index)}
+                    onPrefetch={() => prefetchMedia(att)}
                   />
                 );
               })}

@@ -4,6 +4,7 @@ import { memo, useCallback, useState } from 'react';
 import { MediaViewerModal, type MediaViewerTarget } from './MediaViewerModal';
 import { AttachmentPill, attachmentCategory } from './AttachmentPill';
 import { resolveMediaUrl } from '@/lib/attachments/media-loader';
+import { warmPreview } from '@/lib/attachments/preview-cache';
 import type { AttachmentDescriptor } from '@/lib/attachments/types';
 
 interface AssistantAttachmentsProps {
@@ -41,6 +42,14 @@ export const AssistantAttachments = memo(function AssistantAttachments({
     }
   }, []);
 
+  const prefetch = useCallback((attachment: AttachmentDescriptor) => {
+    void resolveMediaUrl(attachment)
+      .then((url) => warmPreview(url, attachmentCategory(attachment.mimeType, attachment.category)))
+      .catch(() => {
+        // The open reports a failure properly; a warm attempt stays silent.
+      });
+  }, []);
+
   if (attachments.length === 0) return null;
 
   return (
@@ -56,6 +65,7 @@ export const AssistantAttachments = memo(function AssistantAttachments({
               category={attachmentCategory(attachment.mimeType, attachment.category)}
               isLoading={loadingKey === key}
               onOpen={() => void openAttachment(attachment, index)}
+              onPrefetch={() => prefetch(attachment)}
             />
           );
         })}

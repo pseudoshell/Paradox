@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useEffect } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -209,28 +209,36 @@ export const MediaViewerModal = memo(function MediaViewerModal({
         <div className="max-h-[calc(92vh-4rem)] overflow-auto bg-foreground/[0.04] dark:bg-black/40">
           <div className="flex min-h-[260px] items-center justify-center p-5">
           {isImage && (
-            <div className="relative w-full">
-              {!isLoaded && (
-                <div
-                  role="status"
-                  aria-label="Loading preview"
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <Spinner className="!h-5 !w-5" />
-                  <span className="sr-only">Loading preview</span>
-                </div>
-              )}
-              <ZoomableImage
-                src={media.url}
-                alt={media.name}
-                zoom={zoom}
-                rotation={rotation}
-                onZoomChange={setZoom}
-                isLoaded={isLoaded}
-                onLoad={() => setIsLoaded(true)}
-                className="h-[68vh] w-full"
-              />
-            </div>
+            <DeferredMount
+              key={media.url}
+              label="Loading preview"
+              placeholder={
+                <div className="h-[68vh] w-full" />
+              }
+            >
+              <div className="relative w-full">
+                {!isLoaded && (
+                  <div
+                    role="status"
+                    aria-label="Loading preview"
+                    className="absolute inset-0 flex items-center justify-center"
+                  >
+                    <Spinner className="!h-5 !w-5" />
+                    <span className="sr-only">Loading preview</span>
+                  </div>
+                )}
+                <ZoomableImage
+                  src={media.url}
+                  alt={media.name}
+                  zoom={zoom}
+                  rotation={rotation}
+                  onZoomChange={setZoom}
+                  isLoaded={isLoaded}
+                  onLoad={() => setIsLoaded(true)}
+                  className="h-[68vh] w-full"
+                />
+              </div>
+            </DeferredMount>
           )}
 
           {isVideo && (
@@ -295,11 +303,20 @@ export const MediaViewerModal = memo(function MediaViewerModal({
 });
 
 /**
- * A PDF boots its own viewer, which is heavy enough to fight the dialog's
- * entrance if it starts on the same frame. Waiting one animation's worth keeps
+ * Media boots its own machinery — the browser's PDF viewer, an image decode —
+ * and doing that on the frame the dialog is animating in is what makes a first
+ * open stutter where a later one does not. One animation's worth of delay keeps
  * the open smooth and costs a reader nothing they can perceive.
  */
-function DeferredPdfView({ url, title }: { url: string; title: string }) {
+function DeferredMount({
+  children,
+  label,
+  placeholder,
+}: {
+  children: ReactNode;
+  label: string;
+  placeholder: ReactNode;
+}) {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -309,23 +326,28 @@ function DeferredPdfView({ url, title }: { url: string; title: string }) {
 
   if (!isReady) {
     return (
-      <div
-        role="status"
-        aria-label="Opening document"
-        className="flex h-full w-full items-center justify-center"
-      >
-        <Spinner className="!h-5 !w-5" />
-        <span className="sr-only">Opening document</span>
+      <div role="status" aria-label={label} className="relative flex w-full items-center justify-center">
+        <div className="w-full">{placeholder}</div>
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner className="!h-5 !w-5" />
+        </span>
+        <span className="sr-only">{label}</span>
       </div>
     );
   }
 
+  return <>{children}</>;
+}
+
+function DeferredPdfView({ url, title }: { url: string; title: string }) {
   return (
-    <iframe
-      src={url}
-      title={title}
-      loading="lazy"
-      className="h-full w-full border-0"
-    />
+    <DeferredMount label="Opening document" placeholder={<div className="h-full w-full" />}>
+      <iframe
+        src={url}
+        title={title}
+        loading="lazy"
+        className="h-full w-full border-0"
+      />
+    </DeferredMount>
   );
 }

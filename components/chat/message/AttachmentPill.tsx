@@ -6,10 +6,10 @@ import {
   FileText,
   Film,
   ImageIcon,
-  Loader2,
   Music,
   type LucideIcon,
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import type { AttachmentCategory } from '@/lib/attachments/types';
 
 const ICONS: Record<AttachmentCategory, LucideIcon> = {
@@ -65,6 +65,8 @@ export interface AttachmentPillProps {
   previewUrl?: string;
   isLoading?: boolean;
   onOpen: () => void;
+  /** Called when a reader shows intent, to warm the preview before they open it. */
+  onPrefetch?: () => void;
 }
 
 /**
@@ -79,6 +81,7 @@ export const AttachmentPill = memo(function AttachmentPill({
   previewUrl,
   isLoading,
   onOpen,
+  onPrefetch,
 }: AttachmentPillProps) {
   const Icon = ICONS[category];
   const label = LABELS[category];
@@ -88,13 +91,15 @@ export const AttachmentPill = memo(function AttachmentPill({
     <button
       type="button"
       onClick={onOpen}
+      onPointerEnter={onPrefetch}
+      onFocus={onPrefetch}
       disabled={isLoading}
       aria-label={`Open ${name}`}
       className="group inline-flex max-w-full cursor-pointer items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
     >
       <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
         {isLoading ? (
-          <Loader2 className="size-4 animate-spin" strokeWidth={1.7} />
+          <Spinner className="!h-4 !w-4" />
         ) : previewUrl ? (
           <img src={previewUrl} alt="" className="size-5 rounded-[4px] object-cover" />
         ) : (
