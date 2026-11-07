@@ -188,7 +188,7 @@ export function RenameConfirmModal({
                       onChange={e => setTitle(e.target.value)}
                       placeholder="Enter chat title..."
                       autoFocus
-                      className="w-full h-12 px-4 rounded-xl border border-foreground/[0.08] focus:border-foreground/30 bg-foreground/[0.02] dark:bg-foreground/[0.01] text-foreground placeholder:text-foreground/30 focus:outline-none transition-[border-color,box-shadow] duration-fast ease-motion-out text-[14px]"
+                      className="w-full h-12 rounded-full border border-transparent bg-foreground/[0.03] px-5 text-[14px] text-foreground placeholder:text-foreground/30 transition-[background-color] duration-fast ease-motion-out hover:bg-foreground/[0.05] focus:bg-foreground/[0.06] focus:outline-none"
                     />
                   </motion.div>
 
