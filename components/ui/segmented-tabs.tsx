@@ -62,7 +62,7 @@ export function SegmentedTabs<T extends string>({
             {isSelected && (
               <motion.span
                 layoutId={layoutId}
-                className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] dark:border dark:border-white/[0.12] dark:bg-white/[0.12] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+                className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] dark:bg-white/[0.12] dark:shadow-none"
                 transition={indicatorTransition}
               />
             )}
