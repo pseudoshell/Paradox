@@ -48,7 +48,9 @@ export function buildContentSecurityPolicy(input: ContentSecurityPolicyInput): s
     "child-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'none'",
+    // Same origin only: a PDF preview frames a first-party file route, while
+    // any other site framing the app stays blocked.
+    "frame-ancestors 'self'",
   ].join('; ');
 }
 

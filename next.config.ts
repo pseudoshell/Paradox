@@ -51,8 +51,10 @@ const nextConfig: NextConfig = {
         value: 'nosniff'
       },
       {
+        // Same origin only: the app frames its own media (the PDF preview),
+        // never another site's, and nothing about it may be framed elsewhere.
         key: 'X-Frame-Options',
-        value: 'DENY'
+        value: 'SAMEORIGIN'
       },
       {
         key: 'Referrer-Policy',
