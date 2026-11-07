@@ -50,23 +50,40 @@ const CommandLine = memo(({ detail, isExpanded, onToggle }: CommandLineProps) =>
 
   const canExpand = continues || isClipped;
 
+  const handleTextClick = () => {
+    if (!canExpand) return;
+    // A click that ends a selection is how a reader copies a command.
+    if (window.getSelection()?.toString()) return;
+    onToggle();
+  };
+
   return (
-    <div className="group/command flex items-start gap-1.5">
-      <div className="min-w-0 flex-1">
-        <span
-          ref={previewRef}
-          className={cn(
-            'block truncate font-mono text-[11px] leading-4 text-zinc-500',
-            isExpanded && 'hidden',
-          )}
-        >
+    <div className="flex items-start gap-1.5">
+      <div
+        onClick={handleTextClick}
+        className={cn(
+          'min-w-0 flex-1 select-text font-mono text-[11px] leading-4 text-zinc-500',
+          canExpand && 'cursor-pointer transition-colors duration-150 hover:text-zinc-600 dark:hover:text-zinc-400',
+        )}
+      >
+        <span ref={previewRef} className={cn('block truncate', isExpanded && 'hidden')}>
           {preview}
         </span>
-        {isExpanded && (
-          <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-4 text-zinc-500">
-            {detail}
-          </pre>
-        )}
+        <AnimatePresence initial={false}>
+          {isExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="overflow-hidden"
+            >
+              <pre className="custom-scrollbar max-h-40 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1 font-mono text-[11px] leading-4">
+                {detail}
+              </pre>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       {canExpand && (
         <button
@@ -75,9 +92,9 @@ const CommandLine = memo(({ detail, isExpanded, onToggle }: CommandLineProps) =>
           aria-expanded={isExpanded}
           aria-label={isExpanded ? 'Hide the whole command' : 'Show the whole command'}
           title={isExpanded ? 'Hide the whole command' : 'Show the whole command'}
-          className="mt-px flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-[opacity,color] duration-150 hover:text-zinc-300 focus-visible:opacity-100 focus-visible:outline-none md:opacity-0 md:group-hover/command:opacity-100"
+          className="mt-px flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-[opacity,color] duration-150 hover:text-zinc-300 focus-visible:opacity-100 focus-visible:outline-none md:opacity-0 md:group-hover/step:opacity-100 md:group-focus-within/step:opacity-100"
         >
-          <ChevronDown className={cn('h-3 w-3 transition-transform duration-150', isExpanded && 'rotate-180')} />
+          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-150', isExpanded && 'rotate-180')} />
         </button>
       )}
     </div>
@@ -247,7 +264,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
-                    className="relative group"
+                    className="relative group group/step"
                   >
                     <span
                       aria-hidden="true"
