@@ -6,6 +6,8 @@
 export interface ComputerStepLabel {
   detail: string | null;
   label: string;
+  /** The tool that ran, so the timeline can give each kind its own icon. */
+  tool: string;
 }
 
 /**
@@ -52,7 +54,7 @@ export function parseComputerStep(stepText: string): ComputerStepLabel | null {
   const [, toolName, detail] = match;
   const label = LABELS[toolName];
   if (!label) return null;
-  return { detail: detail && detail.trim() ? detail.trim() : null, label };
+  return { detail: detail && detail.trim() ? detail.trim() : null, label, tool: toolName };
 }
 
 /** The whole command, bounded, so a reader can open it and see what ran. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Globe, Network, PauseCircle, Search, Terminal } from 'lucide-react';
+import { ChevronDown, FileText, Globe, Network, PauseCircle, PenLine, Search, Share2, Terminal } from 'lucide-react';
 import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
@@ -127,6 +127,8 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
       label: string;
       subActions: string[];
       isItemLoading: boolean;
+      /** Set for computer calls, so each kind reads with its own icon. */
+      tool?: string;
     }
     const grouped: GroupedStep[] = [];
     const lastStepIndex = steps.length - 1;
@@ -140,6 +142,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
           label: computerStep.label,
           subActions: computerStep.detail ? [computerStep.detail] : [],
           isItemLoading,
+          tool: computerStep.tool,
         });
         return;
       }
@@ -254,7 +257,10 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                     const LucideIcon = group.type === 'read'
                       ? Globe
                       : group.type === 'map' ? Network
-                        : group.type === 'code' ? Terminal : Search;
+                        : group.type !== 'code' ? Search
+                          : group.tool === 'write_file' ? PenLine
+                            : group.tool === 'share_file' ? Share2
+                              : group.tool === 'read_file' ? FileText : Terminal;
                     icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                   }
                 const isLast = groupIndex === groupedSteps.length - 1 && !showsPause;
