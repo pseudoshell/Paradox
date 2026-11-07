@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Puzzle } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatToolName } from './integration-utils';
 import { IntegrationToolIcon } from './IntegrationToolIcon';
 import type { IntegrationToolView } from './use-integrations-view-model';
@@ -13,9 +14,6 @@ const toolCardClass =
   + 'hover:bg-white hover:shadow-[var(--pdx-card-hover-shadow)] '
   + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 '
   + 'dark:bg-white/[0.025] dark:hover:bg-white/[0.05]';
-
-const emptyStateClass =
-  'flex flex-col items-center justify-center rounded-2xl bg-white/70 p-9 shadow-none dark:bg-white/[0.02]';
 
 export function SkillsGrid({
   tools,
@@ -30,23 +28,9 @@ export function SkillsGrid({
 
   if (tools.length === 0) {
     if (isLoadingTools) {
-      return (
-        <div className={emptyStateClass}>
-          <Puzzle className="mb-3 h-9 w-9 animate-pulse text-muted-foreground opacity-50" strokeWidth={1.5} />
-          <p className="text-center text-xs font-medium text-muted-foreground">
-            Loading skills and tool definitions...
-          </p>
-        </div>
-      );
+      return <EmptyState icon={Puzzle} title="Loading skills and tool definitions..." isLoading />;
     }
-    return (
-      <div className={emptyStateClass}>
-        <Puzzle className="mb-3 h-9 w-9 text-muted-foreground opacity-50" strokeWidth={1.5} />
-        <p className="text-center text-xs font-medium text-muted-foreground">
-          No active skills or tools found matching your search query.
-        </p>
-      </div>
-    );
+    return <EmptyState icon={Puzzle} title="No active skills or tools found matching your search query." />;
   }
   const grouped = tools.reduce((output, tool) => {
     const group = output[tool.integrationId] ||= {

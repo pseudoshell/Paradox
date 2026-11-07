@@ -1,6 +1,7 @@
 "use client";
 
 import { FolderOpen } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { LibraryActionsController } from './use-library-actions';
 import type { LibraryBrowserController } from './use-library-browser';
@@ -27,17 +28,14 @@ export function LibraryGrid({ browser, actions }: LibraryGridProps) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-200 bg-zinc-50/50 p-10 dark:border-white/[0.08] dark:bg-white/[0.015]"
         >
-          <FolderOpen className="mb-3 h-8 w-8 text-zinc-400 dark:text-zinc-600" strokeWidth={1.5} />
-          <p className="text-center text-xs font-medium text-zinc-700 dark:text-zinc-300">
-            {query.trim() ? 'No files found matching your search.' : 'No files found'}
-          </p>
-          <p className="text-center text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
-            {query.trim()
+          <EmptyState
+            icon={FolderOpen}
+            title={query.trim() ? 'No files found matching your search.' : 'No files found'}
+            description={query.trim()
               ? 'Try modifying your search text or filters.'
               : 'Files shared in your chats will appear here.'}
-          </p>
+          />
         </motion.div>
       ) : (
         <div className="flex flex-col gap-6">

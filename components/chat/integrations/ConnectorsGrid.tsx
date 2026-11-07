@@ -1,6 +1,7 @@
 "use client";
 
 import { Puzzle } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
 
 import { cn } from '@/lib/utils';
@@ -31,14 +32,7 @@ export function ConnectorsGrid({
   customTemplate?: (integration: CatalogIntegration) => ProviderTemplate;
 }) {
   if (templates.length === 0 && customConnectors.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/50 p-10 dark:border-white/[0.08] dark:bg-white/[0.015]">
-        <Puzzle className="mb-3 h-8 w-8 text-zinc-400 dark:text-zinc-600" strokeWidth={1.5} />
-        <p className="text-center text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          No connectors found matching your search.
-        </p>
-      </div>
-    );
+    return <EmptyState icon={Puzzle} title="No connectors found matching your search." />;
   }
   return (
     <div className="space-y-7">
