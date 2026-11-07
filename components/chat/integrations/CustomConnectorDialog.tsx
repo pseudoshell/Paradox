@@ -36,9 +36,9 @@ const inputClass =
   + 'placeholder:text-zinc-400 '
   + 'hover:border-zinc-300 hover:bg-zinc-100 '
   + 'focus-visible:border-blue-500/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:ring-offset-0 focus-visible:bg-white '
-  + 'dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-zinc-100 dark:shadow-none '
+  + 'dark:border-transparent dark:bg-white/[0.03] dark:text-zinc-100 dark:shadow-none '
   + 'dark:placeholder:text-zinc-500 '
-  + 'dark:hover:bg-white/[0.05] dark:hover:border-white/[0.12] '
+  + 'dark:hover:bg-white/[0.05] '
   + 'dark:focus-visible:border-blue-500/80 dark:focus-visible:ring-blue-500/25 dark:focus-visible:bg-transparent';
 
 const monoInputClass = cn(inputClass, 'font-mono text-xs');
@@ -48,13 +48,13 @@ const selectTriggerClass =
   + 'transition-[border-color,box-shadow,background-color] duration-200 '
   + 'hover:border-zinc-300 hover:bg-zinc-100 '
   + 'focus:border-blue-500/80 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:ring-offset-0 focus:bg-white '
-  + 'dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-zinc-100 '
-  + 'dark:hover:bg-white/[0.05] dark:hover:border-white/[0.12] '
+  + 'dark:border-transparent dark:bg-white/[0.03] dark:text-zinc-100 '
+  + 'dark:hover:bg-white/[0.05] '
   + 'dark:focus:border-blue-500/80 dark:focus:ring-blue-500/25 dark:focus:bg-transparent cursor-pointer';
 
 const selectContentClass =
-  'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] '
-  + 'dark:border-white/[0.08] dark:bg-[hsl(var(--surface-raised))] dark:text-zinc-200 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]';
+  'overflow-hidden rounded-2xl bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] '
+  + 'dark:bg-[hsl(var(--surface-raised))] dark:text-zinc-200 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]';
 
 const selectItemClass =
   'rounded-full py-2 pl-9 pr-4 text-xs cursor-pointer text-zinc-700 dark:text-zinc-200 '
@@ -257,13 +257,13 @@ export function CustomConnectorDialog({
             {formError && (
               <div
                 role="alert"
-                className="flex items-center gap-2 rounded-full border border-red-500/20 bg-red-500/[0.08] px-4 py-2 text-xs text-red-600 dark:text-red-400"
+                className="flex items-center gap-2 rounded-full bg-red-500/[0.08] px-4 py-2 text-xs text-red-600 dark:text-red-400"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
                 <span>{formError}</span>
               </div>
             )}
-            <div className="flex items-start gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-100/70 p-3 text-xs leading-relaxed text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
+            <div className="flex items-start gap-2.5 rounded-2xl bg-zinc-100/70 p-3 text-xs leading-relaxed text-zinc-700 dark:bg-white/[0.04] dark:text-zinc-300">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-500/80 dark:text-blue-400" />
               <span>Only public HTTPS endpoints are accepted. Private, local, credential-bearing, and DNS-rebinding targets are rejected server-side.</span>
             </div>
@@ -323,8 +323,8 @@ function AuthDetectionStatus({
       className={cn(
         'flex items-center gap-2 rounded-full px-4 py-2 text-xs',
         isWarn
-          ? 'border border-amber-500/20 bg-amber-500/[0.08] text-amber-700 dark:text-amber-300'
-          : 'border border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300'
+          ? 'bg-amber-500/[0.08] text-amber-700 dark:text-amber-300'
+          : 'bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300'
       )}
     >
       <span
