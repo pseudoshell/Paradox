@@ -22,6 +22,12 @@ const RESEARCH_TIME_REGEX = /<researchTime>[\d\.]+<\/researchTime>/g;
 const THINKING_TIME_REGEX = /<thinkingTime>[\d\.]+<\/thinkingTime>/g;
 const RESEARCH_BLOCKS_REGEX = /```deepresearch[\s\S]*?```/g;
 const RESEARCH_STEPS_REGEX = /<research-step[\s\S]*?\/>/g;
+/**
+ * Step markers carry the command a tool ran, for the timeline only. The tool
+ * call and its result already hold that content, so the marker is dropped
+ * instead of spending context on every later turn.
+ */
+const SEARCH_LOADING_REGEX = /<search-loading[\s\S]*?\/>/g;
 const TURN_LIMIT_MARKER_REGEX = /<turn-limit steps="\d+" budget="\d+"(?: reason="\w+")? \/>/g;
 const THINK_BLOCK_REGEX = /<think>[\s\S]*?<\/think>/g;
 
@@ -37,6 +43,7 @@ function pruneInternalAssistantTags(content: string): string {
     .replace(THINKING_TIME_REGEX, '')
     .replace(RESEARCH_BLOCKS_REGEX, '')
     .replace(RESEARCH_STEPS_REGEX, '')
+    .replace(SEARCH_LOADING_REGEX, '')
     .replace(TURN_LIMIT_MARKER_REGEX, '');
 
   if (cleaned.includes('</think>')) {
