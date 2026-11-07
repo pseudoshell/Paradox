@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import { isActionableFailureMessage } from '@/lib/providers/provider-failures';
 import { streamChatContent } from '@/lib/chat-client';
 import { isPageUnloading } from '@/lib/client-unload';
 import { db } from '@/lib/db';
@@ -44,6 +45,9 @@ function sanitizeClientErrorMessage(error: unknown): string {
     msg.includes('closed')
   ) {
     return 'Connection was interrupted. Please check your network and try again.';
+  }
+  if (isActionableFailureMessage(error.message)) {
+    return error.message;
   }
   if (
     error.message.startsWith('The model response') ||

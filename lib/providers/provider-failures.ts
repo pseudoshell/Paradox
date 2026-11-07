@@ -46,3 +46,20 @@ export function describeProviderFailure(message: string | null | undefined): str
   }
   return GENERIC_PROVIDER_FAILURE;
 }
+
+/**
+ * Whether a failure sentence was written for the person reading it, rather than
+ * being a transport or SDK exception. The chat client hides raw exceptions
+ * behind one generic sentence; these must survive that, or a refusal that says
+ * exactly what to do reads as a bug.
+ */
+const ACTIONABLE_OPENINGS = [
+  ...RULES.map((rule) => rule.describe('').slice(0, 28)),
+  'OpenRouter only accepts file',
+];
+
+export function isActionableFailureMessage(message: string | null | undefined): boolean {
+  const text = typeof message === 'string' ? message.trim() : '';
+  if (!text) return false;
+  return ACTIONABLE_OPENINGS.some((opening) => text.startsWith(opening));
+}
