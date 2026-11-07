@@ -53,7 +53,7 @@ const selectTriggerClass =
   + 'dark:focus:border-blue-500/80 dark:focus:ring-blue-500/25 dark:focus:bg-transparent cursor-pointer';
 
 const selectContentClass =
-  'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] backdrop-blur-xl '
+  'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] '
   + 'dark:border-white/[0.08] dark:bg-[hsl(var(--surface-raised))] dark:text-zinc-200 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]';
 
 const selectItemClass =

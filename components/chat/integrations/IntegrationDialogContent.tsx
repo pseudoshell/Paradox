@@ -13,7 +13,7 @@ export const IntegrationDialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="integration-dialog-overlay fixed inset-0 z-50 bg-black/50 backdrop-blur-sm dark:bg-black/75" />
+    <DialogPrimitive.Overlay className="integration-dialog-overlay fixed inset-0 z-50 bg-black/50 dark:bg-black/75" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
