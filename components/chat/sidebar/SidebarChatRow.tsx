@@ -47,6 +47,10 @@ function formatRowTimestamp(value: string | number | undefined): string | null {
 // Hidden for now; the formatted timestamp is kept ready for a future surface.
 const SHOW_ROW_TIMESTAMPS = false;
 
+/** The menu rows read like a command palette row: same height, type and fill. */
+const CHAT_MENU_ITEM_CLASS =
+  "flex h-[34px] cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-zinc-700 outline-none transition-[background-color,color] duration-fast ease-out hover:bg-black/[0.05] hover:text-zinc-950 focus:bg-black/[0.05] focus:text-zinc-950 data-[highlighted]:bg-black/[0.05] data-[highlighted]:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/[0.05] dark:hover:text-zinc-50 dark:focus:bg-white/[0.05] dark:focus:text-zinc-50 dark:data-[highlighted]:bg-white/[0.05] dark:data-[highlighted]:text-zinc-50";
+
 export const SidebarChatRow = memo(function SidebarChatRow({
   chat,
   isActive,
@@ -95,41 +99,42 @@ export const SidebarChatRow = memo(function SidebarChatRow({
             <button
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
+              aria-label={`Chat options for ${displayTitle}`}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,opacity] duration-fast hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:opacity-100",
+                "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground outline-none transition-[background-color,color,opacity] duration-fast hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:text-foreground data-[state=open]:bg-foreground/[0.06] data-[state=open]:text-foreground data-[state=open]:opacity-100",
                 isActive
                   ? "opacity-100"
                   : "md:opacity-0 md:group-hover:opacity-100"
               )}
               title="More options"
             >
-              <MoreVertical className="h-4 w-4" />
+              <MoreVertical className="h-4 w-4" strokeWidth={1.8} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            sideOffset={4}
-            className="w-[164px] rounded-[12px] border border-foreground/[0.07] bg-popover/95 p-1 shadow-[0_4px_16px_rgba(0,0,0,0.14),0_16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl outline-none dark:border-white/[0.08] dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
+            sideOffset={6}
+            className="w-[176px] rounded-xl border-0 bg-white p-1 text-zinc-900 shadow-[0_10px_32px_-6px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.06)] outline-none dark:bg-[hsl(var(--surface-panel))] dark:text-zinc-100 dark:shadow-[0_14px_40px_-8px_rgba(0,0,0,0.7),0_2px_10px_rgba(0,0,0,0.4)]"
           >
             <DropdownMenuItem
               onClick={(event) => {
                 event.stopPropagation();
                 onRenameChat(chat.id, displayTitle);
               }}
-              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-xs text-foreground/80 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus:bg-foreground/[0.05] focus:text-foreground"
+              className={CHAT_MENU_ITEM_CLASS}
             >
-              <Edit3 className="h-[15px] w-[15px] text-muted-foreground" strokeWidth={1.8} />
-              <span>Rename</span>
+              <Edit3 className="h-[14px] w-[14px] shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.9} />
+              <span className="truncate">Rename</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={(event) => {
                 event.stopPropagation();
                 onDeleteChat(chat.id);
               }}
-              className="flex h-8 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-xs text-red-500/90 transition-colors duration-150 hover:bg-red-500/[0.09] hover:text-red-500 focus:bg-red-500/[0.09] focus:text-red-500"
+              className={cn(CHAT_MENU_ITEM_CLASS, 'text-red-600 dark:text-red-400')}
             >
-              <Trash2 className="h-[15px] w-[15px]" strokeWidth={1.8} />
-              <span>Delete</span>
+              <Trash2 className="h-[14px] w-[14px] shrink-0" strokeWidth={1.9} />
+              <span className="truncate">Delete</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
