@@ -19,9 +19,9 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, className
         'relative flex h-9 w-full items-center rounded-full border border-zinc-200/80 bg-zinc-100/70 pl-3.5 pr-3',
         'transition-[background-color,border-color,box-shadow] duration-200',
         'hover:border-zinc-300 hover:bg-zinc-100',
-        'focus-within:border-blue-500/80 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/25',
+        'focus-within:border-blue-500 focus-within:bg-white',
         'dark:border-transparent dark:bg-white/[0.05] dark:hover:bg-white/[0.08]',
-        'dark:focus-within:border-blue-500/80 dark:focus-within:bg-transparent',
+        'dark:focus-within:border-blue-500 dark:focus-within:bg-white/[0.07]',
         'sm:w-60',
         className,
       )}

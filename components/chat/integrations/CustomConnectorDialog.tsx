@@ -35,11 +35,11 @@ const inputClass =
   + 'transition-[border-color,box-shadow,background-color] duration-200 '
   + 'placeholder:text-zinc-400 '
   + 'hover:border-zinc-300 hover:bg-zinc-100 '
-  + 'focus-visible:border-blue-500/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:ring-offset-0 focus-visible:bg-white '
+  + 'focus-visible:border-blue-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 '
   + 'dark:border-transparent dark:bg-white/[0.03] dark:text-zinc-100 dark:shadow-none '
   + 'dark:placeholder:text-zinc-500 '
   + 'dark:hover:bg-white/[0.05] '
-  + 'dark:focus-visible:border-blue-500/80 dark:focus-visible:ring-blue-500/25 dark:focus-visible:bg-transparent';
+  + 'dark:focus-visible:border-blue-500 dark:focus-visible:bg-white/[0.07]';
 
 const monoInputClass = cn(inputClass, 'font-mono text-xs');
 
@@ -47,10 +47,10 @@ const selectTriggerClass =
   'h-10 w-full rounded-full border border-zinc-200/80 bg-zinc-100/70 px-4 text-sm text-zinc-900 shadow-none '
   + 'transition-[border-color,box-shadow,background-color] duration-200 '
   + 'hover:border-zinc-300 hover:bg-zinc-100 '
-  + 'focus:border-blue-500/80 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:ring-offset-0 focus:bg-white '
+  + 'focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-0 focus:ring-offset-0 '
   + 'dark:border-transparent dark:bg-white/[0.03] dark:text-zinc-100 '
   + 'dark:hover:bg-white/[0.05] '
-  + 'dark:focus:border-blue-500/80 dark:focus:ring-blue-500/25 dark:focus:bg-transparent cursor-pointer';
+  + 'dark:focus:border-blue-500 dark:focus:bg-white/[0.07] cursor-pointer';
 
 const selectContentClass =
   'overflow-hidden rounded-2xl bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] '
