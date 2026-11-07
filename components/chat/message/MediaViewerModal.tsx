@@ -18,10 +18,10 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCw,
-  Loader2,
   X,
 } from 'lucide-react';
 import { ModalCloseButton } from '@/components/ui/modal-close-button';
+import { Spinner } from '@/components/ui/Spinner';
 import { MAX_ZOOM, MIN_ZOOM, ZoomableImage } from './ZoomableImage';
 import { cn } from '@/lib/utils';
 import type { AttachmentCategory } from '@/lib/attachments/types';
@@ -211,9 +211,13 @@ export const MediaViewerModal = memo(function MediaViewerModal({
           {isImage && (
             <div className="relative w-full">
               {!isLoaded && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  <span className="text-[12px]">Loading preview…</span>
+                <div
+                  role="status"
+                  aria-label="Loading preview"
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  <Spinner className="!h-5 !w-5" />
+                  <span className="sr-only">Loading preview</span>
                 </div>
               )}
               <ZoomableImage
@@ -305,9 +309,13 @@ function DeferredPdfView({ url, title }: { url: string; title: string }) {
 
   if (!isReady) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <span className="text-[12px]">Opening document…</span>
+      <div
+        role="status"
+        aria-label="Opening document"
+        className="flex h-full w-full items-center justify-center"
+      >
+        <Spinner className="!h-5 !w-5" />
+        <span className="sr-only">Opening document</span>
       </div>
     );
   }
