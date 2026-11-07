@@ -36,7 +36,7 @@ export function SegmentedTabs<T extends string>({
 
   return (
     <div
-      className="flex w-fit shrink-0 items-center gap-1 rounded-full border border-zinc-200/80 bg-zinc-100/80 p-1 backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.04]"
+      className="flex h-9 w-fit shrink-0 items-center gap-1 rounded-full bg-zinc-100/80 p-1 backdrop-blur-md dark:bg-white/[0.04]"
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -62,7 +62,7 @@ export function SegmentedTabs<T extends string>({
             {isSelected && (
               <motion.span
                 layoutId={layoutId}
-                className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] dark:bg-white/[0.12] dark:shadow-none"
+                className="pointer-events-none absolute inset-0 rounded-full bg-white dark:bg-white/[0.12]"
                 transition={indicatorTransition}
               />
             )}
