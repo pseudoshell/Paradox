@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { ModalCloseButton } from '@/components/ui/modal-close-button';
+import { MAX_ZOOM, MIN_ZOOM, ZoomableImage } from './ZoomableImage';
 import { cn } from '@/lib/utils';
 import type { AttachmentCategory } from '@/lib/attachments/types';
 
@@ -140,7 +141,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
               <div className="mr-1 hidden h-8 items-center rounded-full bg-foreground/[0.05] sm:flex">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+                  onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - 0.25))}
                   className={cn(TOOLBAR_BUTTON, 'h-full w-8')}
                   title="Zoom out"
                   aria-label="Zoom out"
@@ -158,7 +159,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+                  onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 0.25))}
                   className={cn(TOOLBAR_BUTTON, 'h-full w-8')}
                   title="Zoom in"
                   aria-label="Zoom in"
@@ -208,25 +209,22 @@ export const MediaViewerModal = memo(function MediaViewerModal({
         <div className="max-h-[calc(92vh-4rem)] overflow-auto bg-foreground/[0.04] dark:bg-black/40">
           <div className="flex min-h-[260px] items-center justify-center p-5">
           {isImage && (
-            <div className="relative flex h-full min-h-[250px] w-full items-center justify-center">
+            <div className="relative w-full">
               {!isLoaded && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   <span className="text-[12px]">Loading preview…</span>
                 </div>
               )}
-              <img
+              <ZoomableImage
                 src={media.url}
                 alt={media.name}
+                zoom={zoom}
+                rotation={rotation}
+                onZoomChange={setZoom}
+                isLoaded={isLoaded}
                 onLoad={() => setIsLoaded(true)}
-                style={{
-                  transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                  transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
-                className={cn(
-                  'max-h-[68vh] max-w-full select-none object-contain transition-opacity duration-300',
-                  isLoaded ? 'opacity-100' : 'opacity-0',
-                )}
+                className="h-[68vh] w-full"
               />
             </div>
           )}
