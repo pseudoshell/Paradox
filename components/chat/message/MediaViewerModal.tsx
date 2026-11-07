@@ -21,6 +21,7 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import { cn } from '@/lib/utils';
 import type { AttachmentCategory } from '@/lib/attachments/types';
 
@@ -46,9 +47,9 @@ function formatSize(bytes?: number): string {
 }
 
 const TOOLBAR_BUTTON =
-  'inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors duration-fast hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:text-foreground';
 
-const TOOLBAR_ICON = 'h-[15px] w-[15px]';
+const TOOLBAR_ICON = 'h-4 w-4';
 
 /**
  * The full-size look at one shared file.
@@ -104,6 +105,10 @@ export const MediaViewerModal = memo(function MediaViewerModal({
     <FileText className="h-4 w-4 shrink-0" />
   );
 
+  // "PNG · 104 KB" reads better than the category when the file says what it is.
+  const formatLabel = (media.mimeType?.split('/')[1] ?? category).toUpperCase();
+  const metaLabel = media.size ? `${formatLabel} · ${formatSize(media.size)}` : formatLabel;
+
   const downloadHref = media.url.startsWith('/api/files/')
     ? media.url.includes('?')
       ? `${media.url}&download=1`
@@ -116,52 +121,63 @@ export const MediaViewerModal = memo(function MediaViewerModal({
         onOpenAutoFocus={(event) => event.preventDefault()}
         className="flex max-h-[92vh] w-[95vw] max-w-4xl flex-col gap-0 overflow-hidden rounded-[16px] border-0 bg-background p-0 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)] [&>button]:hidden"
       >
-        <div className="flex h-14 shrink-0 select-none items-center gap-2.5 px-4">
-          <span className="shrink-0 text-muted-foreground">{categoryIcon}</span>
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <DialogTitle className="min-w-0 truncate text-[13px] font-medium leading-5 tracking-normal">
+        <div className="flex h-16 shrink-0 select-none items-center gap-3 px-5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+            {categoryIcon}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="truncate text-[13px] font-medium leading-[18px] tracking-normal">
               {media.name}
             </DialogTitle>
-            <DialogDescription className="shrink-0 text-[12px] leading-5 tracking-normal text-muted-foreground">
-              {category.toUpperCase()}
-              {media.size ? ` · ${formatSize(media.size)}` : ''}
+            <DialogDescription className="truncate text-[11px] leading-4 tracking-normal text-muted-foreground">
+              {metaLabel}
             </DialogDescription>
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-1">
             {isImage && (
-              <div className="mr-1.5 hidden items-center gap-0.5 sm:flex">
+              <div className="mr-1 hidden h-8 items-center rounded-full bg-foreground/[0.05] sm:flex">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                  className={TOOLBAR_BUTTON}
+                  className={cn(TOOLBAR_BUTTON, 'h-full w-8')}
                   title="Zoom out"
                   aria-label="Zoom out"
                 >
-                  <ZoomOut className={TOOLBAR_ICON} />
+                  <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-9 select-none text-center text-[11px] tabular-nums text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  className="min-w-11 cursor-pointer rounded-full px-1 text-center text-[11px] tabular-nums text-muted-foreground transition-colors duration-fast hover:text-foreground"
+                  title="Reset zoom"
+                  aria-label="Reset zoom to 100 percent"
+                >
                   {Math.round(zoom * 100)}%
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-                  className={TOOLBAR_BUTTON}
+                  className={cn(TOOLBAR_BUTTON, 'h-full w-8')}
                   title="Zoom in"
                   aria-label="Zoom in"
                 >
-                  <ZoomIn className={TOOLBAR_ICON} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRotation((r) => (r + 90) % 360)}
-                  className={TOOLBAR_BUTTON}
-                  title="Rotate 90°"
-                  aria-label="Rotate 90 degrees"
-                >
-                  <RotateCw className={TOOLBAR_ICON} />
+                  <ZoomIn className="h-3.5 w-3.5" />
                 </button>
               </div>
+            )}
+
+            {isImage && (
+              <button
+                type="button"
+                onClick={() => setRotation((r) => (r + 90) % 360)}
+                className={TOOLBAR_BUTTON}
+                title="Rotate 90°"
+                aria-label="Rotate 90 degrees"
+              >
+                <RotateCw className={TOOLBAR_ICON} />
+              </button>
             )}
 
             <a
@@ -183,22 +199,14 @@ export const MediaViewerModal = memo(function MediaViewerModal({
             >
               <Download className={TOOLBAR_ICON} />
             </a>
-            <button
-              type="button"
-              onClick={onClose}
-              className={cn(TOOLBAR_BUTTON, 'ml-0.5 cursor-pointer hover:bg-foreground/[0.09]')}
-              title="Close"
-              aria-label="Close"
-            >
-              <X className={TOOLBAR_ICON} />
-            </button>
+            <ModalCloseButton onClick={onClose} aria-label="Close preview" iconSize={15} className="ml-1" />
           </div>
         </div>
 
         {/* The canvas sizes to its content up to what the modal can show, so a
             tall image scrolls inside it instead of being clipped by the modal. */}
-        <div className="max-h-[calc(92vh-3.5rem)] overflow-auto bg-foreground/[0.03] dark:bg-black/30">
-          <div className="flex min-h-[240px] items-center justify-center p-4 sm:p-6">
+        <div className="max-h-[calc(92vh-4rem)] overflow-auto bg-foreground/[0.04] dark:bg-black/40">
+          <div className="flex min-h-[260px] items-center justify-center p-5">
           {isImage && (
             <div className="relative flex h-full min-h-[250px] w-full items-center justify-center">
               {!isLoaded && (
@@ -237,7 +245,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
 
           {isAudio && (
             <div className="flex w-full max-w-md flex-col items-center justify-center gap-1 px-6 py-12">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-[14px] bg-foreground/[0.05] text-muted-foreground">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
                 <Music className="h-7 w-7" />
               </div>
               <h4 className="mb-1 max-w-[280px] truncate text-center text-[13px] font-medium">
@@ -262,7 +270,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
 
           {!isImage && !isVideo && !isAudio && !isPdf && (
             <div className="flex max-w-sm flex-col items-center justify-center px-6 py-12 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] bg-foreground/[0.05] text-muted-foreground">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
                 <FileText className="h-7 w-7" />
               </div>
               <h4 className="mb-1 text-[13px] font-medium">{media.name}</h4>
@@ -274,7 +282,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
                 href={media.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-[9px] bg-foreground/[0.06] px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground/[0.1]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-foreground/[0.06] px-4 py-2 text-[13px] font-medium text-foreground transition-colors duration-fast hover:bg-foreground/[0.1]"
               >
                 <ExternalLink className="h-4 w-4" />
                 Open document
