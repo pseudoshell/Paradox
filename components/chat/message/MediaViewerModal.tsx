@@ -258,11 +258,7 @@ export const MediaViewerModal = memo(function MediaViewerModal({
 
           {isPdf && (
             <div className="flex h-[68vh] w-full flex-col overflow-hidden rounded-[10px] bg-background">
-              <iframe
-                src={media.url}
-                title={media.name}
-                className="h-full w-full border-0"
-              />
+              <DeferredPdfView key={media.url} url={media.url} title={media.name} />
             </div>
           )}
 
@@ -293,3 +289,35 @@ export const MediaViewerModal = memo(function MediaViewerModal({
     </Dialog>
   );
 });
+
+/**
+ * A PDF boots its own viewer, which is heavy enough to fight the dialog's
+ * entrance if it starts on the same frame. Waiting one animation's worth keeps
+ * the open smooth and costs a reader nothing they can perceive.
+ */
+function DeferredPdfView({ url, title }: { url: string; title: string }) {
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsReady(true), 160);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!isReady) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <span className="text-[12px]">Opening document…</span>
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      src={url}
+      title={title}
+      loading="lazy"
+      className="h-full w-full border-0"
+    />
+  );
+}

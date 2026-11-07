@@ -5,6 +5,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { requireServerActorContext } from '@/lib/auth/server';
 import { cloudFileDeleteService } from '@/lib/files/delete-service.server';
 import { cloudFileRepository } from '@/lib/files/repository.server';
+import { fileObjectStorage } from '@/lib/files/storage.server';
 import {
   FileDownloadError,
   PRIVATE_FILE_BUCKET,
@@ -67,6 +68,54 @@ export async function GET(
       : 'application/octet-stream';
     const safeFilename = encodeURIComponent(file.originalFilename || 'file');
 
+    const responseHeaders: Record<string, string> = {
+      'Content-Type': contentType,
+      'Content-Disposition': `${disposition}; filename="${safeFilename}"; filename*=UTF-8''${safeFilename}`,
+      'Cache-Control': 'private, max-age=3600, stale-while-revalidate=86400',
+      'X-Content-Type-Options': 'nosniff',
+      'Accept-Ranges': 'bytes',
+    };
+
+    // A PDF viewer or a video seeks in ranges before it shows anything, and it
+    // must not pay for the whole object per request. Ranges stream straight
+    // through from storage; a whole-file read below still verifies every byte.
+    const requestedRange = request.headers.get('range');
+    if (requestedRange) {
+      const capability = await fileObjectStorage.createDownloadCapability(file, {
+        disposition,
+        filename: file.originalFilename || 'file',
+      });
+      const upstream = await fetch(capability.signedUrl, {
+        headers: { Range: requestedRange },
+        cache: 'no-store',
+      });
+      const total = Number(upstream.headers.get('content-range')?.split('/')[1]);
+      if (
+        !upstream.ok
+        || !upstream.body
+        || (Number.isFinite(total) && total !== file.verifiedByteSize)
+      ) {
+        return new NextResponse(
+          JSON.stringify({ error: 'File not found or storage object unavailable' }),
+          { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }
+        );
+      }
+      const headers = new Headers(responseHeaders);
+      const contentRange = upstream.headers.get('content-range');
+      const contentLength = upstream.headers.get('content-length');
+      if (contentRange) headers.set('Content-Range', contentRange);
+      if (contentLength) headers.set('Content-Length', contentLength);
+      return new NextResponse(upstream.body, { status: upstream.status, headers });
+    }
+
+    const etag = file.checksumSha256 ? `"${file.checksumSha256.toLowerCase()}-${file.verifiedByteSize}"` : null;
+    if (etag && request.headers.get('if-none-match') === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: { ETag: etag, 'Cache-Control': responseHeaders['Cache-Control'], 'Accept-Ranges': 'bytes' },
+      });
+    }
+
     const client = createSupabaseAdminClient();
     const { data, error } = await client.storage
       .from(PRIVATE_FILE_BUCKET)
@@ -100,12 +149,7 @@ export async function GET(
 
     return new NextResponse(bytes, {
       status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Content-Disposition': `${disposition}; filename="${safeFilename}"; filename*=UTF-8''${safeFilename}`,
-        'Cache-Control': 'private, max-age=3600, stale-while-revalidate=86400',
-        'X-Content-Type-Options': 'nosniff',
-      },
+      headers: etag ? { ...responseHeaders, ETag: etag } : responseHeaders,
     });
   } catch (error) {
     return fileApiErrorResponse(error);
