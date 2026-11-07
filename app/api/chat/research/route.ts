@@ -13,6 +13,7 @@ import {
   resolveRequestModelCredential,
 } from '../_lib/model-credentials.server';
 import { formatResearchMessages } from './_lib/messages';
+import { pdfInputRefusal } from '@/lib/providers/pdf-input-guard.server';
 import {
   buildPlannerProviderOptions,
   buildSynthesisProviderOptions,
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
     const searchKeys = resolvePlatformSearchKeys();
 
     let aiModel: ReturnType<typeof createProviderModel>;
+    let modelApiKey: string | null = null;
     try {
       // Provider credentials resolve from the platform/vault boundary — raw
       // client key headers are never trusted.
@@ -67,6 +69,7 @@ export async function POST(req: Request) {
         req,
         modelConfig.provider,
       );
+      modelApiKey = typeof credential.apiKey === 'string' ? credential.apiKey : null;
       aiModel = createProviderModel(
         modelConfig,
         providerKeysForResolvedCredential(modelConfig.provider, credential.apiKey),
@@ -88,6 +91,16 @@ export async function POST(req: Request) {
       isTemporary,
       context: security.context,
     });
+
+    const pdfRefusal = await pdfInputRefusal({
+      apiKey: modelApiKey,
+      messages: conversationMessages,
+      model: modelConfig,
+    });
+    if (pdfRefusal) {
+      console.warn(`[DEEP RESEARCH] Refusing a request with PDFs: ${pdfRefusal}`);
+      return new Response(JSON.stringify({ error: pdfRefusal }), { status: 402 });
+    }
 
     const formattedMessages = injectArtifactRequestContext(
       formatResearchMessages(conversationMessages),

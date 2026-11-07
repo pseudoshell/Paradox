@@ -51,6 +51,7 @@ import {
   formatTurnLimitMarker,
   isTurnBudgetExhausted,
 } from '@/lib/agent-loop/turn-budget';
+import { describeProviderFailure } from '@/lib/providers/provider-failures';
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
 import { parseAppendMessageCommand } from '@/lib/chats/validation';
@@ -116,7 +117,10 @@ export function createChatStreamResponse({
       let isStreamError = false;
       let redisPublishChain: Promise<void> = Promise.resolve();
       let pendingRedisChunks: { chunk: string; sequenceNumber?: number }[] = [];
-      const safeEnqueue = (data: string) => {
+      const rawFailureMessage = (error: unknown): string =>
+    String((error as { message?: unknown } | null)?.message ?? error ?? '');
+
+  const safeEnqueue = (data: string) => {
         let framedData = data;
         let seq: number | undefined;
         if (!data.startsWith(':')) {
@@ -772,7 +776,7 @@ export function createChatStreamResponse({
             console.error('[CHAT] Terminal persistence failed:', persistenceError);
           }
           if (!interrupted) {
-            safeEnqueue(encodeChatStreamError('The model response could not be completed. Please try again.'));
+            safeEnqueue(encodeChatStreamError(describeProviderFailure(rawFailureMessage(error))));
           }
         } else {
           if (interrupted && !isTemporary && isUuidChatId && actorContext && durableOutput) {
@@ -803,7 +807,7 @@ export function createChatStreamResponse({
           }
           if (!interrupted) {
             try {
-              safeEnqueue(encodeChatStreamError('The model response could not be completed. Please try again.'));
+              safeEnqueue(encodeChatStreamError(describeProviderFailure(rawFailureMessage(error))));
             } catch {}
           }
         }

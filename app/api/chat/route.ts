@@ -6,6 +6,7 @@ import { stepCountIs, streamText } from 'ai';
 import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
 import { MODELS_REGISTRY, contextWindowTokens } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
+import { pdfInputRefusal } from '@/lib/providers/pdf-input-guard.server';
 import {
   buildProviderOptions,
   createChatModel,
@@ -113,12 +114,14 @@ export async function POST(req: Request) {
     }
 
     let aiModel: any;
+    let modelApiKey: string | null = null;
     try {
       const credential = await resolveRequestModelCredential(
         req,
         modelConfig.provider,
         execution?.context,
       );
+      modelApiKey = typeof credential.apiKey === 'string' ? credential.apiKey : null;
       aiModel = createChatModel(
         modelConfig,
         providerKeysForResolvedCredential(
@@ -149,6 +152,16 @@ export async function POST(req: Request) {
           context: security.context,
           modelId: model,
         });
+
+    const pdfRefusal = await pdfInputRefusal({
+      apiKey: modelApiKey,
+      messages: conversationMessages,
+      model: modelConfig,
+    });
+    if (pdfRefusal) {
+      console.warn(`[CHAT] Refusing a request with PDFs: ${pdfRefusal}`);
+      return new Response(JSON.stringify({ error: pdfRefusal }), { status: 402 });
+    }
 
     const formattedMessages = injectArtifactRequestContext(
       formatMessagesForModel(conversationMessages, model),
