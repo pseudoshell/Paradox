@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronDown, Eye, Globe, Network, PauseCircle, PenLine, Search, Share2, Terminal } from 'lucide-react';
+import { Aperture, ChevronDown, Eye, Globe, Network, PauseCircle, PenLine, Search, Share2, Terminal } from 'lucide-react';
 import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
@@ -260,7 +260,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                         : group.type !== 'code' ? Search
                           : group.tool === 'write_file' ? PenLine
                             : group.tool === 'share_file' ? Share2
-                              : group.tool === 'screenshot' ? Camera
+                              : group.tool === 'screenshot' ? Aperture
                                 : group.tool === 'read_file' ? Eye : Terminal;
                     icon = <LucideIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />;
                   }
