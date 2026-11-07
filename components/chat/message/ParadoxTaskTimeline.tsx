@@ -1,13 +1,13 @@
 "use client";
 
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Globe, Network, PauseCircle, Search, Terminal } from 'lucide-react';
 import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
-import { parseComputerStep } from '@/lib/sandbox/step-label';
+import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
 const RAIL_LINE = 'w-0.5 bg-zinc-300 dark:bg-zinc-600';
@@ -20,8 +20,82 @@ interface Props {
   turnLimit?: TurnLimitNotice | null;
 }
 
+interface CommandLineProps {
+  /** The whole command, as the tool received it. */
+  detail: string;
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+/**
+ * One command under a step. The first line stands in for the whole command
+ * until a reader asks for the rest, either because the text runs past the
+ * column or because the command continues onto further lines.
+ */
+const CommandLine = memo(({ detail, isExpanded, onToggle }: CommandLineProps) => {
+  const previewRef = useRef<HTMLSpanElement>(null);
+  const [isClipped, setIsClipped] = useState(false);
+  const preview = previewOfDetail(detail);
+  const continues = preview !== detail.trim();
+
+  useEffect(() => {
+    const element = previewRef.current;
+    if (!element || isExpanded) return undefined;
+    const measure = () => setIsClipped(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [detail, isExpanded]);
+
+  const canExpand = continues || isClipped;
+
+  return (
+    <div className="group/command flex items-start gap-1.5">
+      <div className="min-w-0 flex-1">
+        <span
+          ref={previewRef}
+          className={cn(
+            'block truncate font-mono text-[11px] leading-4 text-zinc-500',
+            isExpanded && 'hidden',
+          )}
+        >
+          {preview}
+        </span>
+        {isExpanded && (
+          <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-4 text-zinc-500">
+            {detail}
+          </pre>
+        )}
+      </div>
+      {canExpand && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? 'Hide the whole command' : 'Show the whole command'}
+          title={isExpanded ? 'Hide the whole command' : 'Show the whole command'}
+          className="mt-px flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-[opacity,color] duration-150 hover:text-zinc-300 focus-visible:opacity-100 focus-visible:outline-none md:opacity-0 md:group-hover/command:opacity-100"
+        >
+          <ChevronDown className={cn('h-3 w-3 transition-transform duration-150', isExpanded && 'rotate-180')} />
+        </button>
+      )}
+    </div>
+  );
+});
+CommandLine.displayName = 'CommandLine';
+
 export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Props) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [expandedCommands, setExpandedCommands] = useState<Set<string>>(() => new Set());
+  const toggleCommand = (key: string) => {
+    setExpandedCommands((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
   useEffect(() => {
     if (isStreaming) setIsCollapsed(false);
   }, [isStreaming]);
@@ -206,9 +280,12 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                           {group.subActions.length > 0 && (
                             <div className="flex flex-col gap-1 mt-1">
                               {group.subActions.map((action, index) => (
-                                <span key={index} className="text-[11px] font-mono leading-4 text-zinc-500">
-                                  {action}
-                                </span>
+                                <CommandLine
+                                  key={`${group.key}:${index}`}
+                                  detail={action}
+                                  isExpanded={expandedCommands.has(`${group.key}:${index}`)}
+                                  onToggle={() => toggleCommand(`${group.key}:${index}`)}
+                                />
                               ))}
                             </div>
                           )}
