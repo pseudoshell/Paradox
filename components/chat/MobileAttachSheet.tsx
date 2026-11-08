@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { MobileAttachSheetContent } from './mobile-attach/MobileAttachSheetContent';
@@ -24,6 +25,7 @@ export function MobileAttachSheet({
   isIncognito,
 }: MobileAttachSheetProps) {
   const entranceReady = usePreparedEntrance(isOpen);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const controller = useMobileAttachController({
     isOpen,
     onClose,
@@ -50,8 +52,16 @@ export function MobileAttachSheet({
               />
             </DialogPrimitive.Overlay>
 
-            <DialogPrimitive.Content asChild>
+            <DialogPrimitive.Content
+              asChild
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                sheetRef.current?.focus({ preventScroll: true });
+              }}
+            >
               <motion.div
+                ref={sheetRef}
+                tabIndex={-1}
                 drag="y"
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.82 }}
@@ -64,7 +74,7 @@ export function MobileAttachSheet({
                 animate={{ y: entranceReady ? 0 : '100%' }}
                 exit={{ y: '100%', transition: motionTransitions.mobileSheetExit }}
                 transition={motionTransitions.mobileSheetEnter}
-                className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[78dvh] max-w-[520px] flex-col overflow-hidden rounded-t-[30px] border border-border/60 border-b-0 bg-background shadow-[0_-18px_70px_rgba(0,0,0,0.24)] outline-none [contain:layout] dark:border-white/[0.08] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_-18px_70px_rgba(0,0,0,0.48)]"
+                className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[78dvh] max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-white shadow-[0_-18px_70px_rgba(0,0,0,0.22)] outline-none [contain:layout] dark:bg-[hsl(var(--surface-panel))] dark:shadow-[0_-18px_70px_rgba(0,0,0,0.48)]"
                 style={{ paddingBottom: 'env(safe-area-inset-bottom, 12px)' }}
               >
                 <MobileAttachSheetContent

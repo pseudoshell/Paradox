@@ -55,7 +55,7 @@ export function MobileAttachMainView({
         />
       </div>
 
-      <div className="mt-4 divide-y divide-border/45">
+      <div className="mt-4">
         <OptionRow
           icon={<WebSearchIcon className="h-4 w-4" />}
           label="Web search"
@@ -91,7 +91,7 @@ export function MobileAttachMainView({
         <button
           type="button"
           onClick={onOpenApps}
-          className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-2xl px-2 text-left transition-colors active:bg-foreground/[0.05]"
+          className="mt-2 flex min-h-[58px] w-full items-center justify-between gap-4 rounded-xl px-2 text-left outline-none transition-colors focus-visible:bg-foreground/[0.04] active:bg-foreground/[0.05]"
         >
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground">

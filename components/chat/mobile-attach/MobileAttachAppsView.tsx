@@ -32,7 +32,7 @@ export function MobileAttachAppsView({
         Choose which connected apps can be used in this chat
       </div>
 
-      <div className="max-h-[332px] overflow-y-auto rounded-[22px] bg-foreground/[0.035] p-1 dark:bg-white/[0.035] sidebar-scroll">
+      <div className="max-h-[332px] overflow-y-auto rounded-xl bg-foreground/[0.03] p-1 dark:bg-white/[0.03] sidebar-scroll">
         {activeApps.length === 0 ? (
           <div className="flex min-h-[148px] flex-col items-center justify-center px-6 text-center">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-foreground/[0.06] text-muted-foreground dark:bg-white/[0.06]">
@@ -58,7 +58,7 @@ export function MobileAttachAppsView({
       <button
         type="button"
         onClick={onManageConnectors}
-        className="mt-4 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[22px] bg-cyan-500/[0.08] text-[14px] font-semibold text-cyan-700 transition-colors active:bg-cyan-500/[0.13] dark:text-cyan-300"
+        className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-cyan-500/[0.08] text-[14px] font-semibold text-cyan-700 outline-none transition-colors focus-visible:bg-cyan-500/[0.13] active:bg-cyan-500/[0.13] dark:text-cyan-300"
       >
         <Plus className="h-4 w-4" strokeWidth={2} />
         Manage connectors

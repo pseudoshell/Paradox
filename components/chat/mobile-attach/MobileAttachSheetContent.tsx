@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { FloatingIconButton } from '@/components/ui/floating-icon-button';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import type { MobileAttachSheetProps } from './types';
 import type { MobileAttachController } from './use-mobile-attach-controller';
 import { MobileAttachAppsView } from './MobileAttachAppsView';
@@ -35,8 +35,8 @@ export function MobileAttachSheetContent({
         Upload files, toggle modes, and manage apps
       </DialogPrimitive.Description>
 
-      <div className="flex justify-center pt-3 pb-2">
-        <div className="h-1 w-12 rounded-full bg-foreground/20" />
+      <div className="flex cursor-grab justify-center pb-2 pt-2.5">
+        <div className="h-[4px] w-11 rounded-full bg-foreground/35" />
       </div>
 
       <div className="flex h-11 items-center justify-between px-4">
@@ -53,14 +53,12 @@ export function MobileAttachSheetContent({
           <div className="h-9 w-9" />
         )}
 
-        <h2 className="text-[16px] font-medium tracking-tight text-foreground">
+        <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           {view === 'apps' ? 'Apps' : 'Add to chat'}
         </h2>
 
         <DialogPrimitive.Close asChild>
-          <FloatingIconButton aria-label="Close actions">
-            <X className="h-3.5 w-3.5" />
-          </FloatingIconButton>
+          <ModalCloseButton aria-label="Close actions" iconSize={15} />
         </DialogPrimitive.Close>
       </div>
 

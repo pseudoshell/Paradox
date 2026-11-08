@@ -66,7 +66,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     transition={motionTransitions.mobileSheetEnter}
                     className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-[hsl(var(--surface-panel))]"
                     style={{
-                      borderRadius: '16px 16px 0 0',
+                      borderRadius: '26px 26px 0 0',
                       boxShadow: '0 -12px 48px rgba(0,0,0,0.12)',
                       maxWidth: 520,
                       margin: '0 auto',
