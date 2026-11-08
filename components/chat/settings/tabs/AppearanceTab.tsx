@@ -70,7 +70,7 @@ export function AppearanceTab() {
       <SettingsSection title="Answer font">
         <SettingsGroup>
           <div role="radiogroup" aria-label="Answer font" className="flex flex-col">
-            {ANSWER_FONT_OPTIONS.map((option, index) => {
+            {ANSWER_FONT_OPTIONS.map((option) => {
               const isSelected = answerFont === option.id;
               return (
                 <button
@@ -80,9 +80,10 @@ export function AppearanceTab() {
                   aria-checked={isSelected}
                   onClick={() => setAnswerFont(option.id)}
                   className={cn(
-                    'flex h-[44px] w-full cursor-pointer items-center justify-between gap-4 px-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                    index > 0 && 'border-t border-border/40',
-                    isSelected ? '' : 'hover:bg-foreground/[0.02]',
+                    'flex h-[44px] w-full cursor-pointer items-center justify-between gap-4 px-3 text-left outline-none transition-colors duration-fast',
+                    isSelected
+                      ? 'bg-foreground/[0.05]'
+                      : 'hover:bg-foreground/[0.02] focus-visible:bg-foreground/[0.03]',
                   )}
                 >
                   <span className="flex min-w-0 items-baseline gap-2">
