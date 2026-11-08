@@ -171,7 +171,7 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
                   className="group flex h-11 w-full items-center justify-between gap-4 rounded-[10px] px-3 text-left outline-none transition-colors duration-fast hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04]"
                 >
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <span className="truncate text-[13px] leading-5">
+                    <span className="truncate text-[14px] leading-5">
                       <HighlightedTitle title={displayTitle} query={trimmedQuery} />
                     </span>
                     {isBranch ? (
@@ -183,7 +183,7 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
                       </span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums leading-4 text-foreground/40">
+                  <span className="shrink-0 text-[12px] tabular-nums leading-4 text-foreground/40">
                     {formatDate(chat.updatedAt ?? chat.createdAt)}
                   </span>
                 </button>
