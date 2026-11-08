@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { Search, X, Loader2 } from 'lucide-react';
+import { MessageSquare, SearchX } from 'lucide-react';
 import { listCloudChats } from '@/lib/chats/client';
 
 import { BranchOffIcon } from '@/components/chat/BranchOffIcon';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SearchField } from '@/components/ui/search-field';
+import { Spinner } from '@/components/ui/Spinner';
 import { cleanChatTitle, isBranchSession } from '@/lib/chats/title-utils';
 
 interface SearchChatResult {
@@ -17,6 +20,24 @@ interface SearchChatResult {
 
 interface SearchPageContentProps {
   onSelectChat: (chatId: string) => void;
+}
+
+/** Splits a title so the part matching the query carries the full-contrast ink. */
+function HighlightedTitle({ title, query }: { title: string; query: string }) {
+  const needle = query.trim().toLowerCase();
+  const index = needle ? title.toLowerCase().indexOf(needle) : -1;
+
+  if (index < 0) {
+    return <span className="text-foreground/80">{title}</span>;
+  }
+
+  return (
+    <>
+      <span className="text-foreground/50">{title.slice(0, index)}</span>
+      <span className="text-foreground">{title.slice(index, index + needle.length)}</span>
+      <span className="text-foreground/50">{title.slice(index + needle.length)}</span>
+    </>
+  );
 }
 
 export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
@@ -112,65 +133,74 @@ export function SearchPageContent({ onSelectChat }: SearchPageContentProps) {
     return `${day} ${month} ${date.getFullYear()}`;
   };
 
+  const trimmedQuery = query.trim();
+
   return (
-    <div className="w-full max-w-xl mx-auto px-4 pt-3 flex flex-col h-full">
-      <div className="relative flex items-center mb-6">
-        <Search className="absolute inset-y-0 left-3.5 my-auto w-4 h-4 text-muted-foreground" />
-        <input
-          className="w-full pl-10 pr-10 py-2.5 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/40 focus:border-border rounded-full text-base sm:text-[17px] outline-none transition-all placeholder:text-muted-foreground/60 shadow-sm"
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search conversations..."
-          ref={inputRef}
-          type="text"
-          value={query}
-        />
-        {isSearchingServer && (
-          <div className="absolute inset-y-0 right-9 my-auto h-fit">
-            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          </div>
-        )}
-        {query && (
-          <button
-            className="absolute inset-y-0 right-3 my-auto h-fit text-muted-foreground hover:text-foreground p-0.5 rounded-full hover:bg-muted"
-            onClick={() => setQuery('')}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
+    <div className="mx-auto flex h-full w-full max-w-xl flex-col gap-4 px-4 pt-3">
+      <SearchField
+        size="lg"
+        className="sm:w-full"
+        value={query}
+        onChange={setQuery}
+        placeholder="Search conversations"
+        inputRef={inputRef}
+      />
+
+      <div className="flex min-h-4 shrink-0 items-center justify-between px-1">
+        <p className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-foreground/45">
+          {trimmedQuery ? 'Results' : 'Recent'}
+        </p>
+        <span className="flex items-center gap-2 text-[11px] leading-4 text-foreground/40">
+          {isSearchingServer ? <Spinner className="h-3.5 w-3.5" /> : null}
+          <span className="tabular-nums">{results.length}</span>
+        </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto sidebar-scroll space-y-1 pr-1">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4">
         {results.length > 0 ? (
-          results.map((chat) => {
-            const isBranch = isBranchSession(chat);
-            const displayTitle = cleanChatTitle(chat.title);
+          <div className="flex flex-col gap-px">
+            {results.map((chat) => {
+              const isBranch = isBranchSession(chat);
+              const displayTitle = cleanChatTitle(chat.title);
 
-            return (
-              <button
-                className="w-full text-left px-3.5 py-3 rounded-xl hover:bg-muted/60 flex items-center justify-between group transition-colors"
-                key={chat.id}
-                onClick={() => onSelectChat(chat.id)}
-              >
-                <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-4">
-                  <span className="text-sm font-medium text-foreground/90 group-hover:text-foreground truncate">
-                    {displayTitle}
-                  </span>
-                  {isBranch && (
-                    <span className="flex-shrink-0 text-muted-foreground/60 transition-colors group-hover:text-muted-foreground" title="Branched conversation">
-                      <BranchOffIcon className="h-3.5 w-3.5" />
+              return (
+                <button
+                  key={chat.id}
+                  type="button"
+                  onClick={() => onSelectChat(chat.id)}
+                  className="group flex h-11 w-full items-center justify-between gap-4 rounded-[10px] px-3 text-left outline-none transition-colors duration-fast hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04]"
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="truncate text-[13px] leading-5">
+                      <HighlightedTitle title={displayTitle} query={trimmedQuery} />
                     </span>
-                  )}
-                </div>
-                <span className="text-xs text-muted-foreground/60 shrink-0 font-normal">
-                  {formatDate(chat.updatedAt ?? chat.createdAt)}
-                </span>
-              </button>
-            );
-          })
-        ) : (
-          <div className="text-center py-12 text-sm text-muted-foreground/60">
-            {query ? 'No conversations match your search' : 'No conversations found'}
+                    {isBranch ? (
+                      <span
+                        className="shrink-0 text-foreground/30 transition-colors group-hover:text-foreground/50"
+                        title="Branched conversation"
+                      >
+                        <BranchOffIcon className="h-3.5 w-3.5" />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 text-[11px] tabular-nums leading-4 text-foreground/40">
+                    {formatDate(chat.updatedAt ?? chat.createdAt)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        ) : (
+          <EmptyState
+            icon={trimmedQuery ? SearchX : MessageSquare}
+            title={trimmedQuery ? 'No conversations match' : 'No conversations yet'}
+            description={
+              trimmedQuery
+                ? 'Try a different word, or clear the search to see recent chats.'
+                : 'Chats you start will show up here.'
+            }
+            className="mt-2 min-h-[240px]"
+          />
         )}
       </div>
     </div>
