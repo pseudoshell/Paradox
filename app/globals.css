@@ -941,6 +941,24 @@ html[data-answer-font='serif'] .typeset-chat {
   background: hsl(200, 15%, 45%);
 }
 
+/*
+ * Scrollable regions that scroll without drawing a bar: list panes where the
+ * cut-off row is the affordance and a native bar would sit on top of the
+ * content. `scrollbar-width`/`-ms-overflow-style` cover Firefox and Edge,
+ * the pseudo-element covers WebKit and Blink.
+ */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
 /* Sidebar scrollbar — hidden by default, appears on hover */
 .sidebar-scroll {
   scrollbar-width: none;
