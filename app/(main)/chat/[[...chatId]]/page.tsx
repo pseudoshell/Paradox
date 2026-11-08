@@ -487,7 +487,7 @@ export default function ChatPage() {
   ]);
 
   const isComposerExpanded = isInputExpanded
-    || searchEnabled
+    || !searchEnabled
     || researchEnabled
     || attachments.length > 0
     || selectedImages.length > 0

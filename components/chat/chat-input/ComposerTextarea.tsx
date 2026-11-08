@@ -12,7 +12,6 @@ interface Props {
   isLoading: boolean;
   isSendDisabled: boolean;
   isInputDisabled: boolean;
-  searchEnabled: boolean;
   researchEnabled: boolean;
   commandMenuOpen: boolean;
   commandMenuListboxId: string;
@@ -55,9 +54,7 @@ export function ComposerTextarea(props: Props) {
         aria-controls={props.commandMenuOpen ? props.commandMenuListboxId : undefined}
         aria-activedescendant={props.commandMenuOpen ? props.commandMenuActiveOptionId : undefined}
         aria-haspopup="listbox"
-        placeholder={props.searchEnabled
-          ? 'Search the web'
-          : props.researchEnabled ? 'Run deep research...' : 'Ask anything...'}
+        placeholder={props.researchEnabled ? 'Run deep research...' : 'Ask anything...'}
         className={cn(
           'w-full placeholder:text-foreground/35 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
           'selection:bg-primary/20 selection:text-foreground scrollbar-none block text-base sm:text-[17px]',

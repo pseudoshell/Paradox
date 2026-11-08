@@ -15,7 +15,7 @@ import { useChatInputController } from './chat-input/use-chat-input-controller';
 export const ChatInput = ({
   isInitialView = false,
   shouldFocus = false,
-  searchEnabled = false,
+  searchEnabled = true,
   researchEnabled = false,
   selectedMcpIds = [],
   onToggleMcpId = () => {},
@@ -119,10 +119,6 @@ export const ChatInput = ({
                   <ModeCapsules
                     searchEnabled={searchEnabled}
                     researchEnabled={researchEnabled}
-                    searchHovered={controller.isSearchCapsuleHovered}
-                    researchHovered={controller.isResearchCapsuleHovered}
-                    setSearchHovered={controller.setIsSearchCapsuleHovered}
-                    setResearchHovered={controller.setIsResearchCapsuleHovered}
                     toggleSearch={props.onToggleSearch}
                     toggleResearch={props.onToggleResearch}
                   />
@@ -135,7 +131,6 @@ export const ChatInput = ({
                   isLoading={props.isLoading}
                   isSendDisabled={controller.isSendDisabled}
                   isInputDisabled={controller.isInputDisabled}
-                  searchEnabled={searchEnabled}
                   researchEnabled={researchEnabled}
                   commandMenuOpen={controller.commandMenu.isOpen}
                   commandMenuListboxId={controller.commandMenu.listboxId}

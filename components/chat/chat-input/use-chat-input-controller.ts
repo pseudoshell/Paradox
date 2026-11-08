@@ -37,8 +37,6 @@ export function useChatInputController(props: ChatInputProps) {
   const [showMobileAttachSheet, setShowMobileAttachSheet] = useState(false);
   const [showAppsSubmenu, setShowAppsSubmenu] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [isSearchCapsuleHovered, setIsSearchCapsuleHovered] = useState(false);
-  const [isResearchCapsuleHovered, setIsResearchCapsuleHovered] = useState(false);
   const { integrations: mcpServers } = useCloudConnectors();
   const activeApps = useMemo(
     () => mcpServers.filter(server => server.isEnabled && server.status === 'connected'),
@@ -60,13 +58,13 @@ export function useChatInputController(props: ChatInputProps) {
       return (isFocused && localMessage.length > 0)
         || props.selectedImages.length > 0
         || props.selectedPDFs.length > 0
-        || Boolean(props.searchEnabled)
+        || !props.searchEnabled
         || Boolean(props.researchEnabled);
     }
     return localMessage.length > 0
       || props.selectedImages.length > 0
       || props.selectedPDFs.length > 0
-      || Boolean(props.searchEnabled)
+      || !props.searchEnabled
       || Boolean(props.researchEnabled);
   }, [isFocused, isMobile, localMessage.length, props.researchEnabled, props.searchEnabled, props.selectedImages.length, props.selectedPDFs.length]);
 
@@ -177,13 +175,6 @@ export function useChatInputController(props: ChatInputProps) {
       window.removeEventListener('drop', drop);
     };
   }, [handleFileUpload]);
-
-  useEffect(() => {
-    if (!props.searchEnabled) setIsSearchCapsuleHovered(false);
-  }, [props.searchEnabled]);
-  useEffect(() => {
-    if (!props.researchEnabled) setIsResearchCapsuleHovered(false);
-  }, [props.researchEnabled]);
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -354,10 +345,6 @@ export function useChatInputController(props: ChatInputProps) {
     setShowMobileAttachSheet: setMobileAttachSheetOpen,
     showAppsSubmenu,
     setShowAppsSubmenu: setAppsSubmenuOpen,
-    isSearchCapsuleHovered,
-    setIsSearchCapsuleHovered,
-    isResearchCapsuleHovered,
-    setIsResearchCapsuleHovered,
     isSendDisabled,
     isInputDisabled,
     submit,

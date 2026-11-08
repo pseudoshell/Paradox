@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { SwitchPill } from '@/components/ui/switch-pill';
 import {
   getProviderPresentation,
   PROVIDER_LOGOS,
@@ -151,37 +152,37 @@ export function AttachmentControls(props: Props) {
             <Divider />
             <button
               type="button"
-              onClick={() => { props.onToggleSearch?.(!props.searchEnabled); props.setShowDropdown(false); }}
+              role="switch"
+              aria-checked={props.searchEnabled}
+              onClick={() => props.onToggleSearch?.(!props.searchEnabled)}
               onMouseDown={event => event.preventDefault()}
               className={cn(
-                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
-                props.searchEnabled
-                  ? 'bg-blue-500/10 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/15'
-                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
+                'group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap',
+                'text-foreground/80 transition-[background-color,color] duration-fast hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5',
               )}
             >
-              <div className="flex items-center gap-3">
-                <WebSearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.searchEnabled ? 'text-blue-500' : 'text-muted-foreground group-hover:text-foreground')} />
+              <span className="flex items-center gap-3">
+                <WebSearchIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
                 <span className="transition-colors duration-150">Web search</span>
-              </div>
-              {props.searchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0 mr-1" />}
+              </span>
+              <SwitchPill checked={props.searchEnabled} />
             </button>
             <button
               type="button"
-              onClick={() => { props.onToggleResearch?.(!props.researchEnabled); props.setShowDropdown(false); }}
+              role="switch"
+              aria-checked={props.researchEnabled}
+              onClick={() => props.onToggleResearch?.(!props.researchEnabled)}
               onMouseDown={event => event.preventDefault()}
               className={cn(
-                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
-                props.researchEnabled
-                  ? 'bg-purple-500/10 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/15'
-                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
+                'group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap',
+                'text-foreground/80 transition-[background-color,color] duration-fast hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5',
               )}
             >
-              <div className="flex items-center gap-3">
-                <DeepResearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.researchEnabled ? 'text-purple-500' : 'text-muted-foreground group-hover:text-foreground')} />
+              <span className="flex items-center gap-3">
+                <DeepResearchIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
                 <span className="transition-colors duration-150">Deep research</span>
-              </div>
-              {props.researchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400 shrink-0 mr-1" />}
+              </span>
+              <SwitchPill checked={props.researchEnabled} />
             </button>
             <Divider />
             <AppsMenu {...props} />

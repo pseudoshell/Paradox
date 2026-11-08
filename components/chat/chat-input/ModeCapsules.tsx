@@ -10,32 +10,28 @@ export function ModeCapsules({
   toggleSearch,
   toggleResearch,
 }: {
+  /** Search is on by default, so a capsule only appears while it is withheld. */
   searchEnabled: boolean;
   researchEnabled: boolean;
-  searchHovered?: boolean;
-  researchHovered?: boolean;
-  setSearchHovered?: (hovered: boolean) => void;
-  setResearchHovered?: (hovered: boolean) => void;
   toggleSearch?: (enabled: boolean) => void;
   toggleResearch?: (enabled: boolean) => void;
 }) {
   return (
     <>
-      {searchEnabled && (
+      {!searchEnabled && (
         <button
           type="button"
-          onClick={() => toggleSearch?.(false)}
+          onClick={() => toggleSearch?.(true)}
           onMouseDown={event => event.preventDefault()}
           className={cn(
             'group/capsule flex items-center gap-1.5 px-2.5 h-7 rounded-full text-[13px] font-medium select-none shrink-0',
-            'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            'bg-foreground/[0.05] hover:bg-foreground/[0.08] text-foreground/70',
+            'transition-colors duration-150 outline-none',
+            'bg-foreground/[0.05] hover:bg-foreground/[0.08] text-foreground/60 hover:text-foreground/80',
           )}
-          title="Disable search mode"
+          title="Turn web search back on"
         >
-          <X className="size-3.5 hidden group-hover/capsule:block" />
-          <WebSearchIcon className="size-3.5 block group-hover/capsule:hidden" />
-          <span>Search</span>
+          <WebSearchIcon className="size-3.5" />
+          <span>Search off</span>
         </button>
       )}
       {researchEnabled && (
@@ -45,7 +41,7 @@ export function ModeCapsules({
           onMouseDown={event => event.preventDefault()}
           className={cn(
             'group/capsule flex items-center gap-1.5 px-2.5 h-7 rounded-full text-[13px] font-medium select-none shrink-0',
-            'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'transition-colors duration-150 outline-none',
             'bg-foreground/[0.05] hover:bg-foreground/[0.08] text-foreground/70',
           )}
           title="Disable deep research mode"

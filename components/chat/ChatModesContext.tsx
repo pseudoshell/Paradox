@@ -43,6 +43,11 @@ function purgeLegacyStorageEntries(): void {
 }
 
 interface ChatModesContextValue {
+  /**
+   * Web search is available to the model by default and it decides per turn
+   * whether to use it. Turning this off withholds the search tools for the
+   * current turn; deep research remains a separate, explicit mode.
+   */
   searchEnabled: boolean;
   researchEnabled: boolean;
   searchEnabledRef: { current: boolean };
@@ -55,15 +60,15 @@ interface ChatModesContextValue {
 const ChatModesContext = createContext<ChatModesContextValue | null>(null);
 
 export function ChatModesProvider({ children }: { children: ReactNode }) {
-  const [searchEnabled, setSearchEnabled] = useState(false);
+  const [searchEnabled, setSearchEnabled] = useState(true);
   const [researchEnabled, setResearchEnabled] = useState(false);
-  const searchEnabledRef = useRef(false);
+  const searchEnabledRef = useRef(true);
   const researchEnabledRef = useRef(false);
 
   const resetChatModes = useCallback(() => {
-    setSearchEnabled(false);
+    setSearchEnabled(true);
     setResearchEnabled(false);
-    searchEnabledRef.current = false;
+    searchEnabledRef.current = true;
     researchEnabledRef.current = false;
   }, []);
 
@@ -80,24 +85,16 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
     };
   }, [resetChatModes]);
 
+  // Search is a policy and research is a mode, so toggling one no longer
+  // silently rewrites the other.
   const handleToggleSearch = useCallback((enabled: boolean) => {
     setSearchEnabled(enabled);
     searchEnabledRef.current = enabled;
-
-    if (enabled) {
-      setResearchEnabled(false);
-      researchEnabledRef.current = false;
-    }
   }, []);
 
   const handleToggleResearch = useCallback((enabled: boolean) => {
     setResearchEnabled(enabled);
     researchEnabledRef.current = enabled;
-
-    if (enabled) {
-      setSearchEnabled(false);
-      searchEnabledRef.current = false;
-    }
   }, []);
 
   const value = useMemo<ChatModesContextValue>(() => ({
