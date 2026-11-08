@@ -256,6 +256,21 @@ function ensureGlobalListeners() {
   window.addEventListener('focus', handleFocusSync);
 }
 
+const emptyHistorySnapshot: SidebarHistorySnapshot = { chats: undefined, nextCursor: null };
+
+/**
+ * Reads the conversation list the sidebar already loaded. Search and other
+ * read-only surfaces use this instead of listing chats again, so opening them
+ * costs no request.
+ */
+export function useSidebarChats(): SidebarHistorySnapshot {
+  return useSyncExternalStore(
+    subscribeSidebarHistory,
+    getSidebarHistorySnapshot,
+    () => emptyHistorySnapshot,
+  );
+}
+
 export function useSidebarHistory() {
   const { chats, nextCursor } = useSyncExternalStore(
     (onStoreChange) => {
