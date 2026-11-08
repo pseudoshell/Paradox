@@ -52,13 +52,6 @@ const selectTriggerClass =
   + 'dark:hover:bg-white/[0.05] '
   + 'dark:focus:bg-white/[0.07] cursor-pointer';
 
-const selectContentClass =
-  'overflow-hidden rounded-2xl bg-white p-1.5 text-zinc-800 shadow-[0_16px_40px_rgba(0,0,0,0.15)] '
-  + 'dark:bg-[hsl(var(--surface-raised))] dark:text-zinc-200 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]';
-
-const selectItemClass =
-  'rounded-full py-2 pl-9 pr-4 text-xs cursor-pointer text-zinc-700 dark:text-zinc-200 '
-  + 'focus:bg-blue-500/10 focus:text-blue-600 dark:focus:bg-blue-500/15 dark:focus:text-blue-400 transition-colors';
 
 export function CustomConnectorDialog({
   open,
@@ -219,11 +212,11 @@ export function CustomConnectorDialog({
                 <SelectTrigger className={selectTriggerClass}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className={selectContentClass}>
-                  <SelectItem value="auto" className={selectItemClass}>Detect automatically</SelectItem>
-                  <SelectItem value="none" className={selectItemClass}>Public / no authentication</SelectItem>
-                  <SelectItem value="api-key" className={selectItemClass}>Bearer API key</SelectItem>
-                  <SelectItem value="oauth" className={selectItemClass}>OAuth</SelectItem>
+                <SelectContent>
+                  <SelectItem value="auto">Detect automatically</SelectItem>
+                  <SelectItem value="none">Public / no authentication</SelectItem>
+                  <SelectItem value="api-key">Bearer API key</SelectItem>
+                  <SelectItem value="oauth">OAuth</SelectItem>
                 </SelectContent>
               </Select>
             </Field>

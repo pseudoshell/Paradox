@@ -204,7 +204,7 @@ export function CloudByokTab() {
             <SelectTrigger className={cn(settingsFieldClass, 'w-full')}>
               <SelectValue placeholder="Select provider" />
             </SelectTrigger>
-            <SelectContent className="text-[13px]">
+            <SelectContent>
               {PROVIDERS.map((provider) => (
                 <SelectItem key={provider.provider} value={provider.provider}>
                   {provider.label}
@@ -419,7 +419,7 @@ function ModelCredentialSourceRow({
             {selectedDisplayLabel}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent className="text-[13px]">
+        <SelectContent>
           <SelectItem value="platform">Paradox managed</SelectItem>
           {matchingCredentials.map((credential) => (
             <SelectItem key={credential.id} value={`byok:${credential.id}`}>
