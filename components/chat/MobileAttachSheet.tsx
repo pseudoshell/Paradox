@@ -14,8 +14,6 @@ export function MobileAttachSheet({
   onClose,
   onAttachImage,
   onAttachDocument,
-  searchEnabled,
-  onToggleSearch,
   researchEnabled,
   onToggleResearch,
   activeApps,
@@ -81,8 +79,6 @@ export function MobileAttachSheet({
                   controller={controller}
                   onAttachImage={onAttachImage}
                   onAttachDocument={onAttachDocument}
-                  searchEnabled={searchEnabled}
-                  onToggleSearch={onToggleSearch}
                   researchEnabled={researchEnabled}
                   onToggleResearch={onToggleResearch}
                   activeApps={activeApps}

@@ -133,11 +133,8 @@ export default function ChatPage() {
   }, []);
 
   const {
-    searchEnabled,
     researchEnabled,
-    searchEnabledRef,
     researchEnabledRef,
-    handleToggleSearch,
     handleToggleResearch,
   } = useChatModes();
   const {
@@ -166,7 +163,6 @@ export default function ChatPage() {
     triggerTitleGeneration,
   } = useChatStreaming({
     chatId,
-    searchEnabledRef,
     researchEnabledRef,
     selectedMcpIdsRef,
     setMessages,
@@ -452,8 +448,6 @@ export default function ChatPage() {
     selectedPDFs,
     removePDF,
     error,
-    searchEnabled,
-    onToggleSearch: handleToggleSearch,
     researchEnabled,
     onToggleResearch: handleToggleResearch,
     onExpandedChange: setIsInputExpanded,
@@ -475,8 +469,6 @@ export default function ChatPage() {
     selectedPDFs,
     removePDF,
     error,
-    searchEnabled,
-    handleToggleSearch,
     researchEnabled,
     handleToggleResearch,
     setIsInputExpanded,
@@ -487,7 +479,6 @@ export default function ChatPage() {
   ]);
 
   const isComposerExpanded = isInputExpanded
-    || !searchEnabled
     || researchEnabled
     || attachments.length > 0
     || selectedImages.length > 0

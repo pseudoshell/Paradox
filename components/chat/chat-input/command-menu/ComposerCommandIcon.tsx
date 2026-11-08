@@ -3,7 +3,7 @@
 import { Puzzle } from 'lucide-react';
 import { PROVIDER_LOGOS } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
-import { DeepResearchIcon, WebSearchIcon } from '../icons';
+import { DeepResearchIcon } from '../icons';
 import type { ComposerCommandDefinition } from './registry';
 import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
 
@@ -17,17 +17,7 @@ export function ComposerCommandIcon({
   className,
 }: ComposerCommandIconProps) {
   if (command.action.type === 'set-mode') {
-    const Icon = command.action.mode === 'search' ? WebSearchIcon : DeepResearchIcon;
-    return (
-      <Icon
-        className={cn(
-          className,
-          command.action.mode === 'search'
-            ? 'text-blue-600 dark:text-blue-400'
-            : 'text-purple-600 dark:text-purple-400',
-        )}
-      />
-    );
+    return <DeepResearchIcon className={cn(className, 'text-purple-600 dark:text-purple-400')} />;
   }
 
   if (command.action.type === 'toggle-app') {

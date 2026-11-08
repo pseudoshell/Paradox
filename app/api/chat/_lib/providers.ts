@@ -4,23 +4,9 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai';
 import type { ModelConfig } from '@/lib/models';
 import { getPerplexityModel } from '@/lib/perplexity';
-import {
-  WEB_SEARCH_MODE_HEADER,
-  parseWebSearchMode,
-  webSearchModeAllowsTools,
-} from '@/lib/search/web-search-mode';
-import type {
-  ChatRequestHeaders,
-  ProviderKeys,
-  SearchRequestHeaders,
-} from './types';
-
-interface CreateProviderModelOptions {
-  searchEnabled?: boolean;
-}
+import type { ChatRequestHeaders, ProviderKeys } from './types';
 
 export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
-  const searchHeaders = readSearchRequestHeaders(req);
   return {
     providerKeys: {
       geminiKey: req.headers.get('x-api-key-gemini'),
@@ -31,14 +17,6 @@ export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
       nvidiaKey: req.headers.get('x-api-key-nvidia'),
       openrouterKey: req.headers.get('x-api-key-openrouter'),
     },
-    ...searchHeaders,
-  };
-}
-
-export function readSearchRequestHeaders(req: Request): SearchRequestHeaders {
-  const mode = parseWebSearchMode(req.headers.get(WEB_SEARCH_MODE_HEADER));
-  return {
-    searchEnabled: webSearchModeAllowsTools(mode),
   };
 }
 
@@ -46,7 +24,6 @@ export function createProviderModel(
   config: ModelConfig,
   keys: ProviderKeys,
   perplexityMode: 'chat' | 'research',
-  options: CreateProviderModelOptions = {},
 ): any {
   const baseModel = (() => {
     if (config.provider === 'google') {
@@ -63,7 +40,6 @@ export function createProviderModel(
         ?? (config.tags.includes('Reasoning') ? 'medium' : undefined);
       return getPerplexityModel(keys.perplexityKey, config.id, perplexityMode, {
         reasoningEffort,
-        searchEnabled: options.searchEnabled,
       });
     }
     if (config.provider === 'zenmux') {
@@ -117,12 +93,8 @@ export function createProviderModel(
   return baseModel;
 }
 
-export function createChatModel(
-  config: ModelConfig,
-  keys: ProviderKeys,
-  options: CreateProviderModelOptions = {},
-): any {
-  return createProviderModel(config, keys, 'chat', options);
+export function createChatModel(config: ModelConfig, keys: ProviderKeys): any {
+  return createProviderModel(config, keys, 'chat');
 }
 
 export function buildProviderOptions(

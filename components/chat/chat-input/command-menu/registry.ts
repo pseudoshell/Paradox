@@ -2,7 +2,7 @@ import type { MCPIntegration } from '@/lib/connectors/ui-types';
 
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 
-export type ComposerMode = 'search' | 'research';
+export type ComposerMode = 'research';
 export type ComposerCommandGroup = 'modes' | 'apps';
 
 export type ComposerCommandAction =
@@ -38,14 +38,6 @@ export interface ComposerCommandTrigger {
 }
 
 export const COMPOSER_COMMANDS = [
-  {
-    id: 'web-search',
-    label: 'Web search',
-    description: 'Search the web for current information',
-    keywords: ['web', 'search', 'lookup', 'browse', 'internet'],
-    group: 'modes',
-    action: { type: 'set-mode', mode: 'search' },
-  },
   {
     id: 'deep-research',
     label: 'Deep research',

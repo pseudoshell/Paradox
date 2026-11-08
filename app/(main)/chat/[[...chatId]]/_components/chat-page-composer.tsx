@@ -23,8 +23,6 @@ export interface ChatComposerControls {
   selectedPDFs: ChatPdfAttachment[];
   removePDF: (index: number) => void;
   error: string | null;
-  searchEnabled: boolean;
-  onToggleSearch: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch: (enabled: boolean) => void;
   onExpandedChange: (expanded: boolean) => void;
@@ -52,8 +50,6 @@ const ComposerInput = memo(function ComposerInput({ controls, initial }: { contr
       error={controls.error}
       isInitialView={initial}
       shouldFocus={false}
-      searchEnabled={controls.searchEnabled}
-      onToggleSearch={controls.onToggleSearch}
       researchEnabled={controls.researchEnabled}
       onToggleResearch={controls.onToggleResearch}
       onExpandedChange={controls.onExpandedChange}

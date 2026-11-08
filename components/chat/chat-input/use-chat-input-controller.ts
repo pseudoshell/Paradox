@@ -20,7 +20,6 @@ export function useChatInputController(props: ChatInputProps) {
     onOpenSettingsTab,
     onToggleMcpId,
     onToggleResearch,
-    onToggleSearch,
     selectedImages,
     selectedPDFs,
     setMessage: setExternalMessage,
@@ -58,15 +57,13 @@ export function useChatInputController(props: ChatInputProps) {
       return (isFocused && localMessage.length > 0)
         || props.selectedImages.length > 0
         || props.selectedPDFs.length > 0
-        || !props.searchEnabled
         || Boolean(props.researchEnabled);
     }
     return localMessage.length > 0
       || props.selectedImages.length > 0
       || props.selectedPDFs.length > 0
-      || !props.searchEnabled
       || Boolean(props.researchEnabled);
-  }, [isFocused, isMobile, localMessage.length, props.researchEnabled, props.searchEnabled, props.selectedImages.length, props.selectedPDFs.length]);
+  }, [isFocused, isMobile, localMessage.length, props.researchEnabled, props.selectedImages.length, props.selectedPDFs.length]);
 
   useEffect(() => {
     onExpandedChange?.(expanded);
@@ -203,8 +200,7 @@ export function useChatInputController(props: ChatInputProps) {
     if (command.disabled) return;
     switch (command.action.type) {
       case 'set-mode':
-        if (command.action.mode === 'search') onToggleSearch?.(true);
-        if (command.action.mode === 'research') onToggleResearch?.(true);
+        onToggleResearch?.(true);
         break;
       case 'toggle-app':
         onToggleMcpId?.(command.action.appId);
@@ -213,7 +209,7 @@ export function useChatInputController(props: ChatInputProps) {
         onOpenSettingsTab?.('integrations');
         break;
     }
-  }, [onOpenSettingsTab, onToggleMcpId, onToggleResearch, onToggleSearch]);
+  }, [onOpenSettingsTab, onToggleMcpId, onToggleResearch]);
 
   const commandMenu = useComposerCommandMenu({
     value: localMessage,

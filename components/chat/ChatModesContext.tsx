@@ -44,15 +44,11 @@ function purgeLegacyStorageEntries(): void {
 
 interface ChatModesContextValue {
   /**
-   * Web search is available to the model by default and it decides per turn
-   * whether to use it. Turning this off withholds the search tools for the
-   * current turn; deep research remains a separate, explicit mode.
+   * Deep research is the one explicit mode: it replaces the chat pipeline with
+   * the research one. Web search has no switch — the model decides per turn.
    */
-  searchEnabled: boolean;
   researchEnabled: boolean;
-  searchEnabledRef: { current: boolean };
   researchEnabledRef: { current: boolean };
-  handleToggleSearch: (enabled: boolean) => void;
   handleToggleResearch: (enabled: boolean) => void;
   resetChatModes: () => void;
 }
@@ -60,15 +56,11 @@ interface ChatModesContextValue {
 const ChatModesContext = createContext<ChatModesContextValue | null>(null);
 
 export function ChatModesProvider({ children }: { children: ReactNode }) {
-  const [searchEnabled, setSearchEnabled] = useState(true);
   const [researchEnabled, setResearchEnabled] = useState(false);
-  const searchEnabledRef = useRef(true);
   const researchEnabledRef = useRef(false);
 
   const resetChatModes = useCallback(() => {
-    setSearchEnabled(true);
     setResearchEnabled(false);
-    searchEnabledRef.current = true;
     researchEnabledRef.current = false;
   }, []);
 
@@ -85,30 +77,18 @@ export function ChatModesProvider({ children }: { children: ReactNode }) {
     };
   }, [resetChatModes]);
 
-  // Search is a policy and research is a mode, so toggling one no longer
-  // silently rewrites the other.
-  const handleToggleSearch = useCallback((enabled: boolean) => {
-    setSearchEnabled(enabled);
-    searchEnabledRef.current = enabled;
-  }, []);
-
   const handleToggleResearch = useCallback((enabled: boolean) => {
     setResearchEnabled(enabled);
     researchEnabledRef.current = enabled;
   }, []);
 
   const value = useMemo<ChatModesContextValue>(() => ({
-    searchEnabled,
     researchEnabled,
-    searchEnabledRef,
     researchEnabledRef,
-    handleToggleSearch,
     handleToggleResearch,
     resetChatModes,
   }), [
-    searchEnabled,
     researchEnabled,
-    handleToggleSearch,
     handleToggleResearch,
     resetChatModes,
   ]);

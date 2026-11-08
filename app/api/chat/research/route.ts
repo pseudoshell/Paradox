@@ -2,10 +2,7 @@ export const runtime = 'nodejs';
 
 import { injectArtifactRequestContext } from '../_lib/artifact-context';
 import { MODELS_REGISTRY } from '@/lib/models';
-import {
-  createProviderModel,
-  readSearchRequestHeaders,
-} from '../_lib/providers';
+import { createProviderModel } from '../_lib/providers';
 import { resolvePlatformSearchKeys } from '../_lib/tools';
 import {
   credentialErrorResponse,
@@ -57,7 +54,6 @@ export async function POST(req: Request) {
       });
     }
 
-    const requestHeaders = readSearchRequestHeaders(req);
     const searchKeys = resolvePlatformSearchKeys();
 
     let aiModel: ReturnType<typeof createProviderModel>;

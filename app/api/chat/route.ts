@@ -4,14 +4,12 @@ export const maxDuration = 3600; // 1 hour for long-running tool and MCP session
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
 import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
-import { WEB_SEARCH_MODE_HEADER } from '@/lib/search/web-search-mode';
 import { MODELS_REGISTRY, contextWindowTokens } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
 import { pdfInputRefusal } from '@/lib/providers/pdf-input-guard.server';
 import {
   buildProviderOptions,
   createChatModel,
-  readSearchRequestHeaders,
 } from './_lib/providers';
 import { createChatStreamResponse } from './_lib/stream-response';
 import { createStepPruner } from '@/lib/agent-loop/step-pruning';
@@ -88,13 +86,12 @@ export async function POST(req: Request) {
       cloudExecution = undefined;
     }
     cloudExecutionRequested = Boolean(cloudExecution);
-    const requestHeaders = readSearchRequestHeaders(req);
     if ((connectorInstallationIds?.length ?? 0) > 0) {
       requireChatSameOrigin(req);
     }
 
     console.log(
-      `[CHAT] Request: model=${model}, messages=${messages?.length}, search=${req.headers.get(WEB_SEARCH_MODE_HEADER) ?? 'auto'}, connectors=${connectorInstallationIds?.length || 0}`,
+      `[CHAT] Request: model=${model}, messages=${messages?.length}, connectors=${connectorInstallationIds?.length || 0}`,
     );
 
     const modelConfig = MODELS_REGISTRY.find((candidate) => candidate.id === model);
@@ -129,9 +126,6 @@ export async function POST(req: Request) {
           modelConfig.provider,
           credential.apiKey,
         ),
-        {
-          searchEnabled: requestHeaders.searchEnabled,
-        },
       );
     } catch (error: any) {
       if (execution) throw error;
@@ -207,14 +201,12 @@ export async function POST(req: Request) {
       computerScope,
       connectorInstallationIds,
       modelConfig,
-      searchEnabled: requestHeaders.searchEnabled,
       shareFile,
     });
     const finalSystemPrompt = buildChatSystemPrompt({
       systemPrompt,
       modelConfig,
       canUseSearchTools,
-      searchEnabled: requestHeaders.searchEnabled,
       canCreateArtifacts,
       canUseComputer,
     });

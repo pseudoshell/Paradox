@@ -6,13 +6,10 @@ import { DeepResearchIcon } from '@/components/chat/research-timeline/DeepResear
 import type { MCPIntegration } from '@/lib/connectors/ui-types';
 
 import { ActionTile, OptionRow } from './MobileAttachControls';
-import { WebSearchIcon } from './WebSearchIcon';
 
 interface MobileAttachMainViewProps {
   onAttachImage: () => void;
   onAttachDocument: () => void;
-  searchEnabled: boolean;
-  onToggleSearch?: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch?: (enabled: boolean) => void;
   activeApps: MCPIntegration[];
@@ -24,8 +21,6 @@ interface MobileAttachMainViewProps {
 export function MobileAttachMainView({
   onAttachImage,
   onAttachDocument,
-  searchEnabled,
-  onToggleSearch,
   researchEnabled,
   onToggleResearch,
   activeApps,
@@ -56,12 +51,6 @@ export function MobileAttachMainView({
       </div>
 
       <div className="mt-4">
-        <OptionRow
-          icon={<WebSearchIcon className="h-4 w-4" />}
-          label="Web search"
-          checked={searchEnabled}
-          onClick={() => onToggleSearch?.(!searchEnabled)}
-        />
         <OptionRow
           icon={<DeepResearchIcon className="h-4 w-4" />}
           label="Deep research"

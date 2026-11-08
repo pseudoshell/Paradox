@@ -128,8 +128,6 @@ interface BuildSystemPromptOptions {
   modelConfig: ModelConfig;
   /** Search tools this app runs itself, available only to tool-calling models. */
   canUseSearchTools: boolean;
-  /** The chat has not opted out of web search for this turn. */
-  searchEnabled: boolean;
   canCreateArtifacts: boolean;
   canUseComputer?: boolean;
 }
@@ -138,7 +136,6 @@ export function buildChatSystemPrompt({
   systemPrompt,
   modelConfig,
   canUseSearchTools,
-  searchEnabled,
   canCreateArtifacts,
   canUseComputer = false,
 }: BuildSystemPromptOptions): string {
@@ -159,7 +156,7 @@ export function buildChatSystemPrompt({
 
   if (canUseSearchTools) {
     finalSystemPrompt = `${finalSystemPrompt}\n${SEARCH_INSTRUCTION}`.trim();
-  } else if (searchEnabled && modelConfig.provider === 'perplexity') {
+  } else if (modelConfig.provider === 'perplexity') {
     // Perplexity searches through its own server-side tools, which this app
     // cannot hand it, so it gets the when-to-search half only.
     finalSystemPrompt = `${finalSystemPrompt}\n${PROVIDER_SEARCH_INSTRUCTION}`.trim();

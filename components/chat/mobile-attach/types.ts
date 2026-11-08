@@ -8,8 +8,6 @@ export interface MobileAttachSheetProps {
   onClose: () => void;
   onAttachImage: () => void;
   onAttachDocument: () => void;
-  searchEnabled: boolean;
-  onToggleSearch?: (enabled: boolean) => void;
   researchEnabled: boolean;
   onToggleResearch?: (enabled: boolean) => void;
   activeApps: MCPIntegration[];

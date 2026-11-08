@@ -15,7 +15,6 @@ import { useChatInputController } from './chat-input/use-chat-input-controller';
 export const ChatInput = ({
   isInitialView = false,
   shouldFocus = false,
-  searchEnabled = true,
   researchEnabled = false,
   selectedMcpIds = [],
   onToggleMcpId = () => {},
@@ -25,8 +24,7 @@ export const ChatInput = ({
     ...rest,
     isInitialView,
     shouldFocus,
-    searchEnabled,
-    researchEnabled,
+      researchEnabled,
     selectedMcpIds,
     onToggleMcpId,
   };
@@ -49,7 +47,7 @@ export const ChatInput = ({
           commands={controller.commandMenu.commands}
           activeCommandId={controller.commandMenu.activeCommandId}
           activeChangeSource={controller.commandMenu.activeChangeSource}
-          activeMode={searchEnabled ? 'search' : researchEnabled ? 'research' : null}
+          activeMode={researchEnabled ? 'research' : null}
           selectedMcpIds={selectedMcpIds}
           onActiveCommandChange={controller.commandMenu.setActiveCommandFromPointer}
           onSelectCommand={controller.commandMenu.selectCommand}
@@ -106,20 +104,16 @@ export const ChatInput = ({
                     setShowAppsSubmenu={controller.setShowAppsSubmenu}
                     activeApps={controller.activeApps}
                     selectedMcpIds={selectedMcpIds}
-                    searchEnabled={searchEnabled}
                     researchEnabled={researchEnabled}
                     onFileUpload={props.handleFileUpload}
                     onAttach={controller.attach}
-                    onToggleSearch={props.onToggleSearch}
                     onToggleResearch={props.onToggleResearch}
                     onToggleMcpId={onToggleMcpId}
                     onManageConnectors={() => props.onOpenSettingsTab?.('integrations')}
                     isIncognito={props.isIncognito}
                   />
                   <ModeCapsules
-                    searchEnabled={searchEnabled}
                     researchEnabled={researchEnabled}
-                    toggleSearch={props.onToggleSearch}
                     toggleResearch={props.onToggleResearch}
                   />
                 </motion.div>

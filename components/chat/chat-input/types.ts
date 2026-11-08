@@ -20,8 +20,6 @@ export interface ChatInputProps {
   error: string | null;
   isInitialView?: boolean;
   shouldFocus?: boolean;
-  searchEnabled?: boolean;
-  onToggleSearch?: (enabled: boolean) => void;
   researchEnabled?: boolean;
   onToggleResearch?: (enabled: boolean) => void;
   onExpandedChange?: (expanded: boolean) => void;

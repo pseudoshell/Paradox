@@ -31,7 +31,6 @@ interface BuildChatToolsOptions {
   computerScope?: ComputerScope | null;
   connectorInstallationIds?: string[];
   modelConfig: ModelConfig;
-  searchEnabled: boolean;
   /** Publishes bytes the computer produces as a file the chat can show. */
   shareFile?: ComputerToolOptions['shareFile'];
 }
@@ -154,14 +153,13 @@ export async function buildChatTools({
   computerScope,
   connectorInstallationIds,
   modelConfig,
-  searchEnabled,
   shareFile,
 }: BuildChatToolsOptions): Promise<ChatToolsResult> {
   const resolvedSearchKeys = resolvePlatformSearchKeys();
+  // Search is always offered to models that can call tools; the model decides
+  // per turn whether the question needs the web.
   const canUseSearchTools =
-    modelSupportsCustomTools(modelConfig)
-    && hasAnySearchKey(resolvedSearchKeys)
-    && searchEnabled;
+    modelSupportsCustomTools(modelConfig) && hasAnySearchKey(resolvedSearchKeys);
   const canCreateArtifacts =
     allowArtifactCreation && modelSupportsCustomTools(modelConfig);
   const canUseComputer =

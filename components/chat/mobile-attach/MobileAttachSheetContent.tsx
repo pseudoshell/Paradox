@@ -17,8 +17,6 @@ export function MobileAttachSheetContent({
   controller,
   onAttachImage,
   onAttachDocument,
-  searchEnabled,
-  onToggleSearch,
   researchEnabled,
   onToggleResearch,
   activeApps,
@@ -68,8 +66,6 @@ export function MobileAttachSheetContent({
             <MobileAttachMainView
               onAttachImage={onAttachImage}
               onAttachDocument={onAttachDocument}
-              searchEnabled={searchEnabled}
-              onToggleSearch={onToggleSearch}
               researchEnabled={researchEnabled}
               onToggleResearch={onToggleResearch}
               activeApps={activeApps}

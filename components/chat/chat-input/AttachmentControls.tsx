@@ -6,13 +6,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { SwitchPill } from '@/components/ui/switch-pill';
 import {
   getProviderPresentation,
   PROVIDER_LOGOS,
 } from '@/components/chat/integrations/provider-catalog';
 import { MobileAttachSheet } from '@/components/chat/MobileAttachSheet';
-import { DeepResearchIcon, isMobileOrTablet, PlusIcon, WebSearchIcon } from './icons';
+import { DeepResearchIcon, isMobileOrTablet, PlusIcon } from './icons';
 import type { ConnectedApp } from './types';
 import { motionTransitions } from '@/lib/motion';
 import { resolveCatalogKey } from '@/lib/connectors/catalog-key';
@@ -47,11 +46,9 @@ interface Props {
   setShowAppsSubmenu: (show: boolean) => void;
   activeApps: ConnectedApp[];
   selectedMcpIds: string[];
-  searchEnabled: boolean;
   researchEnabled: boolean;
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onAttach: (type: 'image' | 'pdf' | 'all') => void;
-  onToggleSearch?: (enabled: boolean) => void;
   onToggleResearch?: (enabled: boolean) => void;
   onToggleMcpId: (id: string) => void;
   onManageConnectors: () => void;
@@ -152,37 +149,20 @@ export function AttachmentControls(props: Props) {
             <Divider />
             <button
               type="button"
-              role="switch"
-              aria-checked={props.searchEnabled}
-              onClick={() => props.onToggleSearch?.(!props.searchEnabled)}
+              onClick={() => { props.onToggleResearch?.(!props.researchEnabled); props.setShowDropdown(false); }}
               onMouseDown={event => event.preventDefault()}
               className={cn(
-                'group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap',
-                'text-foreground/80 transition-[background-color,color] duration-fast hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5',
+                'group w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color] duration-fast text-left cursor-pointer whitespace-nowrap',
+                props.researchEnabled
+                  ? 'bg-purple-500/10 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/15'
+                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-foreground/80 hover:text-foreground',
               )}
             >
-              <span className="flex items-center gap-3">
-                <WebSearchIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
-                <span className="transition-colors duration-150">Web search</span>
-              </span>
-              <SwitchPill checked={props.searchEnabled} />
-            </button>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={props.researchEnabled}
-              onClick={() => props.onToggleResearch?.(!props.researchEnabled)}
-              onMouseDown={event => event.preventDefault()}
-              className={cn(
-                'group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap',
-                'text-foreground/80 transition-[background-color,color] duration-fast hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5',
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <DeepResearchIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
+              <div className="flex items-center gap-3">
+                <DeepResearchIcon className={cn('w-4 h-4 shrink-0 transition-colors duration-150', props.researchEnabled ? 'text-purple-500' : 'text-muted-foreground group-hover:text-foreground')} />
                 <span className="transition-colors duration-150">Deep research</span>
-              </span>
-              <SwitchPill checked={props.researchEnabled} />
+              </div>
+              {props.researchEnabled && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400 shrink-0 mr-1" />}
             </button>
             <Divider />
             <AppsMenu {...props} />
@@ -194,8 +174,6 @@ export function AttachmentControls(props: Props) {
         onClose={() => props.setShowMobileSheet(false)}
         onAttachImage={() => props.onAttach('all')}
         onAttachDocument={() => props.onAttach('all')}
-        searchEnabled={props.searchEnabled}
-        onToggleSearch={props.onToggleSearch}
         researchEnabled={props.researchEnabled}
         onToggleResearch={props.onToggleResearch}
         activeApps={props.isIncognito ? [] : props.activeApps}

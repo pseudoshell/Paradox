@@ -64,7 +64,6 @@ function sanitizeClientErrorMessage(error: unknown): string {
 
 interface UseChatStreamingOptions {
   chatId: string | null;
-  searchEnabledRef: MutableRefObject<boolean>;
   researchEnabledRef: MutableRefObject<boolean>;
   selectedMcpIdsRef: MutableRefObject<string[]>;
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>;
@@ -75,7 +74,6 @@ interface UseChatStreamingOptions {
 
 export function useChatStreaming({
   chatId,
-  searchEnabledRef,
   researchEnabledRef,
   selectedMcpIdsRef,
   setMessages,
@@ -189,7 +187,6 @@ export function useChatStreaming({
     userMsg: ChatMessage,
     assistantMessageId: number,
   ) => {
-    const webSearchEnabled = searchEnabledRef.current;
     const isResearch = researchEnabledRef.current;
 
     const activeModel = MODELS_REGISTRY.find(model => model.id === modelId) || MODELS_REGISTRY[0];
@@ -444,7 +441,7 @@ export function useChatStreaming({
               payload,
               modelId,
               modelCredentialPreference,
-              webSearchEnabled,
+
               isResearch,
               (token) => {
                 accumulatedContent += token;
@@ -485,7 +482,7 @@ export function useChatStreaming({
           payload,
           modelId,
           modelCredentialPreference,
-          webSearchEnabled,
+
           isResearch,
           (token) => {
             accumulatedContent += token;
@@ -791,7 +788,7 @@ export function useChatStreaming({
         abortControllerRef.current = null;
       }
     }
-  }, [researchEnabledRef, searchEnabledRef, selectedMcpIdsRef, setError, setMessages, setStreamingMessage, setIsLoadingState, triggerTitleGeneration]);
+  }, [researchEnabledRef, selectedMcpIdsRef, setError, setMessages, setStreamingMessage, setIsLoadingState, triggerTitleGeneration]);
 
   return {
     handleStop,

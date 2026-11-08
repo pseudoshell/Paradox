@@ -6,7 +6,6 @@ export type PerplexityAgentContext = 'chat' | 'research' | 'title';
 export interface PerplexityAgentRequestOptions {
   context: PerplexityAgentContext;
   reasoningEffort?: AgentReasoningEffort;
-  searchEnabled?: boolean;
 }
 
 type AgentRequestBody = Record<string, unknown>;
@@ -95,10 +94,10 @@ export function preparePerplexityAgentRequest(
 ): AgentRequestBody {
   const request = { ...body };
   const customTools = normalizeTools(request.tools);
+  // In chat the model always has Perplexity's own search tools and decides
+  // whether a turn needs them; research keeps its own orchestration.
   const tools =
-    options.context === 'chat' && options.searchEnabled
-      ? addSearchTools(customTools)
-      : dedupeTools(customTools);
+    options.context === 'chat' ? addSearchTools(customTools) : dedupeTools(customTools);
 
   if (tools.length > 0) {
     request.tools = tools;

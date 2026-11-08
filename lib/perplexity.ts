@@ -8,7 +8,6 @@ import {
 
 interface PerplexityAgentOptions {
   reasoningEffort?: AgentReasoningEffort;
-  searchEnabled?: boolean;
 }
 
 /**
@@ -35,7 +34,6 @@ export function getPerplexityModel(
       fetch: createPerplexityAgentFetch({
         context,
         reasoningEffort: agentOptions.reasoningEffort,
-        searchEnabled: agentOptions.searchEnabled,
       }),
     });
 
