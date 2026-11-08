@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { DesktopSettingsContent } from './modal/DesktopSettingsContent';
 import { MobileSettingsContent } from './modal/MobileSettingsContent';
-import { desktopSettingsSpring } from './modal/settings-modal-config';
+import { desktopSettingsPanelClass, desktopSettingsSpring } from './modal/settings-modal-config';
 import type { SettingsModalProps } from './modal/types';
 import { useSettingsModalController } from './modal/use-settings-modal-controller';
 import { motionTransitions } from '@/lib/motion';
@@ -33,10 +33,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={motionTransitions.overlay}
-                  className={cn(
-                    'fixed inset-0 z-50 bg-black/50',
-                    !isMobile && 'dark:bg-black/70 backdrop-blur-[6px]'
-                  )}
+                  className="fixed inset-0 z-50 bg-black/50 dark:bg-black/70"
                 />
               </DialogPrimitive.Overlay>
 
@@ -94,7 +91,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: -18 }}
                     transition={desktopSettingsSpring}
-                    className="fixed inset-0 z-50 m-auto flex max-h-[min(620px,calc(100dvh-3rem))] min-h-[280px] w-[calc(100vw-3rem)] max-w-[760px] overflow-hidden rounded-[14px] border border-border/80 bg-card shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)] outline-none"
+                    className={desktopSettingsPanelClass}
                     style={{ fontFamily: 'inherit' }}
                   >
                     <DesktopSettingsContent controller={controller} />

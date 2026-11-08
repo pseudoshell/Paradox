@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import { cn } from '@/lib/utils';
 import { SETTINGS_TABS } from './settings-modal-config';
 import { SettingsTabContent } from './SettingsTabContent';
@@ -25,7 +25,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
         Configure your API credentials and appearance preferences
       </DialogPrimitive.Description>
 
-      <aside className="flex w-[176px] shrink-0 select-none flex-col border-r border-border/60 px-2.5 py-3.5">
+      <aside className="flex w-[184px] shrink-0 select-none flex-col bg-foreground/[0.03] px-2.5 py-4">
         <div className="px-2 pb-3.5">
           <span className="text-[12px] font-semibold tracking-[0.01em] text-foreground/70">Settings</span>
         </div>
@@ -40,9 +40,9 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
                 onClick={() => controller.setActiveTab(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[7px] px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] outline-none transition-colors duration-fast',
                   isActive
-                    ? 'bg-foreground/[0.06] font-medium text-foreground'
+                    ? 'bg-foreground/[0.07] font-medium text-foreground'
                     : 'text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground',
                 )}
               >
@@ -63,13 +63,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
             <p className="mt-1 text-[12px] leading-[17px] text-foreground/60">{activeTab?.description}</p>
           </div>
           <DialogPrimitive.Close asChild>
-            <button
-              type="button"
-              aria-label="Close settings"
-              className="-mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="size-3.5" strokeWidth={1.8} />
-            </button>
+            <ModalCloseButton aria-label="Close settings" className="-mr-1.5" />
           </DialogPrimitive.Close>
         </header>
 
@@ -90,7 +84,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
           </AnimatePresence>
         </div>
 
-        <footer className="flex h-[46px] shrink-0 items-center justify-between gap-4 border-t border-border/60 px-6">
+        <footer className="relative flex h-[52px] shrink-0 items-center justify-between gap-4 px-6 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-gradient-to-t before:from-white before:to-transparent dark:before:from-[hsl(var(--surface-panel))]">
           <p className="truncate text-[12px] leading-4 text-foreground/60">
             {showSave
               ? 'Saved on this device.'
@@ -102,7 +96,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
             <DialogPrimitive.Close asChild>
               <button
                 type="button"
-                className="h-7 cursor-pointer rounded-[7px] px-2 text-[12px] text-foreground/60 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-8 cursor-pointer rounded-full px-3.5 text-[12px] text-foreground/60 outline-none transition-colors duration-fast hover:bg-foreground/[0.05] hover:text-foreground"
               >
                 {showSave ? 'Cancel' : 'Done'}
               </button>
@@ -111,7 +105,7 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
               <button
                 type="button"
                 onClick={controller.save}
-                className="h-7 cursor-pointer rounded-[7px] bg-foreground px-2.5 text-[12px] font-medium text-background transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-8 cursor-pointer rounded-full bg-foreground px-3.5 text-[12px] font-medium text-background outline-none transition-opacity duration-fast hover:opacity-90"
               >
                 Save changes
               </button>
