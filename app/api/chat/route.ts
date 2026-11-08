@@ -4,6 +4,7 @@ export const maxDuration = 3600; // 1 hour for long-running tool and MCP session
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
 import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
+import { WEB_SEARCH_MODE_HEADER } from '@/lib/search/web-search-mode';
 import { MODELS_REGISTRY, contextWindowTokens } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
 import { pdfInputRefusal } from '@/lib/providers/pdf-input-guard.server';
@@ -93,7 +94,7 @@ export async function POST(req: Request) {
     }
 
     console.log(
-      `[CHAT] Request: model=${model}, messages=${messages?.length}, search=${req.headers.get('x-search-enabled')}, connectors=${connectorInstallationIds?.length || 0}`,
+      `[CHAT] Request: model=${model}, messages=${messages?.length}, search=${req.headers.get(WEB_SEARCH_MODE_HEADER) ?? 'auto'}, connectors=${connectorInstallationIds?.length || 0}`,
     );
 
     const modelConfig = MODELS_REGISTRY.find((candidate) => candidate.id === model);
@@ -213,6 +214,7 @@ export async function POST(req: Request) {
       systemPrompt,
       modelConfig,
       canUseSearchTools,
+      searchEnabled: requestHeaders.searchEnabled,
       canCreateArtifacts,
       canUseComputer,
     });

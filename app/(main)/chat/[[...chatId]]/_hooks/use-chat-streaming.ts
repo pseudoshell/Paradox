@@ -189,7 +189,7 @@ export function useChatStreaming({
     userMsg: ChatMessage,
     assistantMessageId: number,
   ) => {
-    const isSearch = searchEnabledRef.current;
+    const webSearchEnabled = searchEnabledRef.current;
     const isResearch = researchEnabledRef.current;
 
     const activeModel = MODELS_REGISTRY.find(model => model.id === modelId) || MODELS_REGISTRY[0];
@@ -444,7 +444,7 @@ export function useChatStreaming({
               payload,
               modelId,
               modelCredentialPreference,
-              isSearch,
+              webSearchEnabled,
               isResearch,
               (token) => {
                 accumulatedContent += token;
@@ -485,7 +485,7 @@ export function useChatStreaming({
           payload,
           modelId,
           modelCredentialPreference,
-          isSearch,
+          webSearchEnabled,
           isResearch,
           (token) => {
             accumulatedContent += token;

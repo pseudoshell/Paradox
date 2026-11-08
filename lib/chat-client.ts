@@ -4,6 +4,10 @@ import {
   type ChatStreamEvent,
 } from '@/lib/streaming/chat-stream-protocol';
 import { isPageUnloading } from '@/lib/client-unload';
+import {
+  WEB_SEARCH_MODE_HEADER,
+  webSearchModeFromPreference,
+} from '@/lib/search/web-search-mode';
 import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import type { ArtifactRequestDocument } from '@/lib/artifacts/request-context';
@@ -29,7 +33,7 @@ export const streamChatContent = async (
   messages: any[],
   model: string,
   modelCredentialPreference: ModelCredentialPreference,
-  searchEnabled: boolean,
+  webSearchEnabled: boolean,
   researchEnabled: boolean,
   onToken: (token: string) => void,
   connectorInstallationIds?: string[],
@@ -51,7 +55,7 @@ export const streamChatContent = async (
     headers: {
       'Content-Type': 'application/json',
       ...buildModelCredentialHeaders(modelCredentialPreference),
-      'x-search-enabled': searchEnabled ? 'true' : 'false',
+      [WEB_SEARCH_MODE_HEADER]: webSearchModeFromPreference(webSearchEnabled),
       ...(isTemporary ? { 'x-temporary-chat': 'true' } : {}),
       // Tell any intermediate proxy/CDN not to buffer this response
       'Accept': 'text/event-stream, text/plain',

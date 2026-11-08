@@ -1,10 +1,15 @@
 import type { ModelConfig } from '@/lib/models';
 
+/** The judgement half of search, shared by both instruction variants. */
+const WHEN_TO_SEARCH = `You decide when a turn needs the web. Search when the answer depends on facts that change or that you cannot know: news, prices, releases, versions, schedules, people, or a page the user pointed you at. Answer from your own knowledge for code, arithmetic, reasoning, rewrites, translations, and stable concepts; do not search to confirm what you already know, and do not search again for a fact you already gathered this conversation.`;
+
 const SEARCH_INSTRUCTION = `
 You have access to separate tools to gather external knowledge:
 - 'webSearch': Search the web for real-time information, current events, or factual answers.
 - 'browsePage': Read the full markdown contents of a specific web page URL (e.g. documentation, articles, blog posts). Use this when the user provides a specific URL or when you need to read a target page's detailed text.
 - 'mapWebsite': Discover and map the subpages and links of a website or base URL. Use this if the user asks you to find other pages or map a website.
+
+${WHEN_TO_SEARCH}
 
 IMPORTANT RULES:
 - Always provide proper non-empty inputs to tools.
@@ -114,10 +119,17 @@ Use it whenever the answer is better computed than recalled: maths over real dat
 - When a command fails, read stderr and fix the command before trying again. Do not repeat an identical failing command.
 - The computer can reach the network. Never mine cryptocurrency, never send unsolicited messages, and never run anything you would not run on the user's own laptop.`;
 
+const PROVIDER_SEARCH_INSTRUCTION = `
+You can search the web yourself. ${WHEN_TO_SEARCH}
+`;
+
 interface BuildSystemPromptOptions {
   systemPrompt?: string;
   modelConfig: ModelConfig;
+  /** Search tools this app runs itself, available only to tool-calling models. */
   canUseSearchTools: boolean;
+  /** The chat has not opted out of web search for this turn. */
+  searchEnabled: boolean;
   canCreateArtifacts: boolean;
   canUseComputer?: boolean;
 }
@@ -126,6 +138,7 @@ export function buildChatSystemPrompt({
   systemPrompt,
   modelConfig,
   canUseSearchTools,
+  searchEnabled,
   canCreateArtifacts,
   canUseComputer = false,
 }: BuildSystemPromptOptions): string {
@@ -146,6 +159,10 @@ export function buildChatSystemPrompt({
 
   if (canUseSearchTools) {
     finalSystemPrompt = `${finalSystemPrompt}\n${SEARCH_INSTRUCTION}`.trim();
+  } else if (searchEnabled && modelConfig.provider === 'perplexity') {
+    // Perplexity searches through its own server-side tools, which this app
+    // cannot hand it, so it gets the when-to-search half only.
+    finalSystemPrompt = `${finalSystemPrompt}\n${PROVIDER_SEARCH_INSTRUCTION}`.trim();
   }
 
   if (canCreateArtifacts) {

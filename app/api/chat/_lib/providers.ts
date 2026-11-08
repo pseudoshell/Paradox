@@ -4,6 +4,11 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { extractReasoningMiddleware, wrapLanguageModel } from 'ai';
 import type { ModelConfig } from '@/lib/models';
 import { getPerplexityModel } from '@/lib/perplexity';
+import {
+  WEB_SEARCH_MODE_HEADER,
+  parseWebSearchMode,
+  webSearchModeAllowsTools,
+} from '@/lib/search/web-search-mode';
 import type {
   ChatRequestHeaders,
   ProviderKeys,
@@ -31,8 +36,9 @@ export function readChatRequestHeaders(req: Request): ChatRequestHeaders {
 }
 
 export function readSearchRequestHeaders(req: Request): SearchRequestHeaders {
+  const mode = parseWebSearchMode(req.headers.get(WEB_SEARCH_MODE_HEADER));
   return {
-    searchEnabled: req.headers.get('x-search-enabled') === 'true',
+    searchEnabled: webSearchModeAllowsTools(mode),
   };
 }
 
