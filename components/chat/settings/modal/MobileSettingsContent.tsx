@@ -2,9 +2,9 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FloatingIconButton } from '@/components/ui/floating-icon-button';
+import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import { SETTINGS_TABS } from './settings-modal-config';
 import { SettingsTabContent } from './SettingsTabContent';
 import type { SettingsModalController } from './use-settings-modal-controller';
@@ -35,9 +35,11 @@ export function MobileSettingsContent({ controller }: { controller: SettingsModa
           </button>
         ) : null}
         <DialogPrimitive.Close asChild>
-          <FloatingIconButton className={cn(!controller.mobileView && 'hidden')}>
-            <X className="w-3.5 h-3.5" />
-          </FloatingIconButton>
+          <ModalCloseButton
+            aria-label="Close settings"
+            iconSize={15}
+            className={cn(!controller.mobileView && 'hidden')}
+          />
         </DialogPrimitive.Close>
       </div>
 
@@ -95,7 +97,7 @@ export function MobileSettingsContent({ controller }: { controller: SettingsModa
                 >
                   <button
                     onClick={controller.save}
-                    className="pointer-events-auto w-full h-12 rounded-2xl text-[14px] font-semibold bg-foreground text-background hover:bg-foreground/90 transition-[background-color,color,transform] duration-fast ease-motion-out cursor-pointer active:scale-[0.98] motion-reduce:transform-none shadow-sm"
+                    className="pointer-events-auto h-11 w-full cursor-pointer rounded-full bg-foreground text-[14px] font-semibold text-background transition-[background-color,transform] duration-fast ease-motion-out hover:bg-foreground/90 active:scale-[0.98] motion-reduce:transform-none"
                   >
                     Save Changes
                   </button>

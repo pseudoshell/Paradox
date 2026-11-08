@@ -35,6 +35,7 @@ import type {
   CloudCredentialMetadata,
   CloudCredentialPurpose,
 } from '@/lib/credentials/client';
+import { settingsFieldClass } from '../modal/settings-primitives';
 
 interface ProviderOption {
   label: string;
@@ -141,7 +142,7 @@ export function CloudByokTab() {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-[9px] bg-emerald-500/[0.07] p-3.5">
+      <div className="rounded-xl bg-emerald-500/[0.07] p-3.5">
         <div className="flex gap-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
@@ -167,7 +168,7 @@ export function CloudByokTab() {
             during normal chat.
           </p>
         </div>
-        <div className="divide-y divide-border/50 overflow-hidden rounded-[9px] bg-foreground/[0.03]">
+        <div className="divide-y divide-border/40 overflow-hidden rounded-xl bg-foreground/[0.03]">
           {MODEL_PROVIDERS.map((provider) => (
             <ModelCredentialSourceRow
               key={provider.provider}
@@ -200,7 +201,7 @@ export function CloudByokTab() {
             onValueChange={setProviderId}
             disabled={isPending}
           >
-            <SelectTrigger className="h-9 w-full rounded-[7px] text-[13px]">
+            <SelectTrigger className={cn(settingsFieldClass, 'w-full')}>
               <SelectValue placeholder="Select provider" />
             </SelectTrigger>
             <SelectContent className="text-[13px]">
@@ -223,7 +224,7 @@ export function CloudByokTab() {
             maxLength={120}
             disabled={isPending}
             placeholder={`${selectedProvider.label} key`}
-            className="h-9 rounded-[7px] text-[13px]"
+            className={settingsFieldClass}
           />
         </label>
 
@@ -240,7 +241,7 @@ export function CloudByokTab() {
               disabled={isPending}
               required
               placeholder="Paste provider key"
-              className="h-9 rounded-[7px] pr-10 text-[13px]"
+              className={cn(settingsFieldClass, 'pr-10')}
             />
             <button
               type="button"
@@ -260,7 +261,7 @@ export function CloudByokTab() {
         <Button
           type="submit"
           disabled={isPending || secret.length === 0}
-          className="h-8 rounded-[7px] px-3 text-[12px]"
+          className="h-8 rounded-full px-3.5 text-[12px]"
         >
           <KeyRound className="mr-2 h-3.5 w-3.5" />
           {pendingAction === 'create' ? 'Encrypting…' : 'Save to cloud'}
@@ -271,10 +272,10 @@ export function CloudByokTab() {
         <div
           role={error ? 'alert' : 'status'}
           className={cn(
-            'rounded-[9px] border px-3 py-2 text-[12px] leading-[18px]',
+            'rounded-xl px-3.5 py-2.5 text-[12px] leading-[18px]',
             error
-              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/[0.06] dark:text-red-300'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06] dark:text-emerald-300',
+              ? 'bg-red-500/[0.08] text-red-700 dark:text-red-300'
+              : 'bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300',
           )}
         >
           {error ?? successMessage}
@@ -295,7 +296,7 @@ export function CloudByokTab() {
             type="button"
             onClick={() => void refresh()}
             disabled={isLoading || isPending}
-            className="rounded-[6px] p-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
+            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
             aria-label="Refresh cloud credentials"
           >
             <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
@@ -303,15 +304,15 @@ export function CloudByokTab() {
         </div>
 
         {isLoading ? (
-          <div className="rounded-[9px] bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
+          <div className="rounded-xl bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
             Loading credentials…
           </div>
         ) : credentials.length === 0 ? (
-          <div className="rounded-[9px] border border-dashed border-border/80 px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
+          <div className="rounded-xl bg-foreground/[0.03] px-4 py-6 text-center text-[12px] leading-5 text-foreground/60">
             No cloud credentials saved yet.
           </div>
         ) : (
-          <div className="divide-y divide-border/50 overflow-hidden rounded-[9px] bg-foreground/[0.03]">
+          <div className="divide-y divide-border/40 overflow-hidden rounded-xl bg-foreground/[0.03]">
             {credentials.map((credential) => (
               <CredentialRow
                 key={credential.id}
@@ -413,7 +414,7 @@ function ModelCredentialSourceRow({
         onValueChange={handleChange}
         disabled={disabled}
       >
-        <SelectTrigger className="h-8 w-[190px] rounded-[7px] text-[12px]">
+        <SelectTrigger className={cn(settingsFieldClass, 'h-8 w-[190px] text-[12px]')}>
           <SelectValue placeholder="Paradox managed">
             {selectedDisplayLabel}
           </SelectValue>
@@ -536,14 +537,14 @@ function CredentialRow({
                   autoComplete="off"
                   disabled={isPending}
                   placeholder="Replacement API key"
-                  className="h-8 rounded-[7px] text-[12px]"
+                  className={cn(settingsFieldClass, 'h-8 text-[12px]')}
                 />
                 <Button
                   type="button"
                   variant="outline"
                   onClick={onRotate}
                   disabled={isPending || rotationSecret.length === 0}
-                  className="h-8 rounded-[7px] px-3 text-[12px]"
+                  className="h-8 rounded-full px-3.5 text-[12px]"
                 >
                   {pendingAction === `rotate:${credential.id}`
                     ? 'Rotating…'
@@ -552,7 +553,7 @@ function CredentialRow({
               </div>
 
               {confirmRevoke ? (
-                <div className="flex items-center justify-between gap-3 rounded-[9px] border border-red-200 bg-red-50 px-3 py-2 dark:border-red-500/20 dark:bg-red-500/[0.06]">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-red-500/[0.08] px-3 py-2">
                   <span className="text-[12px] text-red-700 dark:text-red-300">
                     Revoke this credential permanently?
                   </span>
@@ -561,7 +562,7 @@ function CredentialRow({
                       type="button"
                       onClick={onCancelRevoke}
                       disabled={isPending}
-                      className="rounded-[6px] px-2 py-1 text-[12px] text-foreground/60 hover:text-foreground"
+                      className="rounded-full px-3 py-1 text-[12px] text-foreground/60 hover:text-foreground"
                     >
                       Cancel
                     </button>
@@ -569,7 +570,7 @@ function CredentialRow({
                       type="button"
                       onClick={onRevoke}
                       disabled={isPending}
-                      className="rounded-[6px] bg-red-600 px-2 py-1 text-[12px] font-medium text-white disabled:opacity-50"
+                      className="rounded-full bg-red-600 px-3 py-1 text-[12px] font-medium text-white disabled:opacity-50"
                     >
                       {pendingAction === `revoke:${credential.id}`
                         ? 'Revoking…'

@@ -40,7 +40,7 @@ export function SettingsGroup({
   return (
     <div
       className={cn(
-        'divide-y divide-border/50 overflow-hidden rounded-[9px] bg-foreground/[0.03]',
+        'divide-y divide-border/40 overflow-hidden rounded-xl bg-foreground/[0.03]',
         className,
       )}
     >
@@ -63,10 +63,20 @@ export function SettingsRow({
   return (
     <div className={cn('flex min-h-[44px] items-center justify-between gap-4 px-3', className)}>
       <span className="flex min-w-0 items-center gap-2 text-[13px] text-foreground">
-        {Icon ? <Icon className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.7} /> : null}
+        {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} /> : null}
         {label}
       </span>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
   );
 }
+
+/**
+ * The field every settings pane uses: a filled pill with no edge, so it reads
+ * as the same control family as the pills and the dialog's own surface.
+ */
+export const settingsFieldClass =
+  'h-9 rounded-full border border-transparent bg-foreground/[0.05] px-3.5 text-[13px] text-foreground outline-none '
+  + 'transition-[background-color,border-color] duration-fast placeholder:text-foreground/40 '
+  + 'hover:bg-foreground/[0.07] focus:bg-foreground/[0.08] '
+  + 'focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0';
