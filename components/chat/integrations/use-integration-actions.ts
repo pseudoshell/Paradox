@@ -71,9 +71,13 @@ export function useIntegrationActions({ integrations }: Options) {
       const result = await syncCloudConnectorTools(installationId);
       if (!isCurrentAuthGeneration(generation)) return;
       cacheCloudConnectorTools(installationId, result.tools, result.syncedAt);
+      const skipped = result.skipped?.length ?? 0;
       showToast({
         title: 'Synchronization Complete',
-        message: `Loaded ${result.tools.length} verified tool definitions.`,
+        message: `Loaded ${result.tools.length} verified tool definitions.`
+          + (skipped === 0
+            ? ''
+            : ` Skipped ${skipped} tool${skipped === 1 ? '' : 's'} with an unsupported schema.`),
         type: 'success',
         mode: 'capsule',
       });

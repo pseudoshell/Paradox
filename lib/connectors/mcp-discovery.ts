@@ -35,6 +35,25 @@ export interface McpDiscoveryResult {
   tools: DiscoveredMcpTool[];
 }
 
+export interface SkippedMcpTool {
+  code: string;
+  name: string;
+}
+
+export interface ParsedMcpDiscovery {
+  skipped: SkippedMcpTool[];
+  tools: DiscoveredMcpTool[];
+}
+
+const SKIPPABLE_TOOL_FAILURES = new Set([
+  'INVALID_TOOL_NAME',
+  'INVALID_TOOL_SCHEMA',
+  'MALFORMED_TOOL_ENTRY',
+  'TOOL_METADATA_TOO_LARGE',
+  'TOOL_NAME_TOO_LONG',
+  'TOOL_SCHEMA_TOO_LARGE',
+]);
+
 export interface DiscoverMcpOptions {
   allowLocalhost?: boolean;
 }
@@ -140,6 +159,22 @@ export function normalizeMcpToolSchema(
 }
 
 export function parseMcpDiscoveryPayload(raw: unknown): DiscoveredMcpTool[] {
+  return parseDiscoveryPayload(raw, false).tools;
+}
+
+/**
+ * Vendor tool lists mix tools we can bound with tools whose schemas use keywords the
+ * validator cannot enforce. One such tool must not cost the caller the whole server,
+ * so unsupported tools are dropped and reported instead of failing the discovery.
+ */
+export function parseMcpDiscoveryPayloadResilient(raw: unknown): ParsedMcpDiscovery {
+  return parseDiscoveryPayload(raw, true);
+}
+
+function parseDiscoveryPayload(
+  raw: unknown,
+  skipUnsupported: boolean,
+): ParsedMcpDiscovery {
   if (!isPlainObject(raw)) {
     throw new McpDiscoveryError(
       'INVALID_DISCOVERY_PAYLOAD',
@@ -164,7 +199,29 @@ export function parseMcpDiscoveryPayload(raw: unknown): DiscoveredMcpTool[] {
     );
   }
 
-  const tools = rawTools.map((rawTool) => parseTool(rawTool));
+  const tools: DiscoveredMcpTool[] = [];
+  const skipped: SkippedMcpTool[] = [];
+  let firstFailure: unknown = null;
+  for (const rawTool of rawTools) {
+    try {
+      tools.push(parseTool(rawTool));
+    } catch (error) {
+      if (
+        !skipUnsupported
+        || !(error instanceof McpDiscoveryError)
+        || !SKIPPABLE_TOOL_FAILURES.has(error.code)
+      ) throw error;
+      firstFailure ??= error;
+      skipped.push({
+        code: error.code,
+        name: isPlainObject(rawTool) && typeof rawTool.name === 'string'
+          ? rawTool.name.slice(0, 64)
+          : 'unknown',
+      });
+    }
+  }
+  if (tools.length === 0 && firstFailure) throw firstFailure;
+
   const names = new Set<string>();
   for (const tool of tools) {
     if (names.has(tool.name)) {
@@ -175,7 +232,10 @@ export function parseMcpDiscoveryPayload(raw: unknown): DiscoveredMcpTool[] {
     }
     names.add(tool.name);
   }
-  return tools.sort((left, right) => left.name.localeCompare(right.name, 'en'));
+  return {
+    skipped,
+    tools: tools.sort((left, right) => left.name.localeCompare(right.name, 'en')),
+  };
 }
 
 export async function discoverMcpTools(
@@ -244,9 +304,12 @@ function normalizeSchemaNode(
     && (!isPlainObject(state.rootRaw) || source.$schema !== state.rootRaw.$schema)) throw invalidSchema();
   if (isPlainObject(state.rootRaw) && state.rootRaw.$schema === 'https://json-schema.org/draft/2020-12/schema'
     && (Array.isArray(source.items) || source.additionalItems !== undefined)) throw invalidSchema();
+  if (source.propertyNames !== undefined && !isUnconstrainedPropertyNames(source.propertyNames)) {
+    throw invalidSchema();
+  }
   if (['$id', '$anchor', '$dynamicRef', '$dynamicAnchor', '$recursiveRef', '$recursiveAnchor',
     'prefixItems', 'unevaluatedProperties', 'unevaluatedItems', 'patternProperties',
-    'propertyNames', 'dependentRequired', 'dependentSchemas', 'dependencies', 'contains',
+    'dependentRequired', 'dependentSchemas', 'dependencies', 'contains',
     'minContains', 'maxContains', 'uniqueItems', 'multipleOf', 'not', 'if', 'then', 'else',
   ].some((key) => key in source)) throw invalidSchema();
   if (source.$ref !== undefined) {
@@ -519,6 +582,13 @@ function boundedText(value: string, maximum: number): string {
   if (!normalized) return '';
   if (normalized.length > maximum) return normalized.slice(0, maximum);
   return normalized;
+}
+
+function isUnconstrainedPropertyNames(value: unknown): boolean {
+  if (value === true) return true;
+  if (!isPlainObject(value)) return false;
+  return Object.keys(value).every((key) => ['description', 'title', 'type'].includes(key))
+    && (value.type === undefined || value.type === 'string');
 }
 
 function isSafePropertyName(value: string): boolean {

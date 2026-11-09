@@ -50,6 +50,7 @@ export async function POST(request: Request, context: RouteContext) {
       details: {
         outcome: 'success',
         serverVersion: receipt.serverVersion,
+        skippedTools: receipt.skipped,
         toolCount: receipt.tools.length,
       },
       eventType: 'connector.discovered',

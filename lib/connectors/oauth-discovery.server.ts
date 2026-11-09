@@ -122,15 +122,23 @@ export async function discoverConnectorOAuthMetadata(
 
 export function buildProtectedResourceMetadataUrls(resource: string): string[] {
   const url = new URL(resource);
+  const resourcePath = url.pathname.replace(/\/+$/, '');
   const pathCandidate = new URL(
-    `/.well-known/oauth-protected-resource${url.pathname === '/' ? '' : url.pathname}`,
+    `/.well-known/oauth-protected-resource${resourcePath}`,
     url.origin,
   );
   pathCandidate.search = url.search;
+  const endpointCandidate = new URL(
+    `${resourcePath}/.well-known/oauth-protected-resource`,
+    url.origin,
+  );
+  endpointCandidate.search = url.search;
   const rootCandidate = new URL('/.well-known/oauth-protected-resource', url.origin);
-  return pathCandidate.toString() === rootCandidate.toString()
-    ? [rootCandidate.toString()]
-    : [pathCandidate.toString(), rootCandidate.toString()];
+  return unique([
+    pathCandidate.toString(),
+    endpointCandidate.toString(),
+    rootCandidate.toString(),
+  ]);
 }
 
 export function buildAuthorizationServerMetadataUrls(issuer: string): string[] {

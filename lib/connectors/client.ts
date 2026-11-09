@@ -122,7 +122,11 @@ export async function listCloudConnectorTools(
 
 export async function syncCloudConnectorTools(
   installationId: string,
-): Promise<{ tools: ConnectorToolRecord[]; syncedAt: string }> {
+): Promise<{
+  skipped: { code: string; name: string }[];
+  syncedAt: string;
+  tools: ConnectorToolRecord[];
+}> {
   return requestJson(
     `/api/connectors/${encodeURIComponent(installationId)}/tools`,
     { method: 'POST' },

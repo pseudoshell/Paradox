@@ -1,7 +1,8 @@
 import type { ActorContext } from '../auth/context.ts';
 import { computeCanonicalSha256 } from '../cloud/canonical-hash.ts';
 import type { ProductId } from '../cloud/ids.ts';
-import { parseMcpDiscoveryPayload } from './mcp-discovery.ts';
+import { parseMcpDiscoveryPayloadResilient } from './mcp-discovery.ts';
+import type { SkippedMcpTool } from './mcp-discovery.ts';
 import type {
   McpConnectionResolver,
   ResolvedMcpConnection,
@@ -21,6 +22,7 @@ type RemoteToolLister = (
 export interface ConnectorToolSyncReceipt {
   installationId: ProductId;
   serverVersion: string | null;
+  skipped: SkippedMcpTool[];
   syncedAt: string;
   tools: ConnectorToolRecord[];
 }
@@ -54,8 +56,10 @@ export class ConnectorToolService {
     const context = await this.resolveContext();
     const connection = await this.connectionService.resolve(context, parsedId);
     const discovery = await this.remoteList(connection);
-    const normalized = parseMcpDiscoveryPayload({ tools: discovery.tools });
-    const tools: ReplaceConnectorTool[] = await Promise.all(normalized.map(
+    const { skipped, tools: discovered } = parseMcpDiscoveryPayloadResilient({
+      tools: discovery.tools,
+    });
+    const tools: ReplaceConnectorTool[] = await Promise.all(discovered.map(
       async (tool) => {
         const persisted = {
           annotations: tool.annotations,
@@ -81,6 +85,7 @@ export class ConnectorToolService {
     return {
       installationId: parsedId,
       serverVersion: discovery.serverVersion,
+      skipped,
       syncedAt,
       tools: records,
     };
