@@ -3,6 +3,14 @@ import { z } from 'zod';
 import { executeScrapePage, executeMapPage } from '../research/client';
 import { isPublicWebUrl, normalizeSourceCollection } from '../research/source-normalization';
 
+type ToolExecution = { abortSignal?: AbortSignal };
+
+function abortError(): Error {
+  const error = new Error('The turn was stopped before this request finished.');
+  error.name = 'AbortError';
+  return error;
+}
+
 export interface SearchResult {
   title: string;
   url: string;
@@ -52,15 +60,28 @@ const deduplicateResults = (results: SearchResult[]): SearchResult[] => {
   });
 };
 
-// Create an AbortSignal that times out after the given milliseconds
-const createTimeoutSignal = (ms: number): AbortSignal => {
+// Request budget for one provider call: its own timeout, or the turn's abort
+// signal if the reader stopped the turn first.
+const createTimeoutSignal = (ms: number, signal?: AbortSignal): AbortSignal => {
   const controller = new AbortController();
-  setTimeout(() => controller.abort(), ms);
+  const timer = setTimeout(() => controller.abort(), ms);
+  const stop = () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+  if (signal) {
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  }
+  controller.signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }, { once: true });
   return controller.signal;
 };
 
 // 1. Tavily Search Implementation
-async function searchTavily(query: string, apiKey: string, maxResults = 6): Promise<SearchResult[]> {
+async function searchTavily(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -70,7 +91,7 @@ async function searchTavily(query: string, apiKey: string, maxResults = 6): Prom
       max_results: maxResults,
       search_depth: 'basic',
     }),
-    signal: createTimeoutSignal(15000),
+    signal: createTimeoutSignal(15000, signal),
   });
 
   if (!response.ok) {
@@ -89,7 +110,7 @@ async function searchTavily(query: string, apiKey: string, maxResults = 6): Prom
 }
 
 // 2. Exa Search Implementation
-async function searchExa(query: string, apiKey: string, maxResults = 10): Promise<SearchResult[]> {
+async function searchExa(query: string, apiKey: string, maxResults = 10, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.exa.ai/search', {
     method: 'POST',
     headers: {
@@ -106,7 +127,7 @@ async function searchExa(query: string, apiKey: string, maxResults = 10): Promis
         }
       }
     }),
-    signal: createTimeoutSignal(15000),
+    signal: createTimeoutSignal(15000, signal),
   });
 
   if (!response.ok) {
@@ -128,7 +149,7 @@ async function searchExa(query: string, apiKey: string, maxResults = 10): Promis
 }
 
 // 3. Firecrawl Search Implementation
-async function searchFirecrawl(query: string, apiKey: string, maxResults = 6): Promise<SearchResult[]> {
+async function searchFirecrawl(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.firecrawl.dev/v1/search', {
     method: 'POST',
     headers: {
@@ -142,7 +163,7 @@ async function searchFirecrawl(query: string, apiKey: string, maxResults = 6): P
         formats: ['markdown'],
       }
     }),
-    signal: createTimeoutSignal(20000),
+    signal: createTimeoutSignal(20000, signal),
   });
 
   if (!response.ok) {
@@ -184,7 +205,8 @@ const isUrl = (str: string): boolean => {
 };
 
 // Orchestrator: Try Tavily -> Exa -> Firecrawl sequentially (fallback only on failure)
-async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): Promise<SearchResult[]> {
+async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
+  if (signal?.aborted) throw abortError();
   if (!query || !query.trim()) {
     console.log('⚠️ Empty search query, returning empty results immediately.');
     return [];
@@ -198,7 +220,7 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
     }
     try {
       console.log(`[webSearch] Query is a direct URL. Scraping content directly: ${query}`);
-      const content = await executeScrapePage(query, keys);
+      const content = await executeScrapePage(query, keys, signal);
       let hostname = 'Page';
       try {
         hostname = new URL(query).hostname.replace('www.', '');
@@ -209,6 +231,7 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
         content: (content || 'Failed to extract content from page.').substring(0, 1500)
       }];
     } catch (err: any) {
+      if (signal?.aborted) throw err;
       console.warn(`[webSearch] Direct URL scraping failed for ${query}, falling back to search:`, err.message);
     }
   }
@@ -217,12 +240,13 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
   if (keys.tavilyKey) {
     try {
       console.log('🔍 Executing web search via Tavily...');
-      const results = await searchTavily(query, keys.tavilyKey, maxResults);
+      const results = await searchTavily(query, keys.tavilyKey, maxResults, signal);
       if (results && results.length > 0) {
         console.log(`✅ Tavily returned ${results.length} results`);
         return results;
       }
     } catch (err) {
+      if (signal?.aborted) throw err;
       console.warn('⚠️ Tavily search failed, trying fallback...', (err as Error).message);
     }
   }
@@ -231,12 +255,13 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
   if (keys.exaKey) {
     try {
       console.log('🔍 Fallback: Executing web search via Exa...');
-      const results = await searchExa(query, keys.exaKey, maxResults);
+      const results = await searchExa(query, keys.exaKey, maxResults, signal);
       if (results && results.length > 0) {
         console.log(`✅ Exa returned ${results.length} results`);
         return results;
       }
     } catch (err) {
+      if (signal?.aborted) throw err;
       console.warn('⚠️ Exa search failed, trying fallback...', (err as Error).message);
     }
   }
@@ -245,12 +270,13 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6): P
   if (keys.firecrawlKey) {
     try {
       console.log('🔍 Fallback: Executing web search via Firecrawl...');
-      const results = await searchFirecrawl(query, keys.firecrawlKey, maxResults);
+      const results = await searchFirecrawl(query, keys.firecrawlKey, maxResults, signal);
       if (results && results.length > 0) {
         console.log(`✅ Firecrawl returned ${results.length} results`);
         return results;
       }
     } catch (err) {
+      if (signal?.aborted) throw err;
       console.warn('⚠️ Firecrawl search failed:', (err as Error).message);
     }
   }
@@ -267,7 +293,10 @@ export const createWebSearchTool = (keys: SearchKeys) => {
       query: z.string().min(1).describe('The search query to look up on the web. Must be a non-empty, meaningful search query.'),
       maxResults: z.number().optional().default(6).describe('The number of search results to return (default: 6).')
     }),
-    execute: async ({ query, maxResults }: { query: string; maxResults: number }) => {
+    execute: async (
+      { query, maxResults }: { query: string; maxResults: number },
+      { abortSignal }: ToolExecution,
+    ) => {
       // Reject empty queries with an explicit error message for the model
       if (!query || !query.trim()) {
         return {
@@ -278,7 +307,7 @@ export const createWebSearchTool = (keys: SearchKeys) => {
       }
 
       try {
-        const rawResults = await executeSearch(query, keys, maxResults);
+        const rawResults = await executeSearch(query, keys, maxResults, abortSignal);
         const results = deduplicateResults(rawResults);
 
         // Build a formatted context string the model can directly reference
@@ -294,6 +323,7 @@ export const createWebSearchTool = (keys: SearchKeys) => {
             : `No results found for "${query}".`
         };
       } catch (error) {
+        if (abortSignal?.aborted) throw error;
         console.error('Web search execution error:', error);
         return {
           query,
@@ -311,7 +341,7 @@ export const createBrowsePageTool = (keys: SearchKeys) => {
     inputSchema: z.object({
       url: z.string().url().describe('The absolute URL of the web page to scrape.'),
     }),
-    execute: async ({ url }: { url: string }) => {
+    execute: async ({ url }: { url: string }, { abortSignal }: ToolExecution) => {
       if (!isPublicWebUrl(url)) {
         return {
           url,
@@ -319,12 +349,13 @@ export const createBrowsePageTool = (keys: SearchKeys) => {
         };
       }
       try {
-        const content = await executeScrapePage(url, keys);
+        const content = await executeScrapePage(url, keys, abortSignal);
         return {
           url,
           content: content || 'Failed to extract content from page.'
         };
       } catch (error) {
+        if (abortSignal?.aborted) throw error;
         return {
           url,
           error: error instanceof Error ? error.message : 'Unknown scrape error'
@@ -341,7 +372,10 @@ export const createMapWebsiteTool = (keys: SearchKeys) => {
       url: z.string().url().describe('The base URL of the website to map.'),
       limit: z.number().optional().default(20).describe('Maximum number of URLs/links to return.'),
     }),
-    execute: async ({ url, limit }: { url: string; limit: number }) => {
+    execute: async (
+      { url, limit }: { url: string; limit: number },
+      { abortSignal }: ToolExecution,
+    ) => {
       if (!isPublicWebUrl(url)) {
         return {
           url,
@@ -349,7 +383,7 @@ export const createMapWebsiteTool = (keys: SearchKeys) => {
         };
       }
       try {
-        const links = await executeMapPage(url, keys, limit);
+        const links = await executeMapPage(url, keys, limit, abortSignal);
         return {
           url,
           links,

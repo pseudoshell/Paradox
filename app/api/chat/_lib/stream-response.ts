@@ -76,6 +76,12 @@ interface CreateChatStreamResponseOptions {
   turnStepBudget?: number;
   turnStartedAt?: number;
   onStreamFinished?: () => Promise<void>;
+  /**
+   * Runs when the reader hanging up takes the response away (a reload, a
+   * navigation, a closed tab). The turn keeps generating until the caller's
+   * grace period ends, or a resumed reader cancels it.
+   */
+  onConsumerDetached?: () => void;
 }
 
 interface ChatStreamLifecycle {
@@ -106,10 +112,14 @@ export function createChatStreamResponse({
   turnStepBudget,
   turnStartedAt,
   onStreamFinished,
+  onConsumerDetached,
   attachments,
 }: CreateChatStreamResponseOptions): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
+    cancel() {
+      onConsumerDetached?.();
+    },
     async start(controller) {
       let isControllerClosed = false;
       const durableOutput = new DurableChatOutput();

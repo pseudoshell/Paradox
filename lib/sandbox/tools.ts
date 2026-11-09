@@ -106,7 +106,10 @@ export function createComputerTools(
           .optional()
           .describe('How long to wait before giving up, in seconds. Defaults to 120.'),
       }),
-      execute: async ({ command, timeout_seconds }: { command: string; timeout_seconds?: number }) =>
+      execute: async (
+        { command, timeout_seconds }: { command: string; timeout_seconds?: number },
+        { abortSignal }: { abortSignal?: AbortSignal },
+      ) =>
         withMachine(async (machine) => {
           const timeoutMs = Math.min(
             (timeout_seconds ?? Math.round(config.commandTimeoutMs / 1_000)) * 1_000,
@@ -116,9 +119,13 @@ export function createComputerTools(
             const result = await machine.commands.run(command, {
               cwd: '/data/home',
               timeoutMs,
+              // Stopping the turn closes the exec request, which kills the
+              // command in the sandbox instead of letting it run out its clock.
+              ...(abortSignal ? { signal: abortSignal } : {}),
             });
             return finishRun(command, result);
           } catch (error) {
+            if (abortSignal?.aborted) throw error;
             const result = readCommandResult(error);
             if (result) return finishRun(command, result);
             const failure = isSandboxFailure(error)
