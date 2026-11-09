@@ -3,7 +3,7 @@ export const maxDuration = 3600; // 1 hour for long-running tool and MCP session
 
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
-import { armStreamAbandon, registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
+import { registerActiveStream } from '@/lib/streaming/paradox-resumable-stream.server';
 import { MODELS_REGISTRY, contextWindowTokens } from '@/lib/models';
 import { formatMessagesForModel } from './_lib/messages';
 import { pdfInputRefusal } from '@/lib/providers/pdf-input-guard.server';
@@ -59,7 +59,6 @@ export async function POST(req: Request) {
   let cloudExecutionRequested = false;
   let cleanupActiveStream: (() => Promise<void>) | null = null;
   let resolveCompletion: () => void = () => {};
-  let disarmTurnAbandon: (() => void) | null = null;
   try {
     const security = await enforceRequestSecurity(req, {
       bucketPrefix: 'api.chat',
@@ -258,24 +257,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // A reader that leaves mid-turn (reload, navigation, closed tab) does not
-    // stop the generation by itself: the turn is resumable, so it keeps going
-    // for a grace period and stops if nobody comes back. Pressing Stop travels
-    // the control channel and aborts at once, without this window.
-    const stopTurnIfNoReaderReturns = () => {
-      disarmTurnAbandon?.();
-      disarmTurnAbandon = armStreamAbandon({
-        chatId: effectiveChatId,
-        streamId,
-        abortController: turnAbortController,
-        // A temporary chat never registers its stream, so nothing else can
-        // tell a finished turn from a running one; aborting a finished turn
-        // is a no-op, so the timer may fire either way.
-        ...(effectiveChatId ? {} : { isStillGenerating: () => true }),
-      });
-    };
-    req.signal.addEventListener('abort', stopTurnIfNoReaderReturns, { once: true });
-
     const streamCompletionPromise = new Promise<void>((resolve) => {
       resolveCompletion = resolve;
     });
@@ -310,10 +291,7 @@ export async function POST(req: Request) {
       turnStepBudget,
       turnStartedAt,
       abortSignal: turnAbortController.signal,
-      onConsumerDetached: stopTurnIfNoReaderReturns,
       onStreamFinished: async () => {
-        disarmTurnAbandon?.();
-        disarmTurnAbandon = null;
         try {
           if (cleanupActiveStream) {
             await cleanupActiveStream();

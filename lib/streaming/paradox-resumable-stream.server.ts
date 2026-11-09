@@ -24,11 +24,6 @@ export function extractSequenceFromChunk(chunk: string): number | undefined {
   return undefined;
 }
 
-import {
-  cancelStreamAbandon,
-  scheduleStreamAbandon,
-} from './stream-abandon.ts';
-
 export interface ActiveStreamMetadata {
   streamId: string;
   startedAt: number;
@@ -154,7 +149,6 @@ export async function registerActiveStream(
   const clients = await getRedisStreamClients();
   if (!clients) {
     return async () => {
-      cancelStreamAbandon(controllerKey);
       localAbortControllers.delete(controllerKey);
       if (localAbortControllers.get(chatId) === abortController) {
         localAbortControllers.delete(chatId);
@@ -184,15 +178,8 @@ export async function registerActiveStream(
   const controlListener = (message: string) => {
     try {
       const data = JSON.parse(message);
-      const forThisStream = !data?.streamId || data.streamId === streamId;
-      // A reader reattached, so the turn is no longer waiting for one.
-      if (data?.action === 'attached' && forThisStream) {
-        cancelStreamAbandon(controllerKey);
-        return;
-      }
-      if (data?.action === 'abort' && forThisStream) {
+      if (data?.action === 'abort' && (!data?.streamId || data.streamId === streamId)) {
         console.log(`[Paradox Stream] Received abort command for chat ${chatId} (stream ${streamId})`);
-        cancelStreamAbandon(controllerKey);
         abortController.abort();
       }
     } catch (parseError) {
@@ -207,7 +194,6 @@ export async function registerActiveStream(
   }
 
   return async () => {
-    cancelStreamAbandon(controllerKey);
     localAbortControllers.delete(controllerKey);
     if (localAbortControllers.get(chatId) === abortController) {
       localAbortControllers.delete(chatId);
@@ -220,45 +206,6 @@ export async function registerActiveStream(
     // Atomic conditional expire: ONLY set 60s completion TTL if activeKey STILL points to this streamId
     await atomicConditionalExpire(publisher, activeKey, streamId, 60);
   };
-}
-
-/**
- * Arms the stop for a stream whose reader has gone away. The stop is a grace
- * period: a reader that reattaches inside it cancels this, so a reload keeps
- * its answer and a closed tab does not keep paying for one.
- */
-export interface StreamAbandonArming {
-  /** Empty for a temporary chat, which has no stream registry to consult. */
-  chatId?: string | undefined;
-  streamId: string;
-  abortController: AbortController;
-  graceMs?: number;
-  /** Defaults to "the registered turn is still this controller". */
-  isStillGenerating?: () => boolean;
-}
-
-export function armStreamAbandon({
-  chatId,
-  streamId,
-  abortController,
-  graceMs,
-  isStillGenerating,
-}: StreamAbandonArming): () => void {
-  const key = getLocalControllerKey(chatId ?? streamId, streamId);
-  scheduleStreamAbandon({
-    key,
-    ...(graceMs === undefined ? {} : { graceMs }),
-    isStillGenerating:
-      isStillGenerating ?? (() => localAbortControllers.get(key) === abortController),
-    onAbandon: () => {
-      console.log(
-        `[Paradox Stream] Reader left ${chatId ? `chat ${chatId}` : 'a temporary chat'} (stream ${streamId}) and did not return; stopping the turn.`,
-      );
-      localAbortControllers.delete(key);
-      abortController.abort();
-    },
-  });
-  return () => cancelStreamAbandon(key);
 }
 
 const streamTtlRefreshMap = new Map<string, number>();
@@ -502,19 +449,6 @@ export async function createResumedStreamResponse(
 
   const { streamId } = metadata;
   const { publisher, subscriber } = clients;
-
-  // Someone is reading this turn again: the pending stop is off, and the
-  // instance running the turn is told in case this reader landed elsewhere.
-  cancelStreamAbandon(getLocalControllerKey(chatId, streamId));
-  try {
-    await publisher.publish(
-      getControlChannelKey(chatId),
-      JSON.stringify({ action: 'attached', streamId }),
-    );
-  } catch (err) {
-    console.warn('[Paradox Stream] Failed to publish stream reattachment:', err);
-  }
-
   const bufferKey = getStreamBufferKey(chatId, streamId);
   const pubSubKey = getStreamPubSubKey(chatId, streamId);
 
