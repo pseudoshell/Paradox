@@ -10,6 +10,9 @@ import { appendCloudMessage } from '@/lib/chats/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
 import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { isPageUnloading } from '@/lib/client-unload';
+import { ensureArtifactReferences } from '@/lib/artifacts/reference';
+import type { ArtifactStreamEvent } from '@/lib/artifacts/stream';
+import { createArtifactStreamProjector } from '@/lib/artifacts/stream-projector';
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { db } from '@/lib/db';
 import type { ChatMessage } from '../_lib/types';
@@ -256,6 +259,26 @@ export function useParadoxAutoResume({
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
+        // Documents the model built before the reader reattached come back the
+        // same way: the projector checkpoints them and the message carries the
+        // reference, so the card is there without waiting for a sync.
+        const documentProjector = createArtifactStreamProjector({
+          chatId: chatId!,
+          messageId:
+            typeof assistantMessageId === 'number'
+              ? assistantMessageId
+              : Number(assistantMessageId) || Date.now(),
+        });
+        const streamedArtifactIds = new Set<string>();
+        const handleArtifactEvent = (event: ArtifactStreamEvent) => {
+          documentProjector.handle(event);
+          if (event.type !== 'start') return;
+          streamedArtifactIds.add(event.artifactId);
+          accumulatedContent = ensureArtifactReferences(accumulatedContent, streamedArtifactIds);
+          pendingFlush = true;
+          scheduleFlush();
+        };
+
         // Files shared before the reader reattached are replayed from the
         // stream's buffer, so they land in the message the same way they do
         // live instead of waiting for the persisted message on the next load.
@@ -297,6 +320,8 @@ export function useParadoxAutoResume({
                 scheduleFlush();
               } else if (event.type === 'attachment') {
                 applyAttachment(event.attachment);
+              } else if (event.type === 'artifact') {
+                handleArtifactEvent(event.artifact);
               } else if (event.type === 'error') {
                 hasStreamError = true;
                 streamErrorMessage = event.error || 'The model response was interrupted.';
@@ -332,6 +357,8 @@ export function useParadoxAutoResume({
             accumulatedContent += event.content;
           } else if (event.type === 'attachment') {
             applyAttachment(event.attachment);
+          } else if (event.type === 'artifact') {
+            handleArtifactEvent(event.artifact);
           } else if (event.type === 'error') {
             hasStreamError = true;
             streamErrorMessage = event.error || 'The model response was interrupted.';
@@ -342,6 +369,7 @@ export function useParadoxAutoResume({
 
         if (hasStreamError) {
           console.warn('[Paradox Stream] Auto-resume stopped due to stream error:', streamErrorMessage);
+          void documentProjector.settle('failed');
           clearSessionMarkers();
           setStreamingMessage(null);
           setIsLoadingState(false);
@@ -350,7 +378,7 @@ export function useParadoxAutoResume({
 
         if (accumulatedContent.trim()) {
           const resolvedId = serverSavedMessageId ?? assistantMessageId;
-          const capturedContent = accumulatedContent;
+          const capturedContent = ensureArtifactReferences(accumulatedContent, streamedArtifactIds);
           const currentModel = streamModel;
 
           // 1. Instant UI finalization: clear cursor and reveal action buttons immediately
@@ -397,6 +425,7 @@ export function useParadoxAutoResume({
           // 2. Asynchronous background persistence — never blocks UI responsiveness
           void (async () => {
             try {
+              await documentProjector.settle('failed');
               let finalServerId = serverSavedMessageId;
               // Only persist to cloud if the server didn't already save it
               if (!finalServerId && chatId) {
