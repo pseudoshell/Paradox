@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Check, Copy, RefreshCw, Unplug, Wrench } from 'lucide-react';
 import type { CloudMcpIntegration } from '@/hooks/use-cloud-connectors';
@@ -45,7 +45,7 @@ export function TemplateConnectorDialog({
   onHealthCheck: (id: string) => void;
   onConnect: (template: ProviderTemplate) => void;
 }) {
-  const retainedConnection = useRetainedValue(connection);
+
   const [copiedUrl, setCopiedUrl] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -55,8 +55,14 @@ export function TemplateConnectorDialog({
     };
   }, []);
 
-  const renderedTemplate = useRetainedValue(template);
-  const renderedConnection = template ? connection : retainedConnection;
+  // Template and connection are retained as one pair. Retaining them separately
+  // let the closing dialog swap in the connection of whichever provider was
+  // open before, so a provider with nothing connected grew on its way out and
+  // the centred panel lurched upward before it faded.
+  const frozenContent = useMemo(() => ({ template, connection }), [template, connection]);
+  const retainedContent = useRetainedValue(template ? frozenContent : null);
+  const renderedTemplate = retainedContent?.template ?? null;
+  const renderedConnection = retainedContent?.connection;
   const TemplateIcon = renderedTemplate?.icon;
   return (
     <Dialog open={Boolean(template)} onOpenChange={open => { if (!open) onClose(); }}>

@@ -86,8 +86,11 @@ export function CustomConnectorDialog({
       : inspection.authType;
   }, [authMode, inspection]);
 
+  // Start clean when the dialog opens, not when it closes: a reset while the
+  // exit animation runs empties the form under the fade and the centred panel
+  // lurches as it shrinks.
   useEffect(() => {
-    if (open) return;
+    if (!open) return;
     inspectionSequence.current += 1;
     setDisplayName('');
     setEndpointUrl('');
