@@ -85,6 +85,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
   && prev.message.role === next.message.role
   && prev.message.position === next.message.position
   && prev.message.model === next.message.model
+  && prev.message.attachments === next.message.attachments
   && prev.isStreaming === next.isStreaming
   && prev.isLatest === next.isLatest
   && prev.isNew === next.isNew

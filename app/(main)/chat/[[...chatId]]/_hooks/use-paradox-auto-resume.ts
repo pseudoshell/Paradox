@@ -10,6 +10,7 @@ import { appendCloudMessage } from '@/lib/chats/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
 import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { isPageUnloading } from '@/lib/client-unload';
+import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
 import { db } from '@/lib/db';
 import type { ChatMessage } from '../_lib/types';
 
@@ -255,6 +256,28 @@ export function useParadoxAutoResume({
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
+        // Files shared before the reader reattached are replayed from the
+        // stream's buffer, so they land in the message the same way they do
+        // live instead of waiting for the persisted message on the next load.
+        const streamedAttachments: SharedFileDescriptor[] = [];
+        const applyAttachment = (attachment: SharedFileDescriptor) => {
+          if (streamedAttachments.some((file) => file.fileId === attachment.fileId)) return;
+          streamedAttachments.push(attachment);
+          setStreamingMessage((previous) => {
+            const attachments = [...streamedAttachments];
+            if (!previous) {
+              return {
+                id: assistantMessageId,
+                role: 'assistant',
+                content: accumulatedContent,
+                model: streamModel,
+                attachments,
+              };
+            }
+            return { ...previous, attachments };
+          });
+        };
+
         let isDone = false;
         try {
           while (true) {
@@ -272,6 +295,8 @@ export function useParadoxAutoResume({
                 accumulatedContent += event.content;
                 pendingFlush = true;
                 scheduleFlush();
+              } else if (event.type === 'attachment') {
+                applyAttachment(event.attachment);
               } else if (event.type === 'error') {
                 hasStreamError = true;
                 streamErrorMessage = event.error || 'The model response was interrupted.';
@@ -305,6 +330,8 @@ export function useParadoxAutoResume({
           }
           if (event.type === 'content') {
             accumulatedContent += event.content;
+          } else if (event.type === 'attachment') {
+            applyAttachment(event.attachment);
           } else if (event.type === 'error') {
             hasStreamError = true;
             streamErrorMessage = event.error || 'The model response was interrupted.';
@@ -339,6 +366,9 @@ export function useParadoxAutoResume({
               role: 'assistant',
               content: capturedContent,
               model: currentModel,
+              ...(streamedAttachments.length > 0
+                ? { attachments: [...streamedAttachments] }
+                : {}),
             };
 
             const nextMsgs = hasTailAssistant
@@ -374,6 +404,9 @@ export function useParadoxAutoResume({
                   role: 'assistant',
                   content: capturedContent,
                   modelId: currentModel,
+                  ...(streamedAttachments.length > 0
+                    ? { attachmentDescriptors: [...streamedAttachments] as unknown as Record<string, unknown>[] }
+                    : {}),
                 });
                 if (cloudRes?.message?.id) {
                   finalServerId = cloudRes.message.id;
