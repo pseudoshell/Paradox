@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from 'react';
-import 'katex/dist/katex.min.css';
 import { AssistantMessage } from './message/AssistantMessage';
 import { UserMessage } from './message/UserMessage';
 import { useMessageContent } from './message/use-message-content';

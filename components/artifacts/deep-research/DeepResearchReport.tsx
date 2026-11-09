@@ -50,7 +50,6 @@ export const DeepResearchReport = memo(function DeepResearchReport({
           searchMap={searchMap}
           isStreaming={isStreaming}
           messageContent={markdown}
-          messageIndex={-1}
         />
       ) : (
         <div className="h-24" aria-hidden="true" />

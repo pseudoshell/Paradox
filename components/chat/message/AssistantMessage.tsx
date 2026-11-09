@@ -102,7 +102,6 @@ export const AssistantMessage = memo(({
         searchMap={parsed.searchMap}
         isStreaming={isStreaming}
         messageContent={rawContent}
-        messageIndex={index}
       />
       {attachments && attachments.length > 0 && (
         <div className="mt-4">

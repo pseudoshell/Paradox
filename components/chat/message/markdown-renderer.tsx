@@ -1,12 +1,11 @@
 "use client";
 
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
 import { TableWrapper } from '../TableWrapper';
-import { CodeBlock } from '../CodeBlock';
+import { LazyCodeBlock, prefetchCodeBlock } from './code/lazy-code-block';
+import { useKatexPlugins } from './math/use-katex-plugins';
 import { GenerativeUIRegistry } from '../generative-ui/registry';
 import { parseGenerativeUIContent } from '@/utils/generative-ui-parser';
 import { groupCitationChildren, MarkdownLink } from './citation-pills';
@@ -42,10 +41,9 @@ const MarkdownCode = memo(({ className, children, ...props }: any) => {
     return <code {...props} className="rounded-md bg-zinc-500/[0.12] px-1.5 py-0.5 text-[0.9em] dark:bg-secondary/30">{children}</code>;
   }
   return (
-    <CodeBlock
+    <LazyCodeBlock
       language={match[1]}
       codeString={String(children).replace(/\n$/, '')}
-      index={context?.messageIndex ?? 0}
       isStreaming={context?.isStreaming ?? false}
     />
   );
@@ -126,24 +124,24 @@ interface MessageMarkdownProps {
   searchMap: Map<string, { title: string; content: string }> | null;
   isStreaming: boolean;
   messageContent?: string;
-  messageIndex: number;
 }
 
 const REMARK_PLUGINS_BASIC = [remarkGfm];
-const REMARK_PLUGINS_MATH = [remarkGfm, remarkMath];
 const REHYPE_PLUGINS_BASIC: any[] = [];
-const REHYPE_PLUGINS_MATH = [rehypeKatex];
 
 function hasMathContent(text: string): boolean {
   return text.includes('$') || text.includes('\\(') || text.includes('\\[');
+}
+
+function hasCodeFence(text: string): boolean {
+  return text.includes('```') || text.includes('~~~');
 }
 
 export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
   const context = useMemo(() => ({
     searchMap: props.searchMap,
     isStreaming: props.isStreaming,
-    messageIndex: props.messageIndex,
-  }), [props.isStreaming, props.messageIndex, props.searchMap]);
+  }), [props.isStreaming, props.searchMap]);
   const groups = useMemo(() => {
     const { blocks } = parseGenerativeUIContent(props.content);
     const output: Array<
@@ -163,6 +161,20 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
     return output;
   }, [props.content]);
 
+  const needsMath = useMemo(
+    () => groups.some(group => group.type === 'markdown' && hasMathContent(group.content)),
+    [groups],
+  );
+  const needsHighlight = useMemo(
+    () => groups.some(group => group.type === 'markdown' && hasCodeFence(group.content)),
+    [groups],
+  );
+  const katex = useKatexPlugins(needsMath);
+
+  useEffect(() => {
+    if (needsHighlight) prefetchCodeBlock();
+  }, [needsHighlight]);
+
   return (
     <MessageMarkdownContext.Provider value={context}>
       {groups.map((group, index) => {
@@ -176,12 +188,12 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
             </div>
           );
         }
-        const hasMath = hasMathContent(group.content);
+        const math = hasMathContent(group.content) ? katex : null;
         return (
           <ReactMarkdown
             key={index}
-            remarkPlugins={hasMath ? REMARK_PLUGINS_MATH : REMARK_PLUGINS_BASIC}
-            rehypePlugins={hasMath ? REHYPE_PLUGINS_MATH : REHYPE_PLUGINS_BASIC}
+            remarkPlugins={math ? math.remarkPlugins : REMARK_PLUGINS_BASIC}
+            rehypePlugins={math ? math.rehypePlugins : REHYPE_PLUGINS_BASIC}
             className="typeset typeset-chat max-w-none"
             components={markdownComponents}
           >
