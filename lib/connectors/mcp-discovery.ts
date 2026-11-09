@@ -348,12 +348,7 @@ function normalizeSchemaNode(
   }
   if (source.pattern !== undefined) {
     if (typeof source.pattern !== 'string') throw invalidSchema();
-    try {
-      compileBoundedSchemaPattern(source.pattern);
-    } catch {
-      throw invalidSchema();
-    }
-    normalized.pattern = source.pattern;
+    if (isBoundedSchemaPattern(source.pattern)) normalized.pattern = source.pattern;
   }
   if (source.nullable !== undefined && typeof source.nullable !== 'boolean') throw invalidSchema();
   if (source.nullable === true) {
@@ -575,6 +570,20 @@ function boundedText(value: string, maximum: number): string {
   if (!normalized) return '';
   if (normalized.length > maximum) return normalized.slice(0, maximum);
   return normalized;
+}
+
+/**
+ * A pattern the bounded matcher cannot run is dropped rather than costing the tool:
+ * the endpoint still validates its own arguments, and the untrusted expression is
+ * never evaluated here.
+ */
+function isBoundedSchemaPattern(pattern: string): boolean {
+  try {
+    compileBoundedSchemaPattern(pattern);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isUnconstrainedPropertyNames(value: unknown): boolean {

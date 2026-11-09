@@ -13,6 +13,11 @@ import {
   syncCloudConnectorTools,
 } from '@/lib/connectors/client';
 import {
+  CONNECTOR_OAUTH_CHANNEL_NAME,
+  CONNECTOR_OAUTH_ERROR_TYPE,
+  CONNECTOR_OAUTH_SUCCESS_TYPE,
+} from '@/lib/connectors/oauth-handoff';
+import {
   cacheCloudConnectorTools,
   evictCloudConnectorTools,
   notifyCloudConnectorsChanged,
@@ -23,13 +28,19 @@ interface Options {
   integrations: CloudMcpIntegration[];
 }
 
+interface AuthorizationWatcher {
+  check: () => void;
+  timer: number;
+}
+
 export function useIntegrationActions({ integrations }: Options) {
   const { showToast } = useCustomToast();
   const [isSyncing, setIsSyncing] = useState<Record<string, boolean>>({});
   const [isDisconnecting, setIsDisconnecting] = useState<Record<string, boolean>>({});
   const [isCheckingHealth, setIsCheckingHealth] = useState<Record<string, boolean>>({});
   const integrationsRef = useRef(integrations);
-  const authorizationWatchersRef = useRef(new Map<string, number>());
+  const authorizationWatchersRef = useRef(new Map<string, AuthorizationWatcher>());
+  const authorizationPopupsRef = useRef(new Map<string, Window>());
 
   useEffect(() => {
     integrationsRef.current = integrations;
@@ -37,9 +48,11 @@ export function useIntegrationActions({ integrations }: Options) {
 
   useEffect(() => {
     const watchers = authorizationWatchersRef.current;
+    const popups = authorizationPopupsRef.current;
     return () => {
-      for (const timer of Array.from(watchers.values())) window.clearInterval(timer);
+      for (const watcher of Array.from(watchers.values())) window.clearInterval(watcher.timer);
       watchers.clear();
+      popups.clear();
     };
   }, []);
 
@@ -107,42 +120,62 @@ export function useIntegrationActions({ integrations }: Options) {
     }
   }, [showToast]);
 
-  // A provider round trip can sever the opener, drop the postMessage, or fail the
-  // first sync, and each of those left the connector connected with no tools until
-  // the page was reloaded. Watching the installation itself makes the hand-off
-  // independent of anything the popup manages to tell us.
+  // A provider round trip can seal the opener, which loses the popup's postMessage
+  // and its close() in one go. The app therefore learns about completion three ways:
+  // the popup's message, a BroadcastChannel the popup publishes on, and polling the
+  // installation itself. Whichever arrives first closes the window and syncs.
+  const closeAuthorizationWindow = useCallback((installationId: string) => {
+    const popup = authorizationPopupsRef.current.get(installationId);
+    authorizationPopupsRef.current.delete(installationId);
+    try {
+      popup?.close();
+    } catch {
+      // A sealed popup cannot be closed by its opener; the callback page offers
+      // its own close control and returns the window to the app on its own.
+    }
+  }, []);
+
   const stopWatchingAuthorization = useCallback((installationId: string) => {
-    const timer = authorizationWatchersRef.current.get(installationId);
-    if (timer === undefined) return;
-    window.clearInterval(timer);
+    const watcher = authorizationWatchersRef.current.get(installationId);
+    if (!watcher) return;
+    window.clearInterval(watcher.timer);
     authorizationWatchersRef.current.delete(installationId);
   }, []);
+
+  const completeAuthorization = useCallback((installationId: string) => {
+    stopWatchingAuthorization(installationId);
+    closeAuthorizationWindow(installationId);
+    void syncTools(installationId);
+  }, [closeAuthorizationWindow, stopWatchingAuthorization, syncTools]);
 
   const watchAuthorization = useCallback((
     installationId: string,
     popup: Window | null,
   ) => {
+    if (popup) authorizationPopupsRef.current.set(installationId, popup);
     if (authorizationWatchersRef.current.has(installationId)) return;
     const deadline = Date.now() + 120_000;
     let attempts = 0;
     let nextAttemptAt = 0;
-    const timer = window.setInterval(() => {
+    let inFlight = false;
+    const check = () => {
+      if (inFlight) return;
       if (Date.now() > deadline) {
         stopWatchingAuthorization(installationId);
         return;
       }
+      inFlight = true;
       void listCloudConnectorInstallations()
         .then(page => {
           const record = page.items.find(item => item.id === installationId);
-          if (!record) return;
-          if (record.status === 'revoked') {
+          if (!record || record.status === 'revoked') {
             stopWatchingAuthorization(installationId);
             return;
           }
           if (!['active', 'degraded'].includes(record.status)) return;
-          popup?.close();
           if (record.lastToolSyncAt) {
             stopWatchingAuthorization(installationId);
+            closeAuthorizationWindow(installationId);
             notifyCloudConnectorsChanged();
             return;
           }
@@ -151,10 +184,46 @@ export function useIntegrationActions({ integrations }: Options) {
           nextAttemptAt = Date.now() + 15_000;
           void syncTools(installationId);
         })
-        .catch(() => undefined);
-    }, 3_000);
-    authorizationWatchersRef.current.set(installationId, timer);
-  }, [stopWatchingAuthorization, syncTools]);
+        .catch(() => undefined)
+        .finally(() => { inFlight = false; });
+    };
+    // Browsers throttle timers in the background, so returning focus to the app
+    // checks immediately instead of waiting for the next tick.
+    const timer = window.setInterval(check, 5_000);
+    authorizationWatchersRef.current.set(installationId, { check, timer });
+  }, [
+    closeAuthorizationWindow,
+    stopWatchingAuthorization,
+    syncTools,
+  ]);
+
+  useEffect(() => {
+    const checkAll = () => {
+      if (document.hidden) return;
+      for (const watcher of Array.from(authorizationWatchersRef.current.values())) {
+        watcher.check();
+      }
+    };
+    window.addEventListener('focus', checkAll);
+    document.addEventListener('visibilitychange', checkAll);
+    return () => {
+      window.removeEventListener('focus', checkAll);
+      document.removeEventListener('visibilitychange', checkAll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(CONNECTOR_OAUTH_CHANNEL_NAME);
+    channel.onmessage = (event: MessageEvent) => {
+      const data = event.data as { installationId?: unknown; type?: unknown } | null;
+      if (data?.type !== CONNECTOR_OAUTH_SUCCESS_TYPE) return;
+      if (typeof data.installationId !== 'string') return;
+      if (!/^[0-9a-f-]{36}$/i.test(data.installationId)) return;
+      completeAuthorization(data.installationId);
+    };
+    return () => { channel.close(); };
+  }, [completeAuthorization]);
 
   const handleConnectOAuth = useCallback(async (catalogId: string, templateType?: string) => {
     const isPublic = templateType === 'none';
@@ -200,7 +269,7 @@ export function useIntegrationActions({ integrations }: Options) {
       const expectedInstallationId = installation.id;
       const handleMessage = (event: MessageEvent) => {
         if (event.origin !== window.location.origin) return;
-        if (event.data?.type === 'PARADOX_CONNECTOR_OAUTH_ERROR') {
+        if (event.data?.type === CONNECTOR_OAUTH_ERROR_TYPE) {
           window.removeEventListener('message', handleMessage);
           stopWatchingAuthorization(expectedInstallationId);
           popup?.close();
@@ -213,13 +282,11 @@ export function useIntegrationActions({ integrations }: Options) {
           return;
         }
         if (
-          event.data?.type !== 'PARADOX_CONNECTOR_OAUTH_SUCCESS'
+          event.data?.type !== CONNECTOR_OAUTH_SUCCESS_TYPE
           || event.data?.installationId !== expectedInstallationId
         ) return;
         window.removeEventListener('message', handleMessage);
-        stopWatchingAuthorization(expectedInstallationId);
-        popup?.close();
-        void syncTools(expectedInstallationId);
+        completeAuthorization(expectedInstallationId);
       };
       window.addEventListener('message', handleMessage);
       watchAuthorization(expectedInstallationId, popup);
@@ -234,7 +301,7 @@ export function useIntegrationActions({ integrations }: Options) {
         mode: 'capsule',
       });
     }
-  }, [showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
+  }, [completeAuthorization, showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
 
   const registerCustom = useCallback(async (input: {
     apiKey?: string;
@@ -257,7 +324,7 @@ export function useIntegrationActions({ integrations }: Options) {
         } else {
           const handleMessage = (event: MessageEvent) => {
             if (event.origin !== window.location.origin) return;
-            if (event.data?.type === 'PARADOX_CONNECTOR_OAUTH_ERROR') {
+            if (event.data?.type === CONNECTOR_OAUTH_ERROR_TYPE) {
               window.removeEventListener('message', handleMessage);
               stopWatchingAuthorization(installation.id);
               popup?.close();
@@ -270,13 +337,11 @@ export function useIntegrationActions({ integrations }: Options) {
               return;
             }
             if (
-              event.data?.type !== 'PARADOX_CONNECTOR_OAUTH_SUCCESS'
+              event.data?.type !== CONNECTOR_OAUTH_SUCCESS_TYPE
               || event.data?.installationId !== installation.id
             ) return;
             window.removeEventListener('message', handleMessage);
-            stopWatchingAuthorization(installation.id);
-            popup?.close();
-            void syncTools(installation.id);
+            completeAuthorization(installation.id);
           };
           window.addEventListener('message', handleMessage);
           watchAuthorization(installation.id, popup);
@@ -308,7 +373,7 @@ export function useIntegrationActions({ integrations }: Options) {
       });
       return false;
     }
-  }, [showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
+  }, [completeAuthorization, showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
 
   const disconnect = useCallback(async (installationId: string) => {
     if (!window.confirm(
