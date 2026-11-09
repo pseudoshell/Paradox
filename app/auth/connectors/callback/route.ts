@@ -63,9 +63,10 @@ function callbackPage(result: {
   const title = result.success ? 'Connector authorized' : 'Authorization failed';
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;display:grid;min-height:100vh;place-items:center;margin:0}main{max-width:28rem;padding:2rem;text-align:center}p{color:#aaa;line-height:1.5}a{color:#fff}</style></head>
-<body><main><h1>${title}</h1><p>${result.message}</p><p><a href="/apps">Return to Paradox</a></p></main>
-<script nonce="${nonce}">if(window.opener){window.opener.postMessage(${payload},window.location.origin);window.close()}else if(${result.success}){window.location.replace("/apps?connector_oauth=success&installation="+encodeURIComponent(${JSON.stringify(result.installationId ?? '')}))}</script>
+<title>${title}</title><style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;display:grid;min-height:100vh;place-items:center;margin:0}main{max-width:28rem;padding:2rem;text-align:center}p{color:#aaa;line-height:1.5}a{color:#fff}button{margin-top:.5rem;border:0;border-radius:999px;background:#eee;color:#111;font:inherit;font-size:.875rem;padding:.5rem 1rem;cursor:pointer}button:hover{background:#fff}</style></head>
+<body><main><h1>${title}</h1><p>${result.message}</p><p><a href="/apps">Return to Paradox</a></p>
+<div id="close-row" hidden><button id="close-window" type="button">Close window</button><p id="close-hint" hidden>This window cannot close itself — close the tab instead.</p></div></main>
+<script nonce="${nonce}">var payload=${payload};if(window.opener){window.opener.postMessage(payload,window.location.origin);window.close()}else if(${result.success}){window.location.replace("/apps?connector_oauth=success&installation="+encodeURIComponent(${JSON.stringify(result.installationId ?? '')}))}var button=document.getElementById('close-window');if(button){button.addEventListener('click',function(){window.close();setTimeout(function(){document.getElementById('close-hint').hidden=false},300)})}setTimeout(function(){if(!window.closed)document.getElementById('close-row').hidden=false},400)</script>
 </body></html>`;
   return new Response(html, {
     headers: {

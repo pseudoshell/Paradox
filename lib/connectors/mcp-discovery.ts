@@ -49,7 +49,6 @@ const SKIPPABLE_TOOL_FAILURES = new Set([
   'INVALID_TOOL_NAME',
   'INVALID_TOOL_SCHEMA',
   'MALFORMED_TOOL_ENTRY',
-  'TOOL_METADATA_TOO_LARGE',
   'TOOL_NAME_TOO_LONG',
   'TOOL_SCHEMA_TOO_LARGE',
 ]);
@@ -261,18 +260,12 @@ function parseTool(rawTool: unknown): DiscoveredMcpTool {
       'Each MCP tool must be an object.',
     );
   }
-  const description = typeof rawTool.description === 'string'
-    ? rawTool.description.trim()
-    : '';
-  const title = typeof rawTool.title === 'string' && rawTool.title.trim()
-    ? rawTool.title.trim()
-    : null;
-  if (description.length > 2_000 || (title?.length ?? 0) > 200) {
-    throw new McpDiscoveryError(
-      'TOOL_METADATA_TOO_LARGE',
-      'The MCP tool metadata exceeds the size limit.',
-    );
-  }
+  const description = boundedText(
+    typeof rawTool.description === 'string' ? rawTool.description : '',
+    2_000,
+  );
+  const rawTitle = typeof rawTool.title === 'string' ? rawTool.title : '';
+  const title = boundedText(rawTitle, 200) || null;
   return {
     annotations: normalizeAnnotations(rawTool.annotations),
     description,

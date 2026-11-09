@@ -7,6 +7,7 @@ import {
   checkCloudConnectorHealth,
   disconnectCloudConnector,
   installCloudConnector,
+  listCloudConnectorInstallations,
   registerCustomCloudConnector,
   startCloudConnectorOAuth,
   syncCloudConnectorTools,
@@ -28,10 +29,19 @@ export function useIntegrationActions({ integrations }: Options) {
   const [isDisconnecting, setIsDisconnecting] = useState<Record<string, boolean>>({});
   const [isCheckingHealth, setIsCheckingHealth] = useState<Record<string, boolean>>({});
   const integrationsRef = useRef(integrations);
+  const authorizationWatchersRef = useRef(new Map<string, number>());
 
   useEffect(() => {
     integrationsRef.current = integrations;
   }, [integrations]);
+
+  useEffect(() => {
+    const watchers = authorizationWatchersRef.current;
+    return () => {
+      for (const timer of Array.from(watchers.values())) window.clearInterval(timer);
+      watchers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -97,6 +107,55 @@ export function useIntegrationActions({ integrations }: Options) {
     }
   }, [showToast]);
 
+  // A provider round trip can sever the opener, drop the postMessage, or fail the
+  // first sync, and each of those left the connector connected with no tools until
+  // the page was reloaded. Watching the installation itself makes the hand-off
+  // independent of anything the popup manages to tell us.
+  const stopWatchingAuthorization = useCallback((installationId: string) => {
+    const timer = authorizationWatchersRef.current.get(installationId);
+    if (timer === undefined) return;
+    window.clearInterval(timer);
+    authorizationWatchersRef.current.delete(installationId);
+  }, []);
+
+  const watchAuthorization = useCallback((
+    installationId: string,
+    popup: Window | null,
+  ) => {
+    if (authorizationWatchersRef.current.has(installationId)) return;
+    const deadline = Date.now() + 120_000;
+    let attempts = 0;
+    let nextAttemptAt = 0;
+    const timer = window.setInterval(() => {
+      if (Date.now() > deadline) {
+        stopWatchingAuthorization(installationId);
+        return;
+      }
+      void listCloudConnectorInstallations()
+        .then(page => {
+          const record = page.items.find(item => item.id === installationId);
+          if (!record) return;
+          if (record.status === 'revoked') {
+            stopWatchingAuthorization(installationId);
+            return;
+          }
+          if (!['active', 'degraded'].includes(record.status)) return;
+          popup?.close();
+          if (record.lastToolSyncAt) {
+            stopWatchingAuthorization(installationId);
+            notifyCloudConnectorsChanged();
+            return;
+          }
+          if (attempts >= 3 || Date.now() < nextAttemptAt) return;
+          attempts += 1;
+          nextAttemptAt = Date.now() + 15_000;
+          void syncTools(installationId);
+        })
+        .catch(() => undefined);
+    }, 3_000);
+    authorizationWatchersRef.current.set(installationId, timer);
+  }, [stopWatchingAuthorization, syncTools]);
+
   const handleConnectOAuth = useCallback(async (catalogId: string, templateType?: string) => {
     const isPublic = templateType === 'none';
     const isMobile = window.innerWidth < 768;
@@ -143,6 +202,8 @@ export function useIntegrationActions({ integrations }: Options) {
         if (event.origin !== window.location.origin) return;
         if (event.data?.type === 'PARADOX_CONNECTOR_OAUTH_ERROR') {
           window.removeEventListener('message', handleMessage);
+          stopWatchingAuthorization(expectedInstallationId);
+          popup?.close();
           showToast({
             title: 'Authorization Failed',
             message: 'The provider did not complete connector authorization.',
@@ -156,9 +217,12 @@ export function useIntegrationActions({ integrations }: Options) {
           || event.data?.installationId !== expectedInstallationId
         ) return;
         window.removeEventListener('message', handleMessage);
+        stopWatchingAuthorization(expectedInstallationId);
+        popup?.close();
         void syncTools(expectedInstallationId);
       };
       window.addEventListener('message', handleMessage);
+      watchAuthorization(expectedInstallationId, popup);
       popup.location.replace(authorization.authorizationUrl);
       popup.focus();
     } catch (cause) {
@@ -170,7 +234,7 @@ export function useIntegrationActions({ integrations }: Options) {
         mode: 'capsule',
       });
     }
-  }, [showToast, syncTools]);
+  }, [showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
 
   const registerCustom = useCallback(async (input: {
     apiKey?: string;
@@ -195,6 +259,8 @@ export function useIntegrationActions({ integrations }: Options) {
             if (event.origin !== window.location.origin) return;
             if (event.data?.type === 'PARADOX_CONNECTOR_OAUTH_ERROR') {
               window.removeEventListener('message', handleMessage);
+              stopWatchingAuthorization(installation.id);
+              popup?.close();
               showToast({
                 title: 'Authorization Failed',
                 message: 'The provider did not complete connector authorization.',
@@ -208,9 +274,12 @@ export function useIntegrationActions({ integrations }: Options) {
               || event.data?.installationId !== installation.id
             ) return;
             window.removeEventListener('message', handleMessage);
+            stopWatchingAuthorization(installation.id);
+            popup?.close();
             void syncTools(installation.id);
           };
           window.addEventListener('message', handleMessage);
+          watchAuthorization(installation.id, popup);
           popup.location.replace(authorization.authorizationUrl);
           popup.focus();
         }
@@ -239,7 +308,7 @@ export function useIntegrationActions({ integrations }: Options) {
       });
       return false;
     }
-  }, [showToast, syncTools]);
+  }, [showToast, stopWatchingAuthorization, syncTools, watchAuthorization]);
 
   const disconnect = useCallback(async (installationId: string) => {
     if (!window.confirm(
