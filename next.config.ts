@@ -25,7 +25,10 @@ const nextConfig: NextConfig = {
   // sending them, which destroys chunked streaming for /api/chat and
   // /api/chat/research. The routes set their own Cache-Control/no-transform
   // headers, but framework-level gzip overrides those for local streams.
-  reactStrictMode: false,
+  // Strict mode stays on: it is the only thing that double-renders and
+  // double-mounts in development, which is what catches render-time ref writes
+  // and effects whose cleanup does not match their setup.
+  reactStrictMode: true,
   compress: false,
   poweredByHeader: false,
   images: {

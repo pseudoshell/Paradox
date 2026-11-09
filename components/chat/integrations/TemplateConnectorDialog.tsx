@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Check, Copy, RefreshCw, Unplug, Wrench } from 'lucide-react';
 import type { CloudMcpIntegration } from '@/hooks/use-cloud-connectors';
+import { useRetainedValue } from '@/hooks/use-retained-value';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { MOTION_EASE_OUT } from '@/lib/motion';
@@ -44,8 +45,7 @@ export function TemplateConnectorDialog({
   onHealthCheck: (id: string) => void;
   onConnect: (template: ProviderTemplate) => void;
 }) {
-  const retainedTemplate = useRef(template);
-  const retainedConnection = useRef(connection);
+  const retainedConnection = useRetainedValue(connection);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -55,13 +55,8 @@ export function TemplateConnectorDialog({
     };
   }, []);
 
-  if (template) {
-    retainedTemplate.current = template;
-    retainedConnection.current = connection;
-  }
-
-  const renderedTemplate = template ?? retainedTemplate.current;
-  const renderedConnection = template ? connection : retainedConnection.current;
+  const renderedTemplate = useRetainedValue(template);
+  const renderedConnection = template ? connection : retainedConnection;
   const TemplateIcon = renderedTemplate?.icon;
   return (
     <Dialog open={Boolean(template)} onOpenChange={open => { if (!open) onClose(); }}>

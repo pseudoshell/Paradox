@@ -53,7 +53,9 @@ function ToastComponent({
 
   // Timer pausing states
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const startTimeRef = useRef<number>(Date.now());
+  // Set by startTimer, which runs before anything reads it; a Date.now() here
+  // would run on every render and make the component impure.
+  const startTimeRef = useRef<number>(0);
   const remainingTimeRef = useRef<number>(duration);
   const isPausedRef = useRef<boolean>(false);
 

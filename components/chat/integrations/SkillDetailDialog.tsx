@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from 'react';
+import { useRetainedValue } from '@/hooks/use-retained-value';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ModalCloseButton } from '@/components/ui/modal-close-button';
 import { formatToolName } from './integration-utils';
@@ -11,9 +11,7 @@ import {
 import type { IntegrationToolView } from './use-integrations-view-model';
 
 export function SkillDetailDialog({ skill, onClose }: { skill: IntegrationToolView | null; onClose: () => void }) {
-  const retainedSkill = useRef(skill);
-  if (skill) retainedSkill.current = skill;
-  const renderedSkill = skill ?? retainedSkill.current;
+  const renderedSkill = useRetainedValue(skill);
 
   return (
     <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open) onClose(); }}>
