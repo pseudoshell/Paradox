@@ -685,7 +685,7 @@ export const chatSandboxes = pgTable(
     check('chat_sandboxes_status_check', sql`${table.status} in ('active', 'deleted')`),
     check('chat_sandboxes_machine_id_length_check', sql`char_length(${table.machineId}) between 1 and 200`),
   ],
-);
+).enableRLS();
 
 export const artifactVersions = pgTable(
   'artifact_versions',

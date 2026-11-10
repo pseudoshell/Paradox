@@ -407,6 +407,13 @@
       "when": 1793992783821,
       "tag": "0057_chat_model_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1794336707825,
+      "tag": "0058_chat_sandboxes_rls",
+      "breakpoints": true
     }
   ]
 }
