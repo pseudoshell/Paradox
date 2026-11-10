@@ -644,14 +644,14 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Diffusion', 'Fast', 'Reasoning', 'Tool Use']
   },
   {
-    id: 'stealth/crouton-alpha',
-    name: 'Crouton Alpha (Free)',
+    id: 'recursive/flint-v1.0:free',
+    name: 'Flint (Free)',
     provider: 'openrouter',
-    description: "OpenRouter's free stealth preview: a 1M-token multimodal model built for coding, tool use and document analysis in high-volume work. Served by an anonymous provider, and rate limited on the free tier.",
-    contextWindow: '1M tokens',
+    description: "Recursive's free Flint open-weight MoE: 2.5B active parameters of 40B, tuned for coding agents with tool use and tunable reasoning across a 256k context, rate limited on the free tier.",
+    contextWindow: '256k tokens',
     pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
-    tags: ['Fast', 'Multimodal', 'Tool Use', 'Free', 'Long Context'],
-    modalities: ['text', 'image', 'pdf']
+    tags: ['Coding', 'Reasoning', 'Tool Use', 'Free'],
+    modalities: ['text']
   },
   // --- ZENMUX PROVIDER ---
   {
