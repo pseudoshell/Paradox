@@ -200,7 +200,7 @@ async function getFirecrawlResults(
   maxResults = 5,
   signal?: AbortSignal,
 ): Promise<SearchResult[]> {
-  const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v1/search', {
+  const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v2/search', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -217,7 +217,7 @@ async function getFirecrawlResults(
     maxAttempts: RESEARCH_LIMITS.REQUEST_MAX_ATTEMPTS,
     signal,
   });
-  const rawData = data.success && Array.isArray(data.data) ? data.data : Array.isArray(data.data) ? data.data : [];
+  const rawData = Array.isArray(data?.data?.web) ? data.data.web : [];
 
   return rawData.map((r: any) => ({
     title: sanitizeTitle(r.metadata?.title || r.title || ''),
@@ -283,7 +283,7 @@ async function scrapeWithFirecrawl(
   apiKey: string,
   signal: AbortSignal,
 ): Promise<string> {
-  const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v1/scrape', {
+  const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v2/scrape', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -442,7 +442,7 @@ export async function executeMapPage(
   if (keys.firecrawlKey) {
     try {
       console.log(`[Deep Research] Mapping URL via Firecrawl: ${url}`);
-      const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v1/map', {
+      const data: any = await fetchJsonWithPolicy('https://api.firecrawl.dev/v2/map', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${keys.firecrawlKey}`,
@@ -459,11 +459,10 @@ export async function executeMapPage(
         signal,
       });
 
-      if (data.success && Array.isArray(data.links)) {
-        return normalizeSourceUrls(data.links).slice(0, limit);
-      }
+      // v2 returns map links as objects with a url, title and description.
       if (Array.isArray(data.links)) {
-        return normalizeSourceUrls(data.links).slice(0, limit);
+        const urls = data.links.map((link: any) => link?.url).filter((url: unknown): url is string => typeof url === 'string');
+        return normalizeSourceUrls(urls).slice(0, limit);
       }
     } catch (err: any) {
       if (signal?.aborted || isAbortError(err)) throw err;

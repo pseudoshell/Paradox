@@ -150,7 +150,7 @@ async function searchExa(query: string, apiKey: string, maxResults = 10, signal?
 
 // 3. Firecrawl Search Implementation
 async function searchFirecrawl(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
-  const response = await fetch('https://api.firecrawl.dev/v1/search', {
+  const response = await fetch('https://api.firecrawl.dev/v2/search', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -173,25 +173,14 @@ async function searchFirecrawl(query: string, apiKey: string, maxResults = 6, si
 
   const data = await response.json();
 
-  // Firecrawl v1 returns { success: true, data: [...] }
-  if (data.success && Array.isArray(data.data)) {
-    return data.data.map((r: any) => ({
-      title: cleanTitle(r.metadata?.title || r.title || ''),
-      url: r.metadata?.sourceURL || r.url || '',
-      content: (r.markdown || r.metadata?.description || '').substring(0, 1500)
-    }));
-  }
+  // Firecrawl v2 returns { success: true, data: { web: [...] } }.
+  const results = Array.isArray(data?.data?.web) ? data.data.web : [];
 
-  // Fallback: some versions return { data: [...] } without success field
-  if (Array.isArray(data.data)) {
-    return data.data.map((r: any) => ({
-      title: cleanTitle(r.title || ''),
-      url: r.url || '',
-      content: (r.markdown || r.description || '').substring(0, 1500)
-    }));
-  }
-
-  return [];
+  return results.map((r: any) => ({
+    title: cleanTitle(r.metadata?.title || r.title || ''),
+    url: r.metadata?.sourceURL || r.url || '',
+    content: (r.markdown || r.metadata?.description || r.description || '').substring(0, 1500)
+  }));
 }
 
 // Helper to check if a query is a direct URL
