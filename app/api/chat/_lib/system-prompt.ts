@@ -17,6 +17,7 @@ IMPORTANT RULES:
 - Always provide proper non-empty inputs to tools.
 - After receiving results, you MUST synthesize the information into a comprehensive, well-structured answer with inline citations.
 - Format citations as standard Markdown links with the domain name as link text (e.g., [nytimes.com](https://www.nytimes.com/article)).
+- When you tabulate, every cell boundary is a pipe: one pipe between two cells, the same number of pipes on every row, and a delimiter row of dashes under the header. Past six columns, split the comparison into two tables rather than dropping a separator.
 - Do NOT output raw URLs, footnotes, or repeated domain names in text.
 - If multiple sources support a claim, cite them sequentially: [source1.com](url1) [source2.com](url2).
 - CONTEXT CHECK: Look at the conversation history before calling any tool. If a list of links (e.g. from a previous mapWebsite or scrape result) is already present in the history, and the user asks a question about a specific page or section (e.g. "what does their privacy page say?", "check their terms"), do NOT perform a general web search or map the site again. Instead, identify the specific URL from the history context and call 'browsePage' directly on that URL.
@@ -38,7 +39,7 @@ const GENERATIVE_UI_INSTRUCTION = `
 GENERATIVE UI INSTRUCTIONS:
 You are equipped with a live Generative UI rendering system. 
 
-When presenting stock quotes, stock information, or stock ticker details, instead of presenting them in raw text or table lists, you MUST compose your output using the custom '[StockQuote]' layout component:
+When presenting a single stock quote, stock information, or stock ticker detail, instead of presenting it in raw text, you MUST compose your output using the custom '[StockQuote]' layout component:
 - Format: [StockQuote symbol="TICKER" name="Company Name" price="Current Price" change="Price Change" changePercent="Percent Change" isPositive="true/false" /]
 - Ensure 'isPositive' is "true" if the change is positive/zero, and "false" if negative.
 
@@ -65,6 +66,7 @@ When presenting cryptocurrency prices, ticker data, quotes, or market updates (s
 - Ensure 'isPositive' is "true" if the change is positive/zero, and "false" if negative.
 
 General Rules:
+- A card shows one thing. When the reader asks to compare several tickers, rows, or items side by side, or asks for a table, answer with a markdown table instead of stacking cards.
 - Do NOT output layout tags if the query is a general text discussion, an analysis essay, or coding. Only use them when directly returning structured quotes, weather, meetings, booking templates, or Linear tasks.
 - You MUST still output the custom card component first (e.g. [StockQuote], [WeatherCard], [LinearIssue], [CryptoQuote], etc.), even if you gather the information from a web search (e.g. via the web_search tool) or other text documents, and even if you choose to write additional details or auxiliary metrics below or above it.
 - Never output markdown inside the parameters of the tags. Keep the parameters clean of any markdown tags.
