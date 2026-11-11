@@ -2,7 +2,13 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { executeScrapePage, executeMapPage } from '../research/client';
 import { isPublicWebUrl } from '../research/source-normalization';
-import { deduplicateResults, type SearchResult } from './search-results';
+import {
+  DEFAULT_RESULTS_PER_QUERY,
+  MAX_SEARCH_QUERIES,
+  mergeSearchResults,
+  normalizeSearchQueries,
+  type SearchResult,
+} from './search-results';
 
 type ToolExecution = { abortSignal?: AbortSignal };
 
@@ -59,7 +65,7 @@ const createTimeoutSignal = (ms: number, signal?: AbortSignal): AbortSignal => {
 };
 
 // 1. Exa Search Implementation — the primary web search.
-async function searchExa(query: string, apiKey: string, maxResults = 8, signal?: AbortSignal): Promise<SearchResult[]> {
+async function searchExa(query: string, apiKey: string, maxResults = DEFAULT_RESULTS_PER_QUERY, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.exa.ai/search', {
     method: 'POST',
     headers: {
@@ -104,7 +110,7 @@ async function searchExa(query: string, apiKey: string, maxResults = 8, signal?:
 }
 
 // 2. Firecrawl Search Implementation — the fallback when Exa returns nothing.
-async function searchFirecrawl(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
+async function searchFirecrawl(query: string, apiKey: string, maxResults = DEFAULT_RESULTS_PER_QUERY, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.firecrawl.dev/v2/search', {
     method: 'POST',
     headers: {
@@ -149,7 +155,7 @@ const isUrl = (str: string): boolean => {
 };
 
 // Orchestrator: Exa first, Firecrawl when Exa fails or returns nothing.
-async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
+async function executeSearch(query: string, keys: SearchKeys, maxResults = DEFAULT_RESULTS_PER_QUERY, signal?: AbortSignal): Promise<SearchResult[]> {
   if (signal?.aborted) throw abortError();
   if (!query || !query.trim()) {
     console.log('⚠️ Empty search query, returning empty results immediately.');
@@ -217,13 +223,30 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, si
 // Exported Vercel AI SDK Tool
 export const createWebSearchTool = (keys: SearchKeys) => {
   return tool({
-    description: 'Search the web for real-time information, current events, or factual answers. You MUST provide a non-empty search query. Never pass an empty string as the query.',
+    description: [
+      'Search the web for real-time information, current events, or factual answers.',
+      'One call returns up to ten sources you can cite.',
+      'When a question has several angles, pass alternate queries and they run together as one citation set.',
+      'You MUST provide a non-empty search query. Never pass an empty string as the query.',
+    ].join(' '),
     inputSchema: z.object({
       query: z.string().min(1).describe('The search query to look up on the web. Must be a non-empty, meaningful search query.'),
-      maxResults: z.number().optional().default(6).describe('The number of search results to return (default: 6).')
+      queries: z
+        .array(z.string().min(1))
+        .max(MAX_SEARCH_QUERIES - 1)
+        .optional()
+        .describe('Alternate queries for other angles of the same question. They run alongside the main query and their sources are merged into one list.'),
+      maxResults: z
+        .number()
+        .int()
+        .min(1)
+        .max(DEFAULT_RESULTS_PER_QUERY)
+        .optional()
+        .default(DEFAULT_RESULTS_PER_QUERY)
+        .describe('Sources per query. Ten is what one search is billed for, so ask for fewer only to save context.'),
     }),
     execute: async (
-      { query, maxResults }: { query: string; maxResults: number },
+      { query, queries, maxResults }: { query: string; queries?: string[]; maxResults: number },
       { abortSignal }: ToolExecution,
     ) => {
       // Reject empty queries with an explicit error message for the model
@@ -235,9 +258,27 @@ export const createWebSearchTool = (keys: SearchKeys) => {
         };
       }
 
+      const searchQueries = normalizeSearchQueries(query, queries ?? []);
+      const perQuery = maxResults ?? DEFAULT_RESULTS_PER_QUERY;
+
       try {
-        const rawResults = await executeSearch(query, keys, maxResults, abortSignal);
-        const results = deduplicateResults(rawResults);
+        // Each query keeps its own provider fallback; a single failing angle
+        // must not take the others down with it.
+        const settled = await Promise.allSettled(
+          searchQueries.map(searchTerm => executeSearch(searchTerm, keys, perQuery, abortSignal)),
+        );
+        if (abortSignal?.aborted) throw abortSignal.reason ?? abortError();
+
+        const groups = settled.flatMap(outcome => outcome.status === 'fulfilled' ? [outcome.value] : []);
+        if (groups.length === 0) {
+          const failure = settled.find(outcome => outcome.status === 'rejected');
+          throw failure && failure.status === 'rejected' && failure.reason instanceof Error
+            ? failure.reason
+            : new Error('Web search failed');
+        }
+
+        const results = mergeSearchResults(groups);
+        const askedFor = searchQueries.length > 1 ? `"${searchQueries.join('", "')}"` : `"${query}"`;
 
         // Build a formatted context string the model can directly reference
         const searchContext = results
@@ -246,10 +287,11 @@ export const createWebSearchTool = (keys: SearchKeys) => {
 
         return {
           query,
+          queries: searchQueries,
           results,
           searchContext: results.length > 0
-            ? `Search results for "${query}":\n\n${searchContext}`
-            : `No results found for "${query}".`
+            ? `Search results for ${askedFor}:\n\n${searchContext}`
+            : `No results found for ${askedFor}.`
         };
       } catch (error) {
         if (abortSignal?.aborted) throw error;

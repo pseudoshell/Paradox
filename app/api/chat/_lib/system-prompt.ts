@@ -5,7 +5,7 @@ const WHEN_TO_SEARCH = `You decide when a turn needs the web. Search when the an
 
 const SEARCH_INSTRUCTION = `
 You have access to separate tools to gather external knowledge:
-- 'webSearch': Search the web for real-time information, current events, or factual answers.
+- 'webSearch': Search the web for real-time information, current events, or factual answers. One call returns up to ten citable sources, and passing 2-3 alternate queries covers different angles of the same question in a single call.
 - 'browsePage': Read the full markdown contents of a specific web page URL (e.g. documentation, articles, blog posts). Use this when the user provides a specific URL or when you need to read a target page's detailed text.
 - 'mapWebsite': Discover and map the subpages and links of a website or base URL. Use this if the user asks you to find other pages or map a website.
 
