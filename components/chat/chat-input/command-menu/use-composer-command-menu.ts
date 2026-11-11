@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent,
   type RefObject,
@@ -40,19 +41,22 @@ export function useComposerCommandMenu({
     'keyboard' | 'pointer' | null
   >(null);
   const [dismissedTriggerKey, setDismissedTriggerKey] = useState<string | null>(null);
+  // Toggling an app is a multi-step choice, so the menu outlives the `@` query
+  // that opened it: it stays up until the reader types, picks a mode, or leaves.
+  const [pinnedOpen, setPinnedOpen] = useState(false);
+  const pinnedValueRef = useRef<string | null>(null);
 
   const trigger = useMemo(
     () => findComposerCommandTrigger(value, caretPosition),
     [caretPosition, value],
   );
-  const commands = useMemo(
-    () => trigger ? filterComposerCommands(trigger.query, availableCommands) : [],
-    [availableCommands, trigger],
-  );
+  const commands = useMemo(() => {
+    if (trigger) return filterComposerCommands(trigger.query, availableCommands);
+    // Pinned open with the query consumed: the full list is what follows.
+    return pinnedOpen ? [...availableCommands] : [];
+  }, [availableCommands, pinnedOpen, trigger]);
   const isOpen = Boolean(
-    trigger
-      && !disabled
-      && dismissedTriggerKey !== trigger.key,
+    !disabled && (pinnedOpen || (trigger && dismissedTriggerKey !== trigger.key)),
   );
   const activeCommand = commands.find(command => command.id === activeCommandId && !command.disabled)
     ?? commands.find(command => !command.disabled)
@@ -67,8 +71,17 @@ export function useComposerCommandMenu({
     setActiveChangeSource(null);
   }, [trigger]);
 
+  useEffect(() => {
+    if (!pinnedOpen || pinnedValueRef.current === null) return;
+    if (value === pinnedValueRef.current) return;
+    pinnedValueRef.current = null;
+    setPinnedOpen(false);
+  }, [pinnedOpen, value]);
+
   const dismiss = useCallback(() => {
     if (trigger) setDismissedTriggerKey(trigger.key);
+    pinnedValueRef.current = null;
+    setPinnedOpen(false);
     setActiveCommandId(null);
     setActiveChangeSource(null);
   }, [trigger]);
@@ -98,7 +111,16 @@ export function useComposerCommandMenu({
   }, [dismiss, isOpen, listboxId, textareaRef]);
 
   const selectCommand = useCallback((command: ComposerCommandDefinition) => {
-    if (!trigger || command.disabled) return;
+    if (command.disabled) return;
+    const keepsMenuOpen = command.action.type === 'toggle-app';
+
+    // Pinned open with the query already consumed: act on the choice alone.
+    if (!trigger) {
+      if (!pinnedOpen) return;
+      onExecute(command);
+      if (!keepsMenuOpen) dismiss();
+      return;
+    }
 
     const beforeTrigger = value.slice(0, trigger.start);
     let afterTrigger = value.slice(trigger.end);
@@ -108,7 +130,12 @@ export function useComposerCommandMenu({
     const nextValue = beforeTrigger + afterTrigger;
     const nextCaretPosition = beforeTrigger.length;
 
-    setDismissedTriggerKey(trigger.key);
+    if (keepsMenuOpen) {
+      pinnedValueRef.current = nextValue;
+      setPinnedOpen(true);
+    } else {
+      setDismissedTriggerKey(trigger.key);
+    }
     setActiveCommandId(null);
     onValueChange(nextValue, nextCaretPosition);
     onExecute(command);
@@ -119,7 +146,7 @@ export function useComposerCommandMenu({
       textarea.focus({ preventScroll: true });
       textarea.setSelectionRange(nextCaretPosition, nextCaretPosition);
     });
-  }, [onExecute, onValueChange, textareaRef, trigger, value]);
+  }, [dismiss, onExecute, onValueChange, pinnedOpen, textareaRef, trigger, value]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!isOpen || event.nativeEvent.isComposing) return;

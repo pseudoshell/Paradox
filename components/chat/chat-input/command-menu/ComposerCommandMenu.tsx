@@ -118,17 +118,18 @@ export function ComposerCommandMenu({
             id={listboxId}
             role="listbox"
             aria-label="Composer commands"
-            className="max-h-[min(254px,40dvh)] overflow-y-auto overscroll-contain rounded-t-[20px] border border-foreground/[0.09] bg-popover p-1.5 pb-[30px] shadow-[0_-10px_32px_rgba(0,0,0,0.08)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:shadow-[0_-12px_36px_rgba(0,0,0,0.38)]"
+            className="max-h-[min(268px,40dvh)] overflow-y-auto overscroll-contain rounded-t-[20px] bg-white p-1.5 pb-[30px] shadow-[0_-10px_32px_rgba(0,0,0,0.07)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:bg-[hsl(var(--surface-raised))] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.38)]"
           >
             {commands.length > 0 ? commandGroups.map((section, sectionIndex) => (
               <div
                 key={section.group}
-                className={cn(
-                  sectionIndex > 0 && 'mt-1 border-t border-border/45 pt-1',
-                )}
+                className={cn(sectionIndex > 0 && 'mt-1.5')}
               >
                 {section.group === 'apps' && (
-                  <div className="px-3 pb-1 pt-1.5 text-[10px] font-medium leading-none text-muted-foreground/60">
+                  <div className={cn(
+                    'select-none px-3 pb-1 text-[11px] font-medium text-zinc-400/90 dark:text-zinc-600',
+                    sectionIndex === 0 ? 'pt-1' : 'pt-2.5',
+                  )}>
                     Apps & tools
                   </div>
                 )}
@@ -156,20 +157,18 @@ export function ComposerCommandMenu({
                         if (!command.disabled) onSelectCommand(command);
                       }}
                       className={cn(
-                        'relative flex min-h-11 w-full select-none items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-left outline-none',
-                        'transition-colors duration-fast ease-motion-out',
+                        'relative flex h-10 w-full select-none items-center gap-3 overflow-hidden rounded-lg px-2.5 text-left outline-none',
+                        'text-zinc-700 transition-colors duration-fast ease-motion-out dark:text-zinc-300',
                         command.disabled
                           ? 'cursor-not-allowed opacity-50'
                           : 'cursor-pointer',
-                        isHighlighted
-                          ? 'text-foreground'
-                          : 'text-foreground/80',
+                        isHighlighted && 'text-zinc-950 dark:text-zinc-50',
                       )}
                     >
                       {isHighlighted && (
                         <motion.span
                           layoutId="composer-command-menu-selection"
-                          className="pointer-events-none absolute inset-0 rounded-xl bg-foreground/[0.07]"
+                          className="pointer-events-none absolute inset-0 rounded-lg bg-black/[0.05] dark:bg-white/[0.05]"
                           transition={reduceMotion
                             ? { duration: 0 }
                             : { duration: 0.16, ease: MOTION_EASE_OUT }}
@@ -187,24 +186,26 @@ export function ComposerCommandMenu({
                       <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
                         <span className={cn(
                           'shrink-0 text-[13px] font-medium leading-tight',
-                          command.disabled && 'text-foreground/60',
+                          command.disabled && 'text-zinc-500 dark:text-zinc-500',
                         )}>
                           {command.label}
                         </span>
                         <span className={cn(
                           'truncate text-[12px] font-normal leading-tight',
-                          command.disabled ? 'text-muted-foreground/60' : 'text-muted-foreground/75',
+                          command.disabled
+                            ? 'text-zinc-400/80 dark:text-zinc-600'
+                            : 'text-zinc-400/90 dark:text-zinc-500',
                         )}>
                           {command.description}
                         </span>
                       </span>
                       {command.disabled ? (
-                        <span className="relative z-10 shrink-0 text-[10px] font-medium text-muted-foreground/60 bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded-md">
+                        <span className="relative z-10 shrink-0 rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400/90 dark:bg-white/[0.06] dark:text-zinc-500">
                           {command.disabledReason || 'Disabled in Temp'}
                         </span>
                       ) : isActive ? (
-                        <span className="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground" title="Active">
-                          <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                        <span className="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center text-zinc-500 dark:text-zinc-300" title="Active">
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
                           <span className="sr-only">Active</span>
                         </span>
                       ) : null}
@@ -213,7 +214,7 @@ export function ComposerCommandMenu({
                 })}
               </div>
             )) : (
-              <div className="flex min-h-11 items-center px-3 text-[13px] text-muted-foreground/75">
+              <div className="flex min-h-10 items-center px-3 text-[13px] text-zinc-400/90 dark:text-zinc-600">
                 No matching commands
               </div>
             )}
