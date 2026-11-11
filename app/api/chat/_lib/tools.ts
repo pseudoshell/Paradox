@@ -70,8 +70,10 @@ export function resolvePlatformSearchKeys(): SearchKeys {
   };
 }
 
+// The chat search chain is Exa, then Firecrawl; a Tavily key alone no longer
+// gives the model a working web search.
 function hasAnySearchKey(searchKeys: SearchKeys): boolean {
-  return Boolean(searchKeys.tavilyKey || searchKeys.exaKey || searchKeys.firecrawlKey);
+  return Boolean(searchKeys.exaKey || searchKeys.firecrawlKey);
 }
 
 export function modelSupportsCustomTools(modelConfig: ModelConfig): boolean {

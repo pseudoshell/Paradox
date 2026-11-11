@@ -1,7 +1,8 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { executeScrapePage, executeMapPage } from '../research/client';
-import { isPublicWebUrl, normalizeSourceCollection } from '../research/source-normalization';
+import { isPublicWebUrl } from '../research/source-normalization';
+import { deduplicateResults, type SearchResult } from './search-results';
 
 type ToolExecution = { abortSignal?: AbortSignal };
 
@@ -11,11 +12,7 @@ function abortError(): Error {
   return error;
 }
 
-export interface SearchResult {
-  title: string;
-  url: string;
-  content: string;
-}
+export type { SearchResult };
 
 interface SearchKeys {
   tavilyKey?: string | null;
@@ -41,25 +38,6 @@ const cleanTitle = (title: string): string => {
     .trim();
 };
 
-// Deduplicate results by URL and domain to maintain clean contexts
-const deduplicateResults = (results: SearchResult[]): SearchResult[] => {
-  const seenUrls = new Set<string>();
-  const seenDomains = new Set<string>();
-
-  return normalizeSourceCollection(results).filter((item) => {
-    const domain = extractDomain(item.url);
-    const isNewUrl = !seenUrls.has(item.url);
-    const isNewDomain = !seenDomains.has(domain);
-
-    if (isNewUrl && isNewDomain) {
-      seenUrls.add(item.url);
-      seenDomains.add(domain);
-      return true;
-    }
-    return false;
-  });
-};
-
 // Request budget for one provider call: its own timeout, or the turn's abort
 // signal if the reader stopped the turn first.
 const createTimeoutSignal = (ms: number, signal?: AbortSignal): AbortSignal => {
@@ -80,37 +58,8 @@ const createTimeoutSignal = (ms: number, signal?: AbortSignal): AbortSignal => {
   return controller.signal;
 };
 
-// 1. Tavily Search Implementation
-async function searchTavily(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
-  const response = await fetch('https://api.tavily.com/search', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      api_key: apiKey,
-      query,
-      max_results: maxResults,
-      search_depth: 'basic',
-    }),
-    signal: createTimeoutSignal(15000, signal),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => 'unknown error');
-    throw new Error(`Tavily API error ${response.status}: ${errText}`);
-  }
-
-  const data = await response.json();
-  if (!data.results || !Array.isArray(data.results)) return [];
-
-  return data.results.map((r: any) => ({
-    title: cleanTitle(r.title || ''),
-    url: r.url || '',
-    content: (r.content || '').substring(0, 1500)
-  }));
-}
-
-// 2. Exa Search Implementation
-async function searchExa(query: string, apiKey: string, maxResults = 10, signal?: AbortSignal): Promise<SearchResult[]> {
+// 1. Exa Search Implementation — the primary web search.
+async function searchExa(query: string, apiKey: string, maxResults = 8, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.exa.ai/search', {
     method: 'POST',
     headers: {
@@ -120,12 +69,14 @@ async function searchExa(query: string, apiKey: string, maxResults = 10, signal?
     },
     body: JSON.stringify({
       query,
+      type: 'auto',
       numResults: maxResults,
       contents: {
-        highlights: {
-          maxCharacters: 4000
-        }
-      }
+        // Excerpts chosen against this query, so a result carries the passage
+        // that answers it rather than a generic opening paragraph.
+        highlights: { query, maxCharacters: 1200 },
+        text: { maxCharacters: 1500 },
+      },
     }),
     signal: createTimeoutSignal(15000, signal),
   });
@@ -136,19 +87,23 @@ async function searchExa(query: string, apiKey: string, maxResults = 10, signal?
   }
 
   const data = await response.json();
-  if (!data.results || !Array.isArray(data.results)) return [];
+  if (!Array.isArray(data?.results)) return [];
 
-  return data.results.map((r: any) => ({
-    title: cleanTitle(r.title || ''),
-    url: r.url || '',
-    content: (
-      (r.highlights && Array.isArray(r.highlights) ? r.highlights.join(' ') : '') ||
-      (r.text || '')
-    ).substring(0, 1500)
-  }));
+  return data.results.flatMap((result: any): SearchResult[] => {
+    const url = typeof result?.url === 'string' ? result.url : '';
+    if (!url) return [];
+    const highlights = Array.isArray(result.highlights) ? result.highlights.join(' ').trim() : '';
+    const content = highlights || (typeof result.text === 'string' ? result.text : '');
+    return [{
+      // A result without a headline still cites fine by its hostname.
+      title: cleanTitle(result.title || '') || extractDomain(url),
+      url,
+      content: content.substring(0, 1500),
+    }];
+  });
 }
 
-// 3. Firecrawl Search Implementation
+// 2. Firecrawl Search Implementation — the fallback when Exa returns nothing.
 async function searchFirecrawl(query: string, apiKey: string, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch('https://api.firecrawl.dev/v2/search', {
     method: 'POST',
@@ -193,7 +148,7 @@ const isUrl = (str: string): boolean => {
   }
 };
 
-// Orchestrator: Try Tavily -> Exa -> Firecrawl sequentially (fallback only on failure)
+// Orchestrator: Exa first, Firecrawl when Exa fails or returns nothing.
 async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, signal?: AbortSignal): Promise<SearchResult[]> {
   if (signal?.aborted) throw abortError();
   if (!query || !query.trim()) {
@@ -225,27 +180,12 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, si
     }
   }
 
-  // Try Tavily first (primary)
-  if (keys.tavilyKey) {
-    try {
-      console.log('🔍 Executing web search via Tavily...');
-      const results = await searchTavily(query, keys.tavilyKey, maxResults, signal);
-      if (results && results.length > 0) {
-        console.log(`✅ Tavily returned ${results.length} results`);
-        return results;
-      }
-    } catch (err) {
-      if (signal?.aborted) throw err;
-      console.warn('⚠️ Tavily search failed, trying fallback...', (err as Error).message);
-    }
-  }
-
-  // Fallback to Exa
+  // Exa first: the primary web search.
   if (keys.exaKey) {
     try {
-      console.log('🔍 Fallback: Executing web search via Exa...');
+      console.log('🔍 Executing web search via Exa...');
       const results = await searchExa(query, keys.exaKey, maxResults, signal);
-      if (results && results.length > 0) {
+      if (results.length > 0) {
         console.log(`✅ Exa returned ${results.length} results`);
         return results;
       }
@@ -255,7 +195,7 @@ async function executeSearch(query: string, keys: SearchKeys, maxResults = 6, si
     }
   }
 
-  // Fallback to Firecrawl
+  // Firecrawl covers Exa being down, rate limited, or empty.
   if (keys.firecrawlKey) {
     try {
       console.log('🔍 Fallback: Executing web search via Firecrawl...');
