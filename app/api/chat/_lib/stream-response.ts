@@ -158,8 +158,17 @@ export function createChatStreamResponse({
         safeEnqueue(encodeChatStreamContent(content));
       const emitArtifact = (artifact: ArtifactStreamEvent) =>
         safeEnqueue(encodeChatStreamArtifact(artifact));
-      const emitAttachment = (attachment: SharedFileDescriptor) =>
+      const emitAttachment = (attachment: SharedFileDescriptor) => {
         safeEnqueue(encodeChatStreamAttachment(attachment));
+        // A capture ends with the picture being shared, which takes its own
+        // moment: the tool call happened, then the file landed.
+        // A capture is either our own tool or the computer's screenshot call.
+        const followedCapture = lastTaskStepLabel.startsWith('Capturing ')
+          || lastTaskStepLabel.startsWith('Executing screenshot');
+        if (!followedCapture) return;
+        const kind = attachment.category === 'image' ? 'image' : 'file';
+        emitSearchTaskStart(`Sharing ${kind}`, undefined, `attachment:${attachment.fileId}`);
+      };
       attachments?.setEmitter(emitAttachment);
 
       /**
@@ -201,6 +210,8 @@ export function createChatStreamResponse({
       let gotSearchResults = false;
       let gotTextAfterSearch = false;
       let lastSearchResultData: SearchResultData | null = null;
+      /** The step just recorded, so a file handed back can be shown as its own. */
+      let lastTaskStepLabel = '';
       let repetitionBuffer = '';
       let repetitionCount = 0;
       const orderedCitationUrls = new Set<string>();
@@ -216,7 +227,10 @@ export function createChatStreamResponse({
         );
       const emitSearchTaskStart = (label: string, toolCallId?: string, fallbackKey?: string) => {
         const marker = searchTaskStream.start({ label, toolCallId, fallbackKey });
-        if (marker) emit(marker);
+        if (marker) {
+          lastTaskStepLabel = label;
+          emit(marker);
+        }
       };
 
       try {
@@ -313,7 +327,7 @@ export function createChatStreamResponse({
               const toolInput = (part as any).input || {};
               const url = typeof toolInput.url === 'string' ? toolInput.url : '';
               emitSearchTaskStart(
-                url ? `Screenshotting ${url}` : 'Screenshotting page',
+                url ? `Capturing ${url}` : 'Capturing page',
                 (part as any).toolCallId,
               );
             } else if (part.toolName === 'mapWebsite') {
@@ -369,7 +383,7 @@ export function createChatStreamResponse({
               // Backfills the step when the provider skipped its tool-call event,
               // the same way a search result can.
               emitSearchTaskStart(
-                url ? `Screenshotting ${url}` : 'Screenshotting page',
+                url ? `Capturing ${url}` : 'Capturing page',
                 (part as any).toolCallId,
               );
             } else if (part.toolName === 'browsePage') {

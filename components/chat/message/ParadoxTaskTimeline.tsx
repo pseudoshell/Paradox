@@ -183,7 +183,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
   const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
-      type: 'integration' | 'web' | 'read' | 'map' | 'shot' | 'code';
+      type: 'integration' | 'web' | 'read' | 'map' | 'shot' | 'share' | 'code';
       key: string;
       integrationId?: string;
       logo?: any;
@@ -201,9 +201,11 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
       const isItemLoading = isStreaming && index === lastStepIndex;
       const computerStep = parseComputerStep(step);
       if (computerStep) {
+        // A computer capture of a page reads the same as any other page capture.
+        const capturesPage = computerStep.tool === 'screenshot' && Boolean(computerStep.detail);
         grouped.push({
-          type: 'code',
-          key: `code-${index}-${step}`,
+          type: capturesPage ? 'shot' : 'code',
+          key: `${capturesPage ? 'shot' : 'code'}-${index}-${step}`,
           label: computerStep.label,
           subActions: computerStep.detail ? [computerStep.detail] : [],
           isItemLoading,
@@ -243,11 +245,15 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
         label = 'Mapping site';
         type = 'map';
         subActions.push(step.replace('Mapping ', ''));
-      } else if (step.startsWith('Screenshotting ')) {
+      } else if (step.startsWith('Capturing ')) {
         // The picture lands as an attachment; the step says what was captured.
-        label = 'Screenshotting page';
+        label = 'Capturing page';
         type = 'shot';
-        subActions.push(step.replace('Screenshotting ', ''));
+        subActions.push(step.replace('Capturing ', ''));
+      } else if (step === 'Sharing image' || step === 'Sharing file') {
+        // The picture arrives a beat after the capture, so it gets its own row.
+        label = step;
+        type = 'share';
       } else if (step === 'Searching web...' || step === 'Search the web' || step === 'Perplexity Search') {
         label = step === 'Perplexity Search' ? 'Perplexity search' : 'Searching the web';
       } else {
@@ -332,6 +338,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                     const LucideIcon = group.type === 'read'
                       ? Globe
                       : group.type === 'shot' ? Aperture
+                      : group.type === 'share' ? Share2
                       : group.type === 'map' ? Network
                         : group.type !== 'code' ? Search
                           : group.tool === 'write_file' ? PenLine

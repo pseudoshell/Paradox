@@ -302,7 +302,7 @@ export function createComputerTools(
 
     screenshot: tool({
       description:
-        'Take a screenshot and share it in the chat. Give a url to open that page in a browser on your computer and capture it; leave it out to capture your own desktop. Use it to show what a site looks like or what you are working on.',
+        'Take a screenshot and share it in the chat. Give a url to open that page in a browser on your computer and capture it; leave it out to capture your own desktop. Use it when the page needs your machine (a login, a click, filling something in) or to show what you are working on; for a public page that needs no interaction, the screenshotPage tool is faster and needs no computer.',
       inputSchema: z.object({
         height: z.number().int().min(240).max(1080).optional().describe('Capture height in pixels. Defaults to 800.'),
         url: z

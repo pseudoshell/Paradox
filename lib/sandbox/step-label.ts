@@ -52,9 +52,12 @@ export function parseComputerStep(stepText: string): ComputerStepLabel | null {
   const match = STEP_PATTERN.exec(stepText.trim());
   if (!match) return null;
   const [, toolName, detail] = match;
-  const label = LABELS[toolName];
+  const trimmedDetail = detail && detail.trim() ? detail.trim() : null;
+  // The same tool captures a page or the desktop, and those are not the same
+  // thing to a reader, so the label follows what was captured.
+  const label = toolName === 'screenshot' && trimmedDetail ? 'Capturing page' : LABELS[toolName];
   if (!label) return null;
-  return { detail: detail && detail.trim() ? detail.trim() : null, label, tool: toolName };
+  return { detail: trimmedDetail, label, tool: toolName };
 }
 
 /** The whole command, bounded, so a reader can open it and see what ran. */
