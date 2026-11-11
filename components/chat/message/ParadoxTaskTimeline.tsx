@@ -53,7 +53,7 @@ const CommandLine = memo(({ detail, preview: previewOverride, accessory, onRowCl
   const previewRef = useRef<HTMLSpanElement>(null);
   const [isClipped, setIsClipped] = useState(false);
   const preview = previewOfDetail(previewOverride ?? detail);
-  const continues = preview !== detail.trim();
+  const continues = previewOverride === undefined && preview !== detail.trim();
 
   useEffect(() => {
     const element = previewRef.current;
