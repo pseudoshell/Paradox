@@ -33,6 +33,9 @@ export function useSourcePanel({ context, historyKey }: UseSourcePanelOptions): 
   const isMobile = useIsMobile();
   const { toggleSources } = useSourcesPanel();
   const [sheetSources, setSheetSources] = useState<AnswerSource[] | null>(null);
+  // A drawer mounts the first time it opens: a chat page can hold dozens of
+  // messages whose sources nobody asks for.
+  const [hasOpened, setHasOpened] = useState(false);
   const { runAfterHistoryDismiss } = useMobileBackDismiss({
     isOpen: sheetSources !== null,
     isMobile,
@@ -40,6 +43,7 @@ export function useSourcePanel({ context, historyKey }: UseSourcePanelOptions): 
     entryPrefix: `source-panel-${historyKey}`,
     onDismiss: () => setSheetSources(null),
   });
+
   const closeSheet = useCallback(() => {
     runAfterHistoryDismiss(() => setSheetSources(null));
   }, [runAfterHistoryDismiss]);
@@ -51,6 +55,7 @@ export function useSourcePanel({ context, historyKey }: UseSourcePanelOptions): 
       toggleSources(clean, context);
       return;
     }
+    setHasOpened(true);
     setSheetSources(clean);
   }, [context, toggleSources]);
 
@@ -60,7 +65,7 @@ export function useSourcePanel({ context, historyKey }: UseSourcePanelOptions): 
 
   return {
     open,
-    drawer: (
+    drawer: hasOpened ? (
       <MobileBottomSheet
         open={sheetSources !== null}
         onOpenChange={next => { if (!next) closeSheet(); }}
@@ -73,6 +78,6 @@ export function useSourcePanel({ context, historyKey }: UseSourcePanelOptions): 
           <SourceList sources={sheetSources ?? []} />
         </div>
       </MobileBottomSheet>
-    ),
+    ) : null,
   };
 }

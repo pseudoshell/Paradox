@@ -67,3 +67,15 @@ test('a stored answer keeps its sources, though it never carried a source marker
 
   assert.equal(parsed.stepSources['who wrote attention is all you need'].length, 2);
 });
+
+test('strips a stray source marker from an answer that still carries one', () => {
+  const parsed = extractSearchData([
+    'Let me double-check that.',
+    '<search-sources query="noam shazeer openai" urls="https://news.bloomberglaw.com/a\nhttps://www.cnbc.com/b" />',
+    'He leads architecture research.',
+  ].join('\n'));
+
+  assert.ok(!parsed.cleanContent.includes('search-sources'));
+  assert.ok(parsed.cleanContent.includes('Let me double-check that.'));
+  assert.ok(parsed.cleanContent.includes('He leads architecture research.'));
+});

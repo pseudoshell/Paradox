@@ -33,8 +33,15 @@ interface CommandLineProps {
   detail: string;
   /** How the closed row shows it, when the whole thing reads worse up front. */
   preview?: string;
-  isExpanded: boolean;
-  onToggle: () => void;
+  /** A control for the row's right edge, replacing the expand chevron. */
+  accessory?: React.ReactNode;
+  /**
+   * The row's own click, for a step whose expansion belongs to the step rather
+   * than to its text. The line never rewraps then, so one click moves one box.
+   */
+  onRowClick?: () => void;
+  isExpanded?: boolean;
+  onToggle?: () => void;
 }
 
 /**
@@ -42,7 +49,7 @@ interface CommandLineProps {
  * until a reader asks for the rest, either because the text runs past the
  * column or because the command continues onto further lines.
  */
-const CommandLine = memo(({ detail, preview: previewOverride, isExpanded, onToggle }: CommandLineProps) => {
+const CommandLine = memo(({ detail, preview: previewOverride, accessory, onRowClick, isExpanded, onToggle }: CommandLineProps) => {
   const previewRef = useRef<HTMLSpanElement>(null);
   const [isClipped, setIsClipped] = useState(false);
   const preview = previewOfDetail(previewOverride ?? detail);
@@ -58,29 +65,31 @@ const CommandLine = memo(({ detail, preview: previewOverride, isExpanded, onTogg
     return () => observer.disconnect();
   }, [detail, isExpanded]);
 
-  const canExpand = continues || isClipped;
+  const canExpand = Boolean(onRowClick) || continues || isClipped;
+  const isOpen = Boolean(isExpanded) && !onRowClick;
 
   const handleTextClick = () => {
     if (!canExpand) return;
     // A click that ends a selection is how a reader copies a command.
     if (window.getSelection()?.toString()) return;
-    onToggle();
+    (onRowClick ?? onToggle)?.();
   };
 
   return (
     <div className="flex items-start gap-1.5">
       <div
         onClick={handleTextClick}
+        title={onRowClick ? detail : undefined}
         className={cn(
           'min-w-0 flex-1 select-text font-mono text-[11px] leading-4 text-zinc-500',
           canExpand && 'cursor-pointer transition-colors duration-150 hover:text-zinc-600 dark:hover:text-zinc-400',
         )}
       >
-        <span ref={previewRef} className={cn('block truncate', isExpanded && 'hidden')}>
+        <span ref={previewRef} className={cn('block truncate', isOpen && 'hidden')}>
           {preview}
         </span>
         <AnimatePresence initial={false}>
-          {isExpanded && (
+          {isOpen && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -95,7 +104,8 @@ const CommandLine = memo(({ detail, preview: previewOverride, isExpanded, onTogg
           )}
         </AnimatePresence>
       </div>
-      {canExpand && (
+      {accessory}
+      {canExpand && !accessory && !onRowClick && (
         <button
           type="button"
           onClick={onToggle}
@@ -353,30 +363,14 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                       <div className="flex items-start gap-2.5 pb-3">
                         <div className="flex h-[18px] shrink-0 items-center justify-center select-none">{icon}</div>
                         <div className="flex-1 min-w-0 flex flex-col">
-                          <div className="flex min-w-0 items-center gap-1">
-                            <span className={cn(
-                              'text-[13px] font-medium leading-[18px] truncate',
-                              group.isItemLoading
-                                ? 'thinking-shine'
-                                : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
-                            )}>
-                              {group.label}
-                            </span>
-                            {group.sources && group.sources.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => toggleStepSources(group.key)}
-                                aria-expanded={expandedSources.has(group.key)}
-                                aria-label={`${expandedSources.has(group.key) ? 'Hide' : 'Show'} the ${group.sources.length} sources this search found`}
-                                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-colors hover:text-zinc-300 focus-visible:outline-none"
-                              >
-                                <ChevronDown className={cn(
-                                  'h-3 w-3 transition-transform duration-150',
-                                  expandedSources.has(group.key) && 'rotate-180',
-                                )} />
-                              </button>
-                            )}
-                          </div>
+                          <span className={cn(
+                            'text-[13px] font-medium leading-[18px] truncate',
+                            group.isItemLoading
+                              ? 'thinking-shine'
+                              : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
+                          )}>
+                            {group.label}
+                          </span>
                           {group.subActions.length > 0 && (
                             <div className="flex flex-col gap-1 mt-1">
                               {group.subActions.map((action, index) => (
@@ -384,6 +378,25 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                                   key={`${group.key}:${index}`}
                                   detail={action}
                                   preview={group.type === 'read' || group.type === 'map' ? withoutScheme(action) : undefined}
+                                  accessory={index === 0 && Boolean(group.sources?.length) ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleStepSources(group.key)}
+                                      aria-expanded={expandedSources.has(group.key)}
+                                      aria-label={`${expandedSources.has(group.key) ? 'Hide' : 'Show'} the ${group.sources?.length ?? 0} sources this search found`}
+                                      className="mt-px flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-[opacity,color] duration-150 hover:text-zinc-300 focus-visible:opacity-100 focus-visible:outline-none md:opacity-0 md:group-hover/step:opacity-100 md:group-focus-within/step:opacity-100"
+                                    >
+                                      <ChevronDown className={cn(
+                                        'h-3.5 w-3.5 transition-transform duration-150',
+                                        expandedSources.has(group.key) && 'rotate-180',
+                                      )} />
+                                    </button>
+                                  ) : undefined}
+                                  onRowClick={
+                                    index === 0 && group.sources?.length
+                                      ? () => toggleStepSources(group.key)
+                                      : undefined
+                                  }
                                   isExpanded={expandedCommands.has(`${group.key}:${index}`)}
                                   onToggle={() => toggleCommand(`${group.key}:${index}`)}
                                 />

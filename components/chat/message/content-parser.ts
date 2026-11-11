@@ -49,6 +49,13 @@ export function processThinkingContent(content: string) {
   return { thinking: thoughts.join('\n\n').trim(), mainContent };
 }
 
+/**
+ * A marker a brief build wrote into the answer text, before sources came from
+ * the results block. Kept out of anything rendered, and cut to the end when the
+ * turn was interrupted before its closing slash.
+ */
+const LEGACY_SOURCES_MARKER = /<search-sources\b[\s\S]*?(?:\/>|$)/g;
+
 export interface ExtractedSearchResults {
   cleanContent: string;
   searchData: SearchData | null;
@@ -138,7 +145,7 @@ export function extractSearchData(content: string) {
     searchData,
     blocks,
     cleanContent: contentWithoutResults,
-  } = parseSearchResultsBlocks(content);
+  } = parseSearchResultsBlocks(content.replace(LEGACY_SOURCES_MARKER, ''));
   const {
     searchLoadingQuery,
     toolSteps,
