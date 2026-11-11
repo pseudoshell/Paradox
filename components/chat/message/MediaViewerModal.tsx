@@ -53,6 +53,30 @@ const TOOLBAR_BUTTON =
 const TOOLBAR_ICON = 'h-4 w-4';
 
 /**
+ * Shown when the bytes never arrive — a deleted object, a broken grant, a
+ * connection that gives up. The spinner would otherwise run forever, because
+ * an image that fails to load never fires `onLoad`.
+ */
+function PreviewUnavailable({ downloadHref }: { downloadHref: string }) {
+  return (
+    <div className="flex min-h-[260px] w-full flex-col items-center justify-center gap-3 px-6 text-center">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+        <ImageIcon className="h-5 w-5" />
+      </span>
+      <p className="max-w-xs text-[13px] leading-5 text-muted-foreground">
+        This file could not be loaded. It may have been deleted.
+      </p>
+      <a
+        href={downloadHref}
+        className="rounded-full bg-foreground/[0.06] px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors duration-fast hover:bg-foreground/[0.1]"
+      >
+        Try downloading it
+      </a>
+    </div>
+  );
+}
+
+/**
  * The full-size look at one shared file.
  *
  * One surface, no inner frames: the header carries the file and its controls,
@@ -65,12 +89,14 @@ export const MediaViewerModal = memo(function MediaViewerModal({
   media,
 }: MediaViewerModalProps) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
 
-  // Reset transforms when media target changes
+  // Reset transforms and load state when media target changes
   useEffect(() => {
     setIsLoaded(false);
+    setHasFailed(false);
     setZoom(1);
     setRotation(0);
   }, [media?.url]);
@@ -217,6 +243,10 @@ export const MediaViewerModal = memo(function MediaViewerModal({
               }
             >
               <div className="relative w-full">
+                {hasFailed ? (
+                  <PreviewUnavailable downloadHref={downloadHref} />
+                ) : (
+                  <>
                 {!isLoaded && (
                   <div
                     role="status"
@@ -235,21 +265,29 @@ export const MediaViewerModal = memo(function MediaViewerModal({
                   onZoomChange={setZoom}
                   isLoaded={isLoaded}
                   onLoad={() => setIsLoaded(true)}
+                  onError={() => setHasFailed(true)}
                   className="h-[68vh] w-full"
                 />
+                  </>
+                )}
               </div>
             </DeferredMount>
           )}
 
           {isVideo && (
             <div className="flex h-full w-full items-center justify-center">
-              <video
-                controls
-                autoPlay
-                playsInline
-                src={media.url}
-                className="max-h-[68vh] max-w-full overflow-hidden rounded-[10px] bg-black outline-none"
-              />
+              {hasFailed ? (
+                <PreviewUnavailable downloadHref={downloadHref} />
+              ) : (
+                <video
+                  controls
+                  autoPlay
+                  playsInline
+                  src={media.url}
+                  onError={() => setHasFailed(true)}
+                  className="max-h-[68vh] max-w-full overflow-hidden rounded-[10px] bg-black outline-none"
+                />
+              )}
             </div>
           )}
 

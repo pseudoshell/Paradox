@@ -7,7 +7,6 @@ import { cloudFileDeleteService } from '@/lib/files/delete-service.server';
 import { cloudFileRepository } from '@/lib/files/repository.server';
 import { fileObjectStorage } from '@/lib/files/storage.server';
 import {
-  FileDownloadError,
   PRIVATE_FILE_BUCKET,
   assertDownloadTarget,
   isInlineDisplayable,
@@ -54,11 +53,10 @@ export async function GET(
     const context = await requireServerActorContext();
     const file = await cloudFileRepository.read(context, parsedFileId);
     // The row must be a validated, ready object whose key matches its owner
-    // before any bytes leave storage; expired reservations are not servable.
+    // before any bytes leave storage. Readiness is the whole gate: the 24-hour
+    // clock on a row bounds upload staging, and a file that reached `ready` is
+    // served until it is deleted.
     assertDownloadTarget(file, PRIVATE_FILE_BUCKET);
-    if (Date.parse(file.expiresAt) <= Date.now()) {
-      throw new FileDownloadError();
-    }
 
     const isDownload = request.nextUrl.searchParams.get('download') === '1';
     const inlineEligible = isInlineDisplayable(file.mimeType);

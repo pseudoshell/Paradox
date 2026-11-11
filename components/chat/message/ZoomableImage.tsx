@@ -11,6 +11,7 @@ interface ZoomableImageProps {
   onZoomChange: (zoom: number) => void;
   isLoaded: boolean;
   onLoad: () => void;
+  onError?: () => void;
   className?: string;
 }
 
@@ -38,6 +39,7 @@ export function ZoomableImage({
   onZoomChange,
   isLoaded,
   onLoad,
+  onError,
   className,
 }: ZoomableImageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -198,6 +200,7 @@ export function ZoomableImage({
           draggable={false}
           decoding="async"
           onLoad={onLoad}
+          onError={onError}
           style={{ transform: `rotate(${rotation}deg)` }}
           className={cn(
             'max-h-full max-w-full select-none object-contain',

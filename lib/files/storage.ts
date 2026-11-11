@@ -157,6 +157,11 @@ export function assertStoredFileMatches(
   }
 }
 
+/**
+ * A download is allowed for any fully verified, ready, undeleted object whose
+ * key belongs to its own workspace. `expiresAt` is deliberately not consulted:
+ * it bounds upload staging, and ready files live until explicit deletion.
+ */
 export function assertDownloadTarget(
   file: CloudFileRecord,
   bucket: string,
