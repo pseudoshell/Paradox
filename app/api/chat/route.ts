@@ -168,8 +168,10 @@ export async function POST(req: Request) {
 
     // Files the agent produces are stored against the chat as they are made, so
     // the tools that hand something back only exist where a message can keep it.
+    // A capture comes from Firecrawl as well as from the computer, so this does
+    // not wait on a computer being attached.
     const turnAttachments = createTurnAttachments();
-    const shareFile = !isTemporary && computerScope
+    const shareFile = !isTemporary
       ? async (file: ShareFileRequest) => {
           const published = await publishAssistantFile({
             actorContext: security.context,
@@ -194,6 +196,7 @@ export async function POST(req: Request) {
       tools,
       canUseTools,
       canUseSearchTools,
+      canScreenshotPages,
       canCreateArtifacts,
       canUseComputer,
     } = await buildChatTools({
@@ -207,6 +210,7 @@ export async function POST(req: Request) {
       systemPrompt,
       modelConfig,
       canUseSearchTools,
+      canScreenshotPages,
       canCreateArtifacts,
       canUseComputer,
     });

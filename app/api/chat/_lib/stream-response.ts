@@ -309,6 +309,13 @@ export function createChatStreamResponse({
                 streamLogger.logEnqueuedSearch('browsePage', url);
                 emitSearchTaskStart(`Reading ${url}`, (part as any).toolCallId);
               }
+            } else if (part.toolName === 'screenshotPage') {
+              const toolInput = (part as any).input || {};
+              const url = typeof toolInput.url === 'string' ? toolInput.url : '';
+              emitSearchTaskStart(
+                url ? `Screenshotting ${url}` : 'Screenshotting page',
+                (part as any).toolCallId,
+              );
             } else if (part.toolName === 'mapWebsite') {
               const toolInput = (part as any).input || {};
               const url = toolInput.url || '';
@@ -356,6 +363,15 @@ export function createChatStreamResponse({
                 gotSearchResults = true;
                 lastSearchResultData = normalizedToolResult;
               }
+            } else if (part.toolName === 'screenshotPage') {
+              const toolResult = (part as any).output || (part as any).result || {};
+              const url = typeof toolResult.url === 'string' ? toolResult.url : '';
+              // Backfills the step when the provider skipped its tool-call event,
+              // the same way a search result can.
+              emitSearchTaskStart(
+                url ? `Screenshotting ${url}` : 'Screenshotting page',
+                (part as any).toolCallId,
+              );
             } else if (part.toolName === 'browsePage') {
               const toolResult =
                 (part as any).output || (part as any).result || { url: '', content: '' };

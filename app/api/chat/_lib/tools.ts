@@ -24,6 +24,7 @@ import {
   createMapWebsiteTool,
   createWebSearchTool,
 } from '@/lib/tools/web-search';
+import { createScreenshotPageTool } from '@/lib/tools/page-screenshot';
 import type { SearchKeys } from './types';
 
 interface BuildChatToolsOptions {
@@ -39,6 +40,7 @@ interface ChatToolsResult {
   tools: Record<string, any>;
   canUseTools: boolean;
   canUseSearchTools: boolean;
+  canScreenshotPages: boolean;
   canCreateArtifacts: boolean;
   canUseComputer: boolean;
 }
@@ -173,6 +175,17 @@ export async function buildChatTools({
     tools.browsePage = createBrowsePageTool(resolvedSearchKeys);
     tools.mapWebsite = createMapWebsiteTool(resolvedSearchKeys);
   }
+  // A capture is a scrape with a picture instead of markdown, so it rides the
+  // same Firecrawl credential and the same file pipeline as the computer's.
+  const canScreenshotPages = canUseSearchTools
+    && Boolean(resolvedSearchKeys.firecrawlKey)
+    && Boolean(shareFile);
+  if (canScreenshotPages && shareFile) {
+    tools.screenshotPage = createScreenshotPageTool({
+      keys: resolvedSearchKeys,
+      shareFile,
+    });
+  }
   if (canCreateArtifacts) tools[ARTIFACT_TOOL_NAME] = createArtifactDocumentTool();
   if (canUseComputer && computerScope) {
     Object.assign(tools, createComputerTools(computerScope, { shareFile }));
@@ -183,6 +196,7 @@ export async function buildChatTools({
     tools,
     canUseTools: Object.keys(tools).length > 0,
     canUseSearchTools,
+    canScreenshotPages,
     canCreateArtifacts,
     canUseComputer,
   };

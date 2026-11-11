@@ -3,6 +3,8 @@ import type { ModelConfig } from '@/lib/models';
 /** The judgement half of search, shared by both instruction variants. */
 const WHEN_TO_SEARCH = `You decide when a turn needs the web. Search when the answer depends on facts that change or that you cannot know: news, prices, releases, versions, schedules, people, or a page the user pointed you at. Answer from your own knowledge for code, arithmetic, reasoning, rewrites, translations, and stable concepts; do not search to confirm what you already know, and do not search again for a fact you already gathered this conversation.`;
 
+const SCREENSHOT_INSTRUCTION = `When the reader needs to see a page rather than read about it, capture it with 'screenshotPage': a layout, a chart, a pricing table, a product page, a design to review. Firecrawl renders it, so it needs no computer. It takes seconds and costs a scrape, so do not capture speculatively. If the page needs a login, a click or typing first, use the computer's screenshot tool instead.`;
+
 const SEARCH_INSTRUCTION = `
 You have access to separate tools to gather external knowledge:
 - 'webSearch': Search the web for real-time information, current events, or factual answers. One call returns up to ten citable sources. Pass up to two alternate queries when a question has separate angles; they search together and come back as one list, so do not search the same question again.
@@ -128,6 +130,8 @@ interface BuildSystemPromptOptions {
   modelConfig: ModelConfig;
   /** Search tools this app runs itself, available only to tool-calling models. */
   canUseSearchTools: boolean;
+  /** The page capture tool, which needs Firecrawl and a chat that can keep files. */
+  canScreenshotPages?: boolean;
   canCreateArtifacts: boolean;
   canUseComputer?: boolean;
 }
@@ -136,6 +140,7 @@ export function buildChatSystemPrompt({
   systemPrompt,
   modelConfig,
   canUseSearchTools,
+  canScreenshotPages = false,
   canCreateArtifacts,
   canUseComputer = false,
 }: BuildSystemPromptOptions): string {
@@ -155,7 +160,10 @@ export function buildChatSystemPrompt({
   }
 
   if (canUseSearchTools) {
-    finalSystemPrompt = `${finalSystemPrompt}\n${SEARCH_INSTRUCTION}`.trim();
+    const instruction = canScreenshotPages
+      ? `${SEARCH_INSTRUCTION}\n${SCREENSHOT_INSTRUCTION}`
+      : SEARCH_INSTRUCTION;
+    finalSystemPrompt = `${finalSystemPrompt}\n${instruction}`.trim();
   } else if (modelConfig.provider === 'perplexity') {
     // Perplexity searches through its own server-side tools, which this app
     // cannot hand it, so it gets the when-to-search half only.

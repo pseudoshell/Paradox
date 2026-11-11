@@ -183,7 +183,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
   const toolToIntegrationMap = useMemo(() => new Map<string, never>(), []);
   const groupedSteps = useMemo(() => {
     interface GroupedStep {
-      type: 'integration' | 'web' | 'read' | 'map' | 'code';
+      type: 'integration' | 'web' | 'read' | 'map' | 'shot' | 'code';
       key: string;
       integrationId?: string;
       logo?: any;
@@ -243,6 +243,11 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
         label = 'Mapping site';
         type = 'map';
         subActions.push(step.replace('Mapping ', ''));
+      } else if (step.startsWith('Screenshotting ')) {
+        // The picture lands as an attachment; the step says what was captured.
+        label = 'Screenshotting page';
+        type = 'shot';
+        subActions.push(step.replace('Screenshotting ', ''));
       } else if (step === 'Searching web...' || step === 'Search the web' || step === 'Perplexity Search') {
         label = step === 'Perplexity Search' ? 'Perplexity search' : 'Searching the web';
       } else {
@@ -326,6 +331,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                   } else {
                     const LucideIcon = group.type === 'read'
                       ? Globe
+                      : group.type === 'shot' ? Aperture
                       : group.type === 'map' ? Network
                         : group.type !== 'code' ? Search
                           : group.tool === 'write_file' ? PenLine
@@ -377,7 +383,11 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                                 <CommandLine
                                   key={`${group.key}:${index}`}
                                   detail={action}
-                                  preview={group.type === 'read' || group.type === 'map' ? withoutScheme(action) : undefined}
+                                  preview={
+                                    group.type === 'read' || group.type === 'map' || group.type === 'shot'
+                                      ? withoutScheme(action)
+                                      : undefined
+                                  }
                                   accessory={index === 0 && Boolean(group.sources?.length) ? (
                                     <button
                                       type="button"
