@@ -15,6 +15,7 @@ export function DesktopSourcesPanel() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sources = state.type === 'sources' ? state.sources : EMPTY_SOURCES;
   const returnsToArtifact = state.type === 'sources' && Boolean(state.returnArtifactId);
+  const belongsTo = state.type === 'sources' && state.context === 'search' ? 'search' : 'answer';
   const sourceSetKey = useMemo(
     () => sources.map(source => source.url).join('\u0000'),
     [sources],
@@ -41,7 +42,7 @@ export function DesktopSourcesPanel() {
                 transition={motionTransitions.contentSwap}
                 className="col-start-1 row-start-1 text-xs text-muted-foreground"
               >
-                {title} checked for this {returnsToArtifact ? 'report' : 'answer'}
+                {title} checked for this {returnsToArtifact ? 'report' : belongsTo}
               </motion.p>
             </AnimatePresence>
           </div>

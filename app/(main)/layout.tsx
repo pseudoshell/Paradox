@@ -356,6 +356,7 @@ export default function MainLayout({
   const openSources = useCallback((
     sources: AnswerSource[],
     options?: {
+      context?: 'answer' | 'search';
       returnArtifactId?: string;
       returnArtifactLibraryChatId?: string;
     },
@@ -363,17 +364,22 @@ export default function MainLayout({
     setRightWorkspace({
       type: 'sources',
       sources,
+      context: options?.context,
       returnArtifactId: options?.returnArtifactId,
       returnArtifactLibraryChatId: options?.returnArtifactLibraryChatId,
     });
   }, []);
 
-  const toggleSources = useCallback((sources: AnswerSource[]) => {
+  const toggleSources = useCallback((
+    sources: AnswerSource[],
+    context: 'answer' | 'search' = 'answer',
+  ) => {
     setRightWorkspace(current => {
-      const isSameAnswer = current.type === 'sources'
+      const isSameSet = current.type === 'sources'
+        && (current.context ?? 'answer') === context
         && current.sources.length === sources.length
         && current.sources.every((source, index) => source.url === sources[index]?.url);
-      return isSameAnswer ? { type: 'closed' } : { type: 'sources', sources };
+      return isSameSet ? { type: 'closed' } : { type: 'sources', sources, context };
     });
   }, []);
 

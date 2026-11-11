@@ -41,7 +41,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
     let searchLoadingQuery: string | null = null;
     let parsedSearchData: SearchData | null = null;
     let toolSteps: string[] = [];
-    let stepSources: Record<string, string[]> = {};
+    let stepSources: Record<string, SearchResult[]> = {};
     let turnLimit: TurnLimitNotice | null = null;
     if (isDeepResearch) {
       const researchStream = parseResearchStream(mainContent);

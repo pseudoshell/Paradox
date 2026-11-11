@@ -105,6 +105,14 @@ export function parseSearchResultsBlocks(content: string): ExtractedSearchResult
   return { searchData, cleanContent };
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
 export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoading {
   const loadingRegex = /<search-loading query="([\s\S]*?)" \/>/g;
   const loadingMatches = Array.from(content.matchAll(loadingRegex));
@@ -146,9 +154,16 @@ export function extractSearchData(content: string) {
   const {
     searchLoadingQuery,
     toolSteps,
-    stepSources,
+    stepSources: stepSourceUrls,
     cleanContent: contentWithoutMarkers,
   } = parseSearchLoadingBlocks(contentWithoutResults);
+
+  const resultsByUrl = new Map<string, SearchResult>();
+  for (const result of searchData?.results ?? []) resultsByUrl.set(result.url, result);
+  const stepSources: Record<string, SearchResult[]> = {};
+  for (const [label, urls] of Object.entries(stepSourceUrls)) {
+    stepSources[label] = urls.map(url => resultsByUrl.get(url) ?? { title: hostOf(url), url, content: '' });
+  }
   const { turnLimit, cleanContent: finalCleanContent } =
     parseTurnLimitMarkers(contentWithoutMarkers);
 

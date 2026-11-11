@@ -48,7 +48,7 @@ export interface ParsedMessageContent {
   searchData: SearchData | null;
   searchLoadingQuery: string | null;
   searchMap: Map<string, { content: string; title: string }> | null;
-  stepSources: Record<string, string[]>;
+  stepSources: Record<string, SearchResult[]>;
   steps: ResearchStep[];
   thinking: string;
   toolSteps: string[];

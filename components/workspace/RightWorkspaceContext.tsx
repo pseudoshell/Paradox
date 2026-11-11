@@ -10,6 +10,8 @@ export type RightWorkspaceState =
   | {
       type: 'sources';
       sources: AnswerSource[];
+      /** What the sources belong to: a whole answer, or one search step's results. */
+      context?: 'answer' | 'search';
       returnArtifactId?: string;
       returnArtifactLibraryChatId?: string;
     };
@@ -19,6 +21,8 @@ export interface OpenArtifactOptions {
 }
 
 export interface OpenSourcesOptions {
+  /** Defaults to an answer's sources. */
+  context?: 'answer' | 'search';
   returnArtifactId?: string;
   returnArtifactLibraryChatId?: string;
 }
@@ -29,7 +33,7 @@ export interface RightWorkspaceContextValue {
   toggleArtifactLibrary: (chatId: string) => void;
   openArtifact: (artifactId: string, options?: OpenArtifactOptions) => void;
   openSources: (sources: AnswerSource[], options?: OpenSourcesOptions) => void;
-  toggleSources: (sources: AnswerSource[]) => void;
+  toggleSources: (sources: AnswerSource[], context?: 'answer' | 'search') => void;
   closeWorkspace: () => void;
   closeSources: () => void;
 }
@@ -39,7 +43,7 @@ export interface RightWorkspaceActions {
   toggleArtifactLibrary: (chatId: string) => void;
   openArtifact: (artifactId: string, options?: OpenArtifactOptions) => void;
   openSources: (sources: AnswerSource[], options?: OpenSourcesOptions) => void;
-  toggleSources: (sources: AnswerSource[]) => void;
+  toggleSources: (sources: AnswerSource[], context?: 'answer' | 'search') => void;
   closeWorkspace: () => void;
   closeSources: () => void;
 }

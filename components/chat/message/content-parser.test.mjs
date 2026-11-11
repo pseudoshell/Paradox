@@ -39,8 +39,28 @@ test('decodes escaped query text so a step matches its sources', () => {
   const parsed = extractPriceMarkers();
 
   assert.deepEqual(parsed.toolSteps, ['A & "B" < C']);
-  assert.deepEqual(parsed.stepSources['A & "B" < C'], ['https://example.com/?a=1&b=2']);
+  assert.deepEqual(parsed.stepSources['A & "B" < C'], [
+    { title: 'example.com', url: 'https://example.com/?a=1&b=2', content: '' },
+  ]);
   assert.equal(parsed.cleanContent, 'Answer.');
+});
+
+test('hands a step the full results its message already carries', () => {
+  const results = [
+    { title: 'Article 6', url: 'https://eur-lex.europa.eu/a', content: 'about article 6' },
+    { title: 'Annex III', url: 'https://eur-lex.europa.eu/b', content: 'about annex III' },
+  ];
+  const parsed = extractSearchData(
+    [
+      `<search-results>${JSON.stringify({ query: 'eu ai act', results })}</search-results>`,
+      '<search-loading query="eu ai act article 6" />',
+      '<search-sources query="eu ai act article 6" urls="https://eur-lex.europa.eu/b\nhttps://eur-lex.europa.eu/a" />',
+      'Answer.',
+    ].join('\n'),
+  );
+
+  assert.deepEqual(parsed.stepSources['eu ai act article 6'], [results[1], results[0]]);
+  assert.deepEqual(parsed.searchData?.results.map((result) => result.url), results.map((result) => result.url));
 });
 
 function extractPriceMarkers() {
