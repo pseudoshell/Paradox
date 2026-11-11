@@ -19,6 +19,7 @@ import type {
 
 interface ComposerCommandMenuProps {
   isOpen: boolean;
+  closeReason: 'dismissed' | 'cleared' | null;
   listboxId: string;
   commands: ComposerCommandDefinition[];
   activeCommandId: string | null;
@@ -48,9 +49,6 @@ function ComposerCommandMenuPanel({
       inert={!isPresent}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      // A close can coincide with the composer changing layout (clearing the
-      // last character restores the landing view), which moves this panel's
-      // anchor mid-exit. Fading in place keeps that from reading as a stretch.
       exit={{ opacity: 0 }}
       transition={reduceMotion
         ? { duration: 0 }
@@ -68,6 +66,7 @@ function ComposerCommandMenuPanel({
 
 export function ComposerCommandMenu({
   isOpen,
+  closeReason,
   listboxId,
   commands,
   activeCommandId,
@@ -110,6 +109,11 @@ export function ComposerCommandMenu({
       listbox.scrollTop += optionRect.bottom - visibleBottom;
     }
   }, [activeChangeSource, activeCommandId, isOpen, listboxId]);
+
+  // Clearing the trigger collapses the composer underneath, which drags this
+  // panel's anchor: fading through that reads as a stretch, so a cleared menu
+  // is gone the moment the `@` is. Only an explicit dismissal fades out.
+  if (!isOpen && closeReason === 'cleared') return null;
 
   return (
     <AnimatePresence initial={false}>

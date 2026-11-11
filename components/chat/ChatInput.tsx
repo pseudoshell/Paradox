@@ -43,6 +43,7 @@ export const ChatInput = ({
       <div className="relative isolate w-full">
         <ComposerCommandMenu
           isOpen={controller.commandMenu.isOpen}
+          closeReason={controller.commandMenu.closeReason}
           listboxId={controller.commandMenu.listboxId}
           commands={controller.commandMenu.commands}
           activeCommandId={controller.commandMenu.activeCommandId}

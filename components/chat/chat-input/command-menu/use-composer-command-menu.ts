@@ -58,6 +58,15 @@ export function useComposerCommandMenu({
   const isOpen = Boolean(
     !disabled && (pinnedOpen || (trigger && dismissedTriggerKey !== trigger.key)),
   );
+  // Deleting the trigger also collapses the composer, which moves the panel's
+  // anchor; that close is instant so it never fades through the move. An
+  // explicit dismissal keeps the fade. Derived, because the exit starts in the
+  // same render the trigger disappears.
+  const closeReason: 'dismissed' | 'cleared' | null = isOpen
+    ? null
+    : trigger
+      ? 'dismissed'
+      : 'cleared';
   const activeCommand = commands.find(command => command.id === activeCommandId && !command.disabled)
     ?? commands.find(command => !command.disabled)
     ?? commands.find(command => command.id === activeCommandId)
@@ -191,6 +200,7 @@ export function useComposerCommandMenu({
 
   return {
     isOpen,
+    closeReason,
     listboxId,
     commands,
     activeCommandId: activeCommand?.id ?? null,
