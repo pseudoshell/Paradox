@@ -48,8 +48,13 @@ function ComposerCommandMenuPanel({
       inert={!isPresent}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.99 }}
-      transition={motionTransitions.popover}
+      // A close can coincide with the composer changing layout (clearing the
+      // last character restores the landing view), which moves this panel's
+      // anchor mid-exit. Fading in place keeps that from reading as a stretch.
+      exit={{ opacity: 0 }}
+      transition={reduceMotion
+        ? { duration: 0 }
+        : isPresent ? motionTransitions.popover : { duration: 0.12, ease: MOTION_EASE_OUT }}
       className={cn(
         'absolute inset-x-3 z-0 origin-bottom',
         !isPresent && 'pointer-events-none',

@@ -67,9 +67,11 @@ export function useComposerCommandMenu({
   useEffect(() => {
     if (trigger) return;
     setDismissedTriggerKey(null);
-    setActiveCommandId(null);
     setActiveChangeSource(null);
-  }, [trigger]);
+    // While the menu is pinned the reader is still choosing, so the highlight
+    // stays on the row they just used instead of snapping back to the first.
+    setActiveCommandId(current => (pinnedOpen ? current : null));
+  }, [pinnedOpen, trigger]);
 
   useEffect(() => {
     if (!pinnedOpen || pinnedValueRef.current === null) return;
@@ -136,7 +138,9 @@ export function useComposerCommandMenu({
     } else {
       setDismissedTriggerKey(trigger.key);
     }
-    setActiveCommandId(null);
+    // Keep the highlight on the row the reader just used; falling back to the
+    // first row would look like focus jumping to Deep research on every toggle.
+    setActiveCommandId(keepsMenuOpen ? command.id : null);
     onValueChange(nextValue, nextCaretPosition);
     onExecute(command);
 
