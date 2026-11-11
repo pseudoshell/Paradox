@@ -1,74 +1,69 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractSearchData, parseSearchLoadingBlocks } from './content-parser.ts';
+import { extractSearchData } from './content-parser.ts';
 
-const MARKERS = [
-  '<search-loading query="eu ai act article 6" />',
-  '<search-sources query="eu ai act article 6" urls="https://eur-lex.europa.eu/a\nhttps://ey.com/b" />',
-  '<search-loading query="AI Act Annex III" />',
-  'The short answer is Article 6.',
-].join('\n');
+const resultsBlock = (query, results) => `<search-results>${JSON.stringify({ query, results })}</search-results>`;
 
-test('attaches a search step to the sites it found', () => {
-  const parsed = parseSearchLoadingBlocks(MARKERS);
+const ARTICLE_6 = { title: 'Article 6', url: 'https://eur-lex.europa.eu/a', content: 'about article 6' };
+const ANNEX_III = { title: 'Annex III', url: 'https://eur-lex.europa.eu/b', content: 'about annex III' };
+const EXPLAINER = { title: 'Explainer', url: 'https://ey.com/ai-act', content: 'plain english' };
 
-  assert.deepEqual(parsed.toolSteps, ['eu ai act article 6', 'AI Act Annex III']);
-  assert.deepEqual(parsed.stepSources, {
-    'eu ai act article 6': ['https://eur-lex.europa.eu/a', 'https://ey.com/b'],
-  });
-  assert.ok(!parsed.cleanContent.includes('search-sources'));
-  assert.ok(parsed.cleanContent.includes('The short answer is Article 6.'));
+test('hands a search step the results its block carried', () => {
+  const parsed = extractSearchData([
+    '<search-loading query="eu ai act article 6" />',
+    resultsBlock('eu ai act article 6', [ARTICLE_6, ANNEX_III]),
+    '<search-loading query="ai act explainer" />',
+    resultsBlock('ai act explainer', [EXPLAINER]),
+    'The short answer is Article 6.',
+  ].join('\n'));
+
+  assert.deepEqual(parsed.toolSteps, ['eu ai act article 6', 'ai act explainer']);
+  assert.deepEqual(parsed.stepSources['eu ai act article 6'], [ARTICLE_6, ANNEX_III]);
+  assert.deepEqual(parsed.stepSources['ai act explainer'], [EXPLAINER]);
+  assert.equal(parsed.cleanContent, 'The short answer is Article 6.');
 });
 
-test('keeps repeated sites once when a step reports them twice', () => {
-  const parsed = parseSearchLoadingBlocks(
-    [
-      '<search-loading query="repeated" />',
-      '<search-sources query="repeated" urls="https://eur-lex.europa.eu/a" />',
-      '<search-sources query="repeated" urls="https://eur-lex.europa.eu/a\nhttps://ey.com/b" />',
-    ].join('\n'),
-  );
+test('keeps a repeated result once within a step', () => {
+  const parsed = extractSearchData([
+    '<search-loading query="eu ai act article 6" />',
+    resultsBlock('eu ai act article 6', [ARTICLE_6]),
+    resultsBlock('eu ai act article 6', [ARTICLE_6, ANNEX_III]),
+  ].join('\n'));
 
-  assert.deepEqual(parsed.stepSources.repeated, [
-    'https://eur-lex.europa.eu/a',
-    'https://ey.com/b',
-  ]);
+  assert.deepEqual(parsed.stepSources['eu ai act article 6'], [ARTICLE_6, ANNEX_III]);
 });
 
-test('decodes escaped query text so a step matches its sources', () => {
-  const parsed = extractPriceMarkers();
+test('leaves a page read unattached, since its block is not a search step', () => {
+  const page = { title: 'Paper', url: 'https://paperhuddle.com/authors', content: 'page text' };
+  const parsed = extractSearchData([
+    '<search-loading query="Reading https://paperhuddle.com/authors" />',
+    resultsBlock('https://paperhuddle.com/authors', [page]),
+  ].join('\n'));
+
+  assert.deepEqual(parsed.toolSteps, ['Reading https://paperhuddle.com/authors']);
+  assert.deepEqual(parsed.stepSources, {});
+  assert.deepEqual(parsed.searchData?.results, [page]);
+});
+
+test('matches an escaped step label to the query its block repeated', () => {
+  const parsed = extractSearchData([
+    '<search-loading query="A &amp; &quot;B&quot; &lt; C" />',
+    resultsBlock('A & "B" < C', [{ title: 'Hits', url: 'https://example.com/?a=1&b=2', content: 'x' }]),
+    'Answer.',
+  ].join('\n'));
 
   assert.deepEqual(parsed.toolSteps, ['A & "B" < C']);
-  assert.deepEqual(parsed.stepSources['A & "B" < C'], [
-    { title: 'example.com', url: 'https://example.com/?a=1&b=2', content: '' },
-  ]);
+  assert.deepEqual(parsed.stepSources['A & "B" < C'].map((source) => source.url), ['https://example.com/?a=1&b=2']);
   assert.equal(parsed.cleanContent, 'Answer.');
 });
 
-test('hands a step the full results its message already carries', () => {
-  const results = [
-    { title: 'Article 6', url: 'https://eur-lex.europa.eu/a', content: 'about article 6' },
-    { title: 'Annex III', url: 'https://eur-lex.europa.eu/b', content: 'about annex III' },
-  ];
-  const parsed = extractSearchData(
-    [
-      `<search-results>${JSON.stringify({ query: 'eu ai act', results })}</search-results>`,
-      '<search-loading query="eu ai act article 6" />',
-      '<search-sources query="eu ai act article 6" urls="https://eur-lex.europa.eu/b\nhttps://eur-lex.europa.eu/a" />',
-      'Answer.',
-    ].join('\n'),
-  );
+test('a stored answer keeps its sources, though it never carried a source marker', () => {
+  const stored = [
+    '<search-loading query="who wrote attention is all you need" />',
+    resultsBlock('who wrote attention is all you need', [ARTICLE_6, ANNEX_III]),
+    'Eight authors wrote it.',
+  ].join('\n');
+  const parsed = extractSearchData(stored);
 
-  assert.deepEqual(parsed.stepSources['eu ai act article 6'], [results[1], results[0]]);
-  assert.deepEqual(parsed.searchData?.results.map((result) => result.url), results.map((result) => result.url));
+  assert.equal(parsed.stepSources['who wrote attention is all you need'].length, 2);
 });
-
-function extractPriceMarkers() {
-  return extractSearchData(
-    [
-      '<search-loading query="A &amp; &quot;B&quot; &lt; C" />',
-      '<search-sources query="A &amp; &quot;B&quot; &lt; C" urls="https://example.com/?a=1&amp;b=2" />',
-      'Answer.',
-    ].join('\n'),
-  );
-}

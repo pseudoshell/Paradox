@@ -52,14 +52,14 @@ export function processThinkingContent(content: string) {
 export interface ExtractedSearchResults {
   cleanContent: string;
   searchData: SearchData | null;
+  /** One entry per search result block, keeping the query that produced it. */
+  blocks: { query: string; results: SearchResult[] }[];
 }
 
 export interface ExtractedSearchLoading {
   cleanContent: string;
   searchLoadingQuery: string | null;
   toolSteps: string[];
-  /** Sites each search step found, keyed by the step's label. */
-  stepSources: Record<string, string[]>;
 }
 
 export function parseSearchResultsBlocks(content: string): ExtractedSearchResults {
@@ -67,25 +67,28 @@ export function parseSearchResultsBlocks(content: string): ExtractedSearchResult
   const resultsMatches = Array.from(content.matchAll(resultsRegex));
 
   if (resultsMatches.length === 0) {
-    return { searchData: null, cleanContent: content };
+    return { searchData: null, blocks: [], cleanContent: content };
   }
 
   const combinedResults: SearchResult[] = [];
   const queries: string[] = [];
+  const blocks: ExtractedSearchResults['blocks'] = [];
 
   for (const match of resultsMatches) {
     try {
       const parsed = JSON.parse(match[1]);
       if (parsed) {
-        if (typeof parsed.query === 'string' && parsed.query.trim()) {
-          queries.push(parsed.query.trim());
+        const query = typeof parsed.query === 'string' ? parsed.query.trim() : '';
+        if (query) {
+          queries.push(query);
         }
-        const rawResults = Array.isArray(parsed)
+        const rawResults: SearchResult[] = Array.isArray(parsed)
           ? parsed
           : Array.isArray(parsed.results)
             ? parsed.results
             : [];
         combinedResults.push(...rawResults);
+        if (query && rawResults.length > 0) blocks.push({ query, results: rawResults });
       }
     } catch (error) {
       console.warn('Failed to parse search results:', error);
@@ -102,7 +105,7 @@ export function parseSearchResultsBlocks(content: string): ExtractedSearchResult
       : null;
 
   const cleanContent = content.replace(resultsRegex, '');
-  return { searchData, cleanContent };
+  return { searchData, blocks, cleanContent };
 }
 
 function hostOf(url: string): string {
@@ -116,53 +119,48 @@ function hostOf(url: string): string {
 export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoading {
   const loadingRegex = /<search-loading query="([\s\S]*?)" \/>/g;
   const loadingMatches = Array.from(content.matchAll(loadingRegex));
-  const sourcesRegex = /<search-sources query="([\s\S]*?)" urls="([\s\S]*?)" \/>/g;
-  const sourceMatches = Array.from(content.matchAll(sourcesRegex));
 
   if (loadingMatches.length === 0) {
-    return {
-      searchLoadingQuery: null,
-      toolSteps: [],
-      stepSources: {},
-      cleanContent: content.replace(sourcesRegex, ''),
-    };
+    return { searchLoadingQuery: null, toolSteps: [], cleanContent: content };
   }
 
   const toolSteps = loadingMatches.map(match => decodeSearchTaskMarkerAttribute(match[1]));
   const searchLoadingQuery = decodeSearchTaskMarkerAttribute(
     loadingMatches[loadingMatches.length - 1][1],
   );
+  const cleanContent = content.replace(loadingRegex, '');
 
-  const stepSources: Record<string, string[]> = {};
-  for (const match of sourceMatches) {
-    const label = decodeSearchTaskMarkerAttribute(match[1]).trim();
-    const urls = decodeSearchTaskMarkerAttribute(match[2])
-      .split('\n')
-      .map(url => url.trim())
-      .filter(Boolean);
-    if (!label || urls.length === 0) continue;
-    stepSources[label] = Array.from(new Set([...(stepSources[label] ?? []), ...urls]));
-  }
-
-  const cleanContent = content.replace(loadingRegex, '').replace(sourcesRegex, '');
-
-  return { searchLoadingQuery, toolSteps, stepSources, cleanContent };
+  return { searchLoadingQuery, toolSteps, cleanContent };
 }
 
 export function extractSearchData(content: string) {
-  const { searchData, cleanContent: contentWithoutResults } = parseSearchResultsBlocks(content);
+  const {
+    searchData,
+    blocks,
+    cleanContent: contentWithoutResults,
+  } = parseSearchResultsBlocks(content);
   const {
     searchLoadingQuery,
     toolSteps,
-    stepSources: stepSourceUrls,
     cleanContent: contentWithoutMarkers,
   } = parseSearchLoadingBlocks(contentWithoutResults);
 
+  // A result block names the query that produced it, which is exactly the step's
+  // label, so a step finds its sources in any answer, including stored ones.
+  const stepLabels = new Set(toolSteps);
   const resultsByUrl = new Map<string, SearchResult>();
   for (const result of searchData?.results ?? []) resultsByUrl.set(result.url, result);
   const stepSources: Record<string, SearchResult[]> = {};
-  for (const [label, urls] of Object.entries(stepSourceUrls)) {
-    stepSources[label] = urls.map(url => resultsByUrl.get(url) ?? { title: hostOf(url), url, content: '' });
+  for (const block of blocks) {
+    if (!stepLabels.has(block.query)) continue;
+    const merged = stepSources[block.query] ?? [];
+    const seenUrls = new Set(merged.map(source => source.url));
+    for (const result of block.results) {
+      if (seenUrls.has(result.url)) continue;
+      seenUrls.add(result.url);
+      merged.push(resultsByUrl.get(result.url) ?? { title: hostOf(result.url), url: result.url, content: '' });
+    }
+    stepSources[block.query] = merged;
   }
   const { turnLimit, cleanContent: finalCleanContent } =
     parseTurnLimitMarkers(contentWithoutMarkers);

@@ -148,6 +148,15 @@ SearchSources.displayName = 'SearchSources';
 export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimit }: Props) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [expandedCommands, setExpandedCommands] = useState<Set<string>>(() => new Set());
+  const [expandedSources, setExpandedSources] = useState<Set<string>>(() => new Set());
+  const toggleStepSources = (key: string) => {
+    setExpandedSources((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
   const sourcePanel = useSourcePanel({ context: 'search', historyKey: 'search-step' });
   const toggleCommand = (key: string) => {
     setExpandedCommands((previous) => {
@@ -344,14 +353,30 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                       <div className="flex items-start gap-2.5 pb-3">
                         <div className="flex h-[18px] shrink-0 items-center justify-center select-none">{icon}</div>
                         <div className="flex-1 min-w-0 flex flex-col">
-                          <span className={cn(
-                            'text-[13px] font-medium leading-[18px] truncate',
-                            group.isItemLoading
-                              ? 'thinking-shine'
-                              : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
-                          )}>
-                            {group.label}
-                          </span>
+                          <div className="flex min-w-0 items-center gap-1">
+                            <span className={cn(
+                              'text-[13px] font-medium leading-[18px] truncate',
+                              group.isItemLoading
+                                ? 'thinking-shine'
+                                : 'text-zinc-600 dark:text-zinc-400 transition-colors duration-200',
+                            )}>
+                              {group.label}
+                            </span>
+                            {group.sources && group.sources.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => toggleStepSources(group.key)}
+                                aria-expanded={expandedSources.has(group.key)}
+                                aria-label={`${expandedSources.has(group.key) ? 'Hide' : 'Show'} the ${group.sources.length} sources this search found`}
+                                className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-500 transition-colors hover:text-zinc-300 focus-visible:outline-none"
+                              >
+                                <ChevronDown className={cn(
+                                  'h-3 w-3 transition-transform duration-150',
+                                  expandedSources.has(group.key) && 'rotate-180',
+                                )} />
+                              </button>
+                            )}
+                          </div>
                           {group.subActions.length > 0 && (
                             <div className="flex flex-col gap-1 mt-1">
                               {group.subActions.map((action, index) => (
@@ -365,12 +390,22 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                               ))}
                             </div>
                           )}
-                          {group.sources && group.sources.length > 0 && (
-                            <SearchSources
-                              sources={group.sources}
-                              onOpen={() => sourcePanel.open(group.sources ?? [])}
-                            />
-                          )}
+                          <AnimatePresence initial={false}>
+                            {group.sources && group.sources.length > 0 && expandedSources.has(group.key) && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.18, ease: 'easeOut' }}
+                                className="overflow-hidden"
+                              >
+                                <SearchSources
+                                  sources={group.sources}
+                                  onOpen={() => sourcePanel.open(group.sources ?? [])}
+                                />
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                       </div>
                     </div>

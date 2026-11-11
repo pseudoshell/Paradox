@@ -28,7 +28,6 @@ const RESEARCH_STEPS_REGEX = /<research-step[\s\S]*?\/>/g;
  * instead of spending context on every later turn.
  */
 const SEARCH_LOADING_REGEX = /<search-loading[\s\S]*?\/>/g;
-const SEARCH_SOURCES_REGEX = /<search-sources[\s\S]*?\/>/g;
 const TURN_LIMIT_MARKER_REGEX = /<turn-limit steps="\d+" budget="\d+"(?: reason="\w+")? \/>/g;
 const THINK_BLOCK_REGEX = /<think>[\s\S]*?<\/think>/g;
 
@@ -44,7 +43,6 @@ function pruneInternalAssistantTags(content: string): string {
     .replace(THINKING_TIME_REGEX, '')
     .replace(RESEARCH_BLOCKS_REGEX, '')
     .replace(RESEARCH_STEPS_REGEX, '')
-    .replace(SEARCH_SOURCES_REGEX, '')
     .replace(SEARCH_LOADING_REGEX, '')
     .replace(TURN_LIMIT_MARKER_REGEX, '');
 

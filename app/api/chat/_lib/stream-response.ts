@@ -346,16 +346,12 @@ export function createChatStreamResponse({
               );
               if (normalizedResults.length > 0) {
                 const normalizedToolResult = { ...toolResult, results: normalizedResults };
-                const searchLabel =
+                emitSearchTaskStart(
                   typeof toolResult.query === 'string' && toolResult.query.trim()
                     ? toolResult.query
-                    : 'Search the web';
-                emitSearchTaskStart(searchLabel, (part as any).toolCallId);
-                const sourcesMarker = searchTaskStream.sources(
-                  searchLabel,
-                  normalizedResults.map(result => result.url),
+                    : 'Search the web',
+                  (part as any).toolCallId,
                 );
-                if (sourcesMarker) emit(sourcesMarker);
                 emit(`<search-results>${JSON.stringify(normalizedToolResult)}</search-results>`);
                 gotSearchResults = true;
                 lastSearchResultData = normalizedToolResult;
