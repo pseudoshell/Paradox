@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Aperture, ChevronDown, Eye, Globe, Network, PanelRight, PauseCircle, PenLine, Search, Share2, Terminal } from 'lucide-react';
+import { Aperture, BookText, ChevronDown, Eye, Network, PanelRight, PauseCircle, PenLine, Search, Share2, Terminal } from 'lucide-react';
 import type { TurnLimitNotice } from '@/lib/agent-loop/turn-budget';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
@@ -335,8 +335,10 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                       </div>
                     );
                   } else {
+                    // A page read is a document, not the web itself: the globe
+                    // sits too close to the map and capture rows beside it.
                     const LucideIcon = group.type === 'read'
-                      ? Globe
+                      ? BookText
                       : group.type === 'shot' ? Aperture
                       : group.type === 'share' ? Share2
                       : group.type === 'map' ? Network
