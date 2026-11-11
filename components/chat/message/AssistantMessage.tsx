@@ -74,6 +74,7 @@ export const AssistantMessage = memo(({
       {parsed.toolSteps.length > 0 && (
         <ParadoxTaskTimeline
           steps={parsed.toolSteps}
+          sources={parsed.stepSources}
           isStreaming={isStreaming}
           turnLimit={parsed.turnLimit}
         />

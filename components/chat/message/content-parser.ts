@@ -29,7 +29,7 @@ export function processThinkingContent(content: string) {
   const lastThinkEnd = normalizedContent.lastIndexOf('</think>');
   if (lastThinkStart !== -1 && (lastThinkEnd === -1 || lastThinkEnd < lastThinkStart)) {
     const ongoingThought = normalizedContent.substring(lastThinkStart + 7).trim();
-    const searchTagIndex = ongoingThought.search(/<(search-loading|search-results)/);
+    const searchTagIndex = ongoingThought.search(/<(search-loading|search-sources|search-results)/);
     if (searchTagIndex !== -1) {
       thoughts.push(ongoingThought.substring(0, searchTagIndex).trim());
       mainContent = normalizedContent.substring(0, lastThinkStart) + ongoingThought.substring(searchTagIndex);
@@ -58,6 +58,8 @@ export interface ExtractedSearchLoading {
   cleanContent: string;
   searchLoadingQuery: string | null;
   toolSteps: string[];
+  /** Sites each search step found, keyed by the step's label. */
+  stepSources: Record<string, string[]>;
 }
 
 export function parseSearchResultsBlocks(content: string): ExtractedSearchResults {
@@ -106,24 +108,47 @@ export function parseSearchResultsBlocks(content: string): ExtractedSearchResult
 export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoading {
   const loadingRegex = /<search-loading query="([\s\S]*?)" \/>/g;
   const loadingMatches = Array.from(content.matchAll(loadingRegex));
+  const sourcesRegex = /<search-sources query="([\s\S]*?)" urls="([\s\S]*?)" \/>/g;
+  const sourceMatches = Array.from(content.matchAll(sourcesRegex));
 
   if (loadingMatches.length === 0) {
-    return { searchLoadingQuery: null, toolSteps: [], cleanContent: content };
+    return {
+      searchLoadingQuery: null,
+      toolSteps: [],
+      stepSources: {},
+      cleanContent: content.replace(sourcesRegex, ''),
+    };
   }
 
   const toolSteps = loadingMatches.map(match => decodeSearchTaskMarkerAttribute(match[1]));
   const searchLoadingQuery = decodeSearchTaskMarkerAttribute(
     loadingMatches[loadingMatches.length - 1][1],
   );
-  const cleanContent = content.replace(loadingRegex, '');
 
-  return { searchLoadingQuery, toolSteps, cleanContent };
+  const stepSources: Record<string, string[]> = {};
+  for (const match of sourceMatches) {
+    const label = decodeSearchTaskMarkerAttribute(match[1]).trim();
+    const urls = decodeSearchTaskMarkerAttribute(match[2])
+      .split('\n')
+      .map(url => url.trim())
+      .filter(Boolean);
+    if (!label || urls.length === 0) continue;
+    stepSources[label] = Array.from(new Set([...(stepSources[label] ?? []), ...urls]));
+  }
+
+  const cleanContent = content.replace(loadingRegex, '').replace(sourcesRegex, '');
+
+  return { searchLoadingQuery, toolSteps, stepSources, cleanContent };
 }
 
 export function extractSearchData(content: string) {
   const { searchData, cleanContent: contentWithoutResults } = parseSearchResultsBlocks(content);
-  const { searchLoadingQuery, toolSteps, cleanContent: contentWithoutMarkers } =
-    parseSearchLoadingBlocks(contentWithoutResults);
+  const {
+    searchLoadingQuery,
+    toolSteps,
+    stepSources,
+    cleanContent: contentWithoutMarkers,
+  } = parseSearchLoadingBlocks(contentWithoutResults);
   const { turnLimit, cleanContent: finalCleanContent } =
     parseTurnLimitMarkers(contentWithoutMarkers);
 
@@ -131,6 +156,7 @@ export function extractSearchData(content: string) {
     searchLoadingQuery,
     searchData,
     toolSteps,
+    stepSources,
     turnLimit,
     cleanContent: finalCleanContent.trim(),
   };

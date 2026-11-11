@@ -28,6 +28,15 @@ export function decodeSearchTaskMarkerAttribute(value: string): string {
 export class SearchTaskStreamTracker {
   private readonly startedKeys = new Set<string>();
 
+  /** The sites a finished search found, keyed by the label its start marker used. */
+  sources(label: string, urls: readonly string[]): string | null {
+    const normalizedLabel = label.trim();
+    const found = urls.map(url => url.trim()).filter(Boolean);
+    if (!normalizedLabel || found.length === 0) return null;
+
+    return `<search-sources query="${escapeMarkerAttribute(normalizedLabel)}" urls="${escapeMarkerAttribute(found.join('\n'))}" />`;
+  }
+
   start({ toolCallId, label, fallbackKey }: SearchTaskStart): string | null {
     const normalizedLabel = label.trim();
     if (!normalizedLabel) return null;

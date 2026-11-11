@@ -41,6 +41,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
     let searchLoadingQuery: string | null = null;
     let parsedSearchData: SearchData | null = null;
     let toolSteps: string[] = [];
+    let stepSources: Record<string, string[]> = {};
     let turnLimit: TurnLimitNotice | null = null;
     if (isDeepResearch) {
       const researchStream = parseResearchStream(mainContent);
@@ -55,6 +56,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
       searchLoadingQuery = streamData.searchLoadingQuery;
       parsedSearchData = streamData.searchData;
       toolSteps = streamData.toolSteps;
+      stepSources = streamData.stepSources;
       turnLimit = streamData.turnLimit;
       mainContent = extractSearchData(mainContent).cleanContent;
     }
@@ -83,6 +85,7 @@ export function useMessageContent(content: string): ParsedMessageContent {
       searchLoadingQuery,
       searchData,
       toolSteps,
+      stepSources,
       turnLimit,
       mainContent,
       researchTime,

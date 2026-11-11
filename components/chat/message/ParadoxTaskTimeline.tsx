@@ -8,6 +8,7 @@ import { getProviderPresentation } from '@/components/chat/integrations/provider
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
 import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
+import { sourceHosts } from '@/lib/research/source-normalization';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
 const RAIL_LINE = 'w-0.5 bg-zinc-300 dark:bg-zinc-600';
@@ -18,6 +19,8 @@ const RAIL_EDGE = 'border-b-2 border-l-2 border-zinc-300 dark:border-zinc-600';
 
 interface Props {
   steps: string[];
+  /** The sites each search step found, keyed by the step's label. */
+  sources?: Record<string, string[]>;
   isStreaming: boolean;
   /** Set when the turn's step budget ended the work before the model was done. */
   turnLimit?: TurnLimitNotice | null;
@@ -107,9 +110,68 @@ const CommandLine = memo(({ detail, preview: previewOverride, isExpanded, onTogg
 });
 CommandLine.displayName = 'CommandLine';
 
-export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Props) => {
+/** How many sites a step lists before it counts the rest. */
+const SOURCE_HOSTS_SHOWN = 4;
+
+interface SourceHostsProps {
+  urls: string[];
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+/**
+ * Where a search looked, one row per site: the step's second line already says
+ * what was asked, so this says who answered, and each site links to its best hit.
+ */
+const SourceHosts = memo(({ urls, isExpanded, onToggle }: SourceHostsProps) => {
+  const sites = sourceHosts(urls);
+  if (sites.length === 0) return null;
+
+  const visible = isExpanded ? sites : sites.slice(0, SOURCE_HOSTS_SHOWN);
+  const hidden = sites.length - visible.length;
+
+  return (
+    <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      {visible.map((site) => (
+        <a
+          key={site.host}
+          href={site.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={site.url}
+          className="max-w-full truncate font-mono text-[11px] leading-4 text-zinc-500 underline decoration-zinc-600/40 underline-offset-2 transition-colors hover:text-zinc-400 hover:decoration-zinc-500/60"
+        >
+          {site.host}
+        </a>
+      ))}
+      {(hidden > 0 || isExpanded) && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? 'Show fewer sites' : `Show ${hidden} more sites`}
+          className="cursor-pointer font-mono text-[11px] leading-4 text-zinc-500 transition-colors hover:text-zinc-400"
+        >
+          {isExpanded ? 'Show less' : `+${hidden} more`}
+        </button>
+      )}
+    </div>
+  );
+});
+SourceHosts.displayName = 'SourceHosts';
+
+export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimit }: Props) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [expandedCommands, setExpandedCommands] = useState<Set<string>>(() => new Set());
+  const [expandedSources, setExpandedSources] = useState<Set<string>>(() => new Set());
+  const toggleSources = (key: string) => {
+    setExpandedSources((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
   const toggleCommand = (key: string) => {
     setExpandedCommands((previous) => {
       const next = new Set(previous);
@@ -131,6 +193,8 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
       logo?: any;
       label: string;
       subActions: string[];
+      /** Set for a search step, so the row can show where it looked. */
+      sourceUrls?: string[];
       isItemLoading: boolean;
       /** Set for computer calls, so each kind reads with its own icon. */
       tool?: string;
@@ -194,11 +258,12 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
         key: `${type}-${index}-${step}`,
         label,
         subActions,
+        sourceUrls: sources?.[step],
         isItemLoading,
       });
     });
     return grouped;
-  }, [isStreaming, steps, toolToIntegrationMap]);
+  }, [isStreaming, sources, steps, toolToIntegrationMap]);
 
   if (!steps?.length) return null;
   return (
@@ -322,6 +387,13 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                                 />
                               ))}
                             </div>
+                          )}
+                          {group.sourceUrls && group.sourceUrls.length > 0 && (
+                            <SourceHosts
+                              urls={group.sourceUrls}
+                              isExpanded={expandedSources.has(group.key)}
+                              onToggle={() => toggleSources(group.key)}
+                            />
                           )}
                         </div>
                       </div>

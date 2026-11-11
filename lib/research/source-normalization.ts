@@ -86,3 +86,30 @@ export function normalizeSourceCollection<T extends { url: string }>(
 export function normalizeSourceUrls(urls: readonly string[]): string[] {
   return normalizeSourceCollection(urls.map(url => ({ url }))).map(source => source.url);
 }
+
+export interface SourceHost {
+  host: string;
+  /** The best-ranked result on that host, which the host links to. */
+  url: string;
+}
+
+/**
+ * The sites a search reached, one row per host, best result first, so a caller
+ * can list where it looked without repeating a site six times.
+ */
+export function sourceHosts(urls: readonly string[]): SourceHost[] {
+  const sites = new Map<string, SourceHost>();
+
+  for (const url of normalizeSourceUrls(urls)) {
+    let host: string;
+    try {
+      host = new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      continue;
+    }
+    if (!host || sites.has(host)) continue;
+    sites.set(host, { host, url });
+  }
+
+  return Array.from(sites.values());
+}
