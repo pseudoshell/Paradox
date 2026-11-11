@@ -11,6 +11,9 @@ import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
 const RAIL_LINE = 'w-0.5 bg-zinc-300 dark:bg-zinc-600';
+
+/** A URL reads better without its scheme; expanding the row still gives it whole. */
+const withoutScheme = (url: string) => url.replace(/^https?:\/\/(?:www\.)?/, '');
 const RAIL_EDGE = 'border-b-2 border-l-2 border-zinc-300 dark:border-zinc-600';
 
 interface Props {
@@ -23,6 +26,8 @@ interface Props {
 interface CommandLineProps {
   /** The whole command, as the tool received it. */
   detail: string;
+  /** How the closed row shows it, when the whole thing reads worse up front. */
+  preview?: string;
   isExpanded: boolean;
   onToggle: () => void;
 }
@@ -32,10 +37,10 @@ interface CommandLineProps {
  * until a reader asks for the rest, either because the text runs past the
  * column or because the command continues onto further lines.
  */
-const CommandLine = memo(({ detail, isExpanded, onToggle }: CommandLineProps) => {
+const CommandLine = memo(({ detail, preview: previewOverride, isExpanded, onToggle }: CommandLineProps) => {
   const previewRef = useRef<HTMLSpanElement>(null);
   const [isClipped, setIsClipped] = useState(false);
-  const preview = previewOfDetail(detail);
+  const preview = previewOfDetail(previewOverride ?? detail);
   const continues = preview !== detail.trim();
 
   useEffect(() => {
@@ -169,11 +174,15 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
       let type: GroupedStep['type'] = 'web';
       const subActions: string[] = [];
       if (step.startsWith('Reading ')) {
-        label = `Reading page: ${step.replace('Reading ', '')}`;
+        // The URL reads as the step's detail, the way a search query does, so a
+        // long path truncates instead of swallowing the label.
+        label = 'Reading page';
         type = 'read';
+        subActions.push(step.replace('Reading ', ''));
       } else if (step.startsWith('Mapping ')) {
-        label = `Mapping site: ${step.replace('Mapping ', '')}`;
+        label = 'Mapping site';
         type = 'map';
+        subActions.push(step.replace('Mapping ', ''));
       } else if (step === 'Searching web...' || step === 'Search the web' || step === 'Perplexity Search') {
         label = step === 'Perplexity Search' ? 'Perplexity search' : 'Searching the web';
       } else {
@@ -307,6 +316,7 @@ export const ParadoxTaskTimeline = memo(({ steps, isStreaming, turnLimit }: Prop
                                 <CommandLine
                                   key={`${group.key}:${index}`}
                                   detail={action}
+                                  preview={group.type === 'read' || group.type === 'map' ? withoutScheme(action) : undefined}
                                   isExpanded={expandedCommands.has(`${group.key}:${index}`)}
                                   onToggle={() => toggleCommand(`${group.key}:${index}`)}
                                 />
