@@ -4,7 +4,18 @@ import { memo, useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+const MAX_MEMORY_FAVICONS = 200;
 const memoryFaviconCache = new Map<string, string>();
+
+function rememberFavicon(domain: string, value: string) {
+  memoryFaviconCache.delete(domain);
+  memoryFaviconCache.set(domain, value);
+  while (memoryFaviconCache.size > MAX_MEMORY_FAVICONS) {
+    const oldest = memoryFaviconCache.keys().next().value;
+    if (oldest === undefined) break;
+    memoryFaviconCache.delete(oldest);
+  }
+}
 const pendingFavicons = new Map<string, Promise<string | null>>();
 
 const getFavicon = (domain: string): Promise<string | null> => {
@@ -27,7 +38,7 @@ const getFavicon = (domain: string): Promise<string | null> => {
       });
 
       if (!res.ok) {
-        memoryFaviconCache.set(domain, 'FAILED');
+        rememberFavicon(domain, 'FAILED');
         return null;
       }
 
@@ -40,15 +51,15 @@ const getFavicon = (domain: string): Promise<string | null> => {
       });
 
       if (!base64data) {
-        memoryFaviconCache.set(domain, 'FAILED');
+        rememberFavicon(domain, 'FAILED');
         return null;
       }
 
-      memoryFaviconCache.set(domain, base64data);
+      rememberFavicon(domain, base64data);
       return base64data;
     } catch (err) {
       console.warn('Error fetching favicon for domain:', domain, err);
-      memoryFaviconCache.set(domain, 'FAILED');
+      rememberFavicon(domain, 'FAILED');
       return null;
     } finally {
       pendingFavicons.delete(domain);

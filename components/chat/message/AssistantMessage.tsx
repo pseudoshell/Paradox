@@ -43,7 +43,7 @@ export const AssistantMessage = memo(({
   attachments,
 }: Props) => (
   <div className={cn(
-    'px-2 sm:px-4 mb-12 text-foreground message-viewport-contain',
+    'px-2 sm:px-4 mb-12 text-foreground',
     isStreaming && 'streaming-message',
   )}>
     {isThinkingActive && (

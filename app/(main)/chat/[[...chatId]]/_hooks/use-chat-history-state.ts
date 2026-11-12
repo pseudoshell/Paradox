@@ -5,6 +5,7 @@ import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'reac
 import { listCloudMessages, CloudChatApiError } from '@/lib/chats/client';
 import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { streamCloudRunEvents } from '@/lib/runs/client';
+import Dexie from 'dexie';
 import { db } from '@/lib/db';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 import { syncChatArtifactsFromCloud } from '@/lib/artifacts/client';
@@ -22,6 +23,9 @@ import {
 } from '@/lib/chats/memory-cache';
 import type { AttachmentDescriptor } from '@/lib/attachments/types';
 import type { ChatMessage } from '../_lib/types';
+
+// Enough cached rows to paint a full viewport while the authoritative page loads.
+const CACHED_PRIME_LIMIT = 40;
 
 interface Options {
   chatId: string | null;
@@ -124,6 +128,7 @@ export function useChatHistoryState(options: Options) {
   } = options;
 
   const [hasMore, setHasMore] = useState(false);
+  const [historySettled, setHistorySettled] = useState(false);
   const [oldestPosition, setOldestPosition] = useState<number | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(() => {
     if (!chatId || isIncognito) return false;
@@ -155,6 +160,32 @@ export function useChatHistoryState(options: Options) {
     isLoadingHistoryRef.current = value;
   }, []);
 
+  // Leaving the chat cancels its in-flight history request instead of letting
+  // it resolve into a component that no longer exists.
+  useEffect(() => () => {
+    abortControllerRef.current?.abort();
+  }, []);
+
+  // Shared by pagination and authoritative reloads: remember which message is
+  // at the top of the viewport so a list replacement can keep it there.
+  const captureVisibleAnchor = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const containerTop = container.getBoundingClientRect().top;
+    const rows = container.querySelectorAll('[id^="msg-"]');
+    for (const row of Array.from(rows)) {
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom <= containerTop) continue;
+      const rawId = (row.id || '').slice(4);
+      if (!rawId) return;
+      scrollAnchorRef.current = {
+        id: /^\d+$/.test(rawId) ? Number(rawId) : rawId,
+        relativeTop: rect.top - containerTop,
+      };
+      return;
+    }
+  }, [scrollContainerRef]);
+
   // Switch or reset state on chatId change
   useEffect(() => {
     if (!chatId || isIncognito) {
@@ -164,11 +195,13 @@ export function useChatHistoryState(options: Options) {
       setLoadingHistory(false);
       setOldestPosition(null);
       setHasMore(false);
+      setHistorySettled(true);
       return;
     }
 
     if (isNewChatCreatedRef.current) {
       setLoadingHistory(false);
+      setHistorySettled(true);
       return;
     }
 
@@ -194,9 +227,11 @@ export function useChatHistoryState(options: Options) {
       setOldestPosition(freshMem.oldestPosition);
       setIsInitialView(false);
       setLoadingHistory(false);
+      setHistorySettled(true);
       return;
     }
 
+    setHistorySettled(false);
     setOldestPosition(null);
     setHasMore(false);
     setIsInitialView(false);
@@ -214,12 +249,14 @@ export function useChatHistoryState(options: Options) {
       clearAttachments();
       initialMessageCountRef.current = 0;
       setLoadingHistory(false);
+      setHistorySettled(true);
       return;
     }
 
     if (isNewChatCreatedRef.current) {
       isNewChatCreatedRef.current = false;
       setLoadingHistory(false);
+      setHistorySettled(true);
       return;
     }
 
@@ -240,6 +277,7 @@ export function useChatHistoryState(options: Options) {
         setSelectedModelId(activeModelId);
 
         setLoadingHistory(false);
+        setHistorySettled(true);
         const tempUserId = crypto.randomUUID();
         const tempAssistantId = Date.now();
 
@@ -309,10 +347,13 @@ export function useChatHistoryState(options: Options) {
         if (!localChat || controller.signal.aborted || !isLoadingHistoryRef.current) return;
 
         db.messages
-          .where('chatId')
-          .equals(chatId)
-          .sortBy('createdAt')
-          .then((cached) => {
+          .where('[chatId+createdAt]')
+          .between([chatId, Dexie.minKey], [chatId, Dexie.maxKey])
+          .reverse()
+          .limit(CACHED_PRIME_LIMIT)
+          .toArray()
+          .then((recent) => {
+            const cached = recent.reverse();
             if (
               !controller.signal.aborted &&
               cached.length > 0 &&
@@ -346,6 +387,7 @@ export function useChatHistoryState(options: Options) {
               setMessages(mappedCached);
               setIsInitialView(false);
               setLoadingHistory(false);
+              setHistorySettled(true);
               const resolvedModelId =
                 (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
                 (isRealModelId(localChat?.modelMode) ? localChat.modelMode : undefined);
@@ -393,8 +435,8 @@ export function useChatHistoryState(options: Options) {
           if (mapped.length > 0 && mapped[0].role === 'assistant') {
             try {
               const localUserMsg = await db.messages
-                .where('chatId')
-                .equals(chatId)
+                .where('[chatId+createdAt]')
+                .between([chatId, Dexie.minKey], [chatId, Dexie.maxKey])
                 .filter((m) => m.role === 'user')
                 .first();
 
@@ -460,7 +502,8 @@ export function useChatHistoryState(options: Options) {
                 return;
               }
               // Check Dexie
-              db.messages.where('chatId').equals(chatId).sortBy('createdAt').then((localMsgs) => {
+              db.messages.where('[chatId+createdAt]').between([chatId, Dexie.minKey], [chatId, Dexie.maxKey]).reverse().limit(CACHED_PRIME_LIMIT).toArray().then((recent) => {
+                const localMsgs = recent.reverse();
                 if (localMsgs.some((m) => m.role === 'assistant' && m.content && m.content.trim().length > 0)) {
                   const mappedLocal: ChatMessage[] = deduplicateConsecutiveAssistantMessages(
                     localMsgs.map((m, i) => ({
@@ -514,6 +557,13 @@ export function useChatHistoryState(options: Options) {
             if (hasAnyDiff) {
               if (isContentOrLengthChanged) {
                 initialMessageCountRef.current = mapped.length;
+              }
+              // A reader parked mid-transcript keeps their place when the
+              // authoritative page swaps the list under them. Someone sitting
+              // at the bottom is following the turn, so they stay there.
+              const container = scrollContainerRef.current;
+              if (container && container.scrollHeight - container.scrollTop - container.clientHeight > 24) {
+                captureVisibleAnchor();
               }
               setMessages(mapped);
             }
@@ -794,6 +844,7 @@ export function useChatHistoryState(options: Options) {
           String(error?.message || '').toLowerCase().includes('abort');
         if (isAbort) return;
         if (!isCurrentAuthGeneration(requestGeneration)) return;
+        setHistorySettled(true);
 
         const status = error instanceof CloudChatApiError ? error.status : (error as any)?.status;
         const isAuthOrNotFoundError = status === 401 || status === 403 || status === 404;
@@ -859,6 +910,11 @@ export function useChatHistoryState(options: Options) {
         }
 
         setLoadingHistory(false);
+      })
+      .finally(() => {
+        // A superseded request (chat switch) leaves the new chat's own load to
+        // settle; anything else ends the skeleton exactly when data lands.
+        if (!controller.signal.aborted) setHistorySettled(true);
       });
 
 
@@ -909,16 +965,7 @@ export function useChatHistoryState(options: Options) {
           return;
         }
 
-        const firstId = conversationRef.current[0]?.id ?? 0;
-        const anchor = container.querySelector(`#msg-${firstId}`);
-        if (anchor) {
-          scrollAnchorRef.current = {
-            id: firstId,
-            relativeTop:
-              anchor.getBoundingClientRect().top -
-              container.getBoundingClientRect().top,
-          };
-        }
+        captureVisibleAnchor();
 
         setLoadingHistory(true);
         const paginationGeneration = getAuthGeneration();
@@ -990,14 +1037,7 @@ export function useChatHistoryState(options: Options) {
         saved.relativeTop;
     }
     scrollAnchorRef.current = null;
-  }, [isLoadingHistory, messages.length, scrollContainerRef]);
-
-  // Auto-scroll on initial message load
-  useEffect(() => {
-    if (messages.length + (streamingMessage ? 1 : 0) === 1) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages.length, Boolean(streamingMessage), messagesEndRef]);
+  }, [messages, scrollContainerRef]);
 
   // Maintain in-memory session cache for active chat conversations
   useEffect(() => {
@@ -1020,6 +1060,7 @@ export function useChatHistoryState(options: Options) {
 
   return {
     conversationRef,
+    historySettled,
     initialMessageCountRef,
     isLoadingHistory,
     isNewChatCreatedRef,

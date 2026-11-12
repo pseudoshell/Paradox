@@ -34,6 +34,7 @@ interface Options {
   isNewChatCreatedRef: MutableRefObject<boolean>;
   initialMessageCountRef: MutableRefObject<number>;
   messagesEndRef: RefObject<HTMLDivElement | null>;
+  scrollToBottom: (options?: { smooth?: boolean }) => void;
   closeSidebarSurfaces: () => void;
   isIncognito: boolean;
   researchEnabledRef?: { current: boolean };
@@ -179,7 +180,7 @@ export function useChatActions(options: Options) {
 
       current.setMessages([...baseMessages, userMessage]);
       current.setStreamingMessage({ id: assistantMessageId, role: 'assistant', content: '', model: current.selectedModelId });
-      setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+      current.scrollToBottom({ smooth: true });
 
       const completedHistory = baseMessages.map(message => ({
         id: message.id,
@@ -226,7 +227,7 @@ export function useChatActions(options: Options) {
         model: current.selectedModelId,
       });
       current.initialMessageCountRef.current = 0;
-      setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+      current.scrollToBottom({ smooth: true });
 
       const title = text.trim().substring(0, 30) || (promptAttachments[0]?.name ? `File: ${promptAttachments[0].name.substring(0, 24)}` : 'New Chat');
 
@@ -335,7 +336,7 @@ export function useChatActions(options: Options) {
       content: '',
       model: current.selectedModelId,
     });
-    setTimeout(() => current.messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
+    current.scrollToBottom({ smooth: true });
 
     if (typeof window !== 'undefined' && current.chatId) {
       sessionStorage.setItem(`paradox:active-turn:${current.chatId}`, 'true');

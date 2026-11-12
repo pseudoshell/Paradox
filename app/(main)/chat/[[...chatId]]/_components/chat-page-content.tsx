@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { IncognitoIcon } from '@/components/chat/icons/IncognitoIcon';
 import type { ChatMessage } from '../_lib/types';
 import { InitialChatComposer, type ChatComposerControls } from './chat-page-composer';
+import { ConversationSkeleton } from './conversation-skeleton';
 
 const SearchPageContent = dynamic(
   () => import('@/components/chat/SearchPageContent').then(module => module.SearchPageContent),
@@ -108,6 +109,7 @@ interface Props {
   sentinelRef: Ref<HTMLDivElement>;
   messagesEndRef: Ref<HTMLDivElement>;
   isLoadingHistory: boolean;
+  isHistoryPending: boolean;
   displayMessages: ChatMessage[];
   streamingMessage: ChatMessage | null;
   initialMessageCount: number;
@@ -170,6 +172,14 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
   const lastAssistantIndex = props.displayMessages.findLastIndex(
     (message) => message.role === 'assistant',
   );
+
+  if (props.displayMessages.length === 0 && props.isHistoryPending) {
+    return (
+      <div ref={props.contentRef}>
+        <ConversationSkeleton />
+      </div>
+    );
+  }
 
   return (
     <div ref={props.contentRef} className="space-y-6 pb-20 sm:pb-24">

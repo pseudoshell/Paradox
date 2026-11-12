@@ -1,251 +1,233 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MutableRefObject } from 'react';
 
-interface Options {
-  chatId: string | null;
-  isInitialView: boolean;
-  isLoadingRef: MutableRefObject<boolean>;
-  isLoading?: boolean;
-  messagesCount?: number;
-}
+// Distance from the end of the transcript below which new content pulls the
+// view down. Deliberately tighter than the save threshold: a reader a few
+// pixels short of the end is still reading, and moving their viewport is what
+// makes a chat look like it is jumping.
+const PIN_SLACK_PX = 24;
+const SAVE_SLACK_PX = 80;
+const SMOOTH_WINDOW_MS = 400;
+const MAX_SAVED_POSITIONS = 50;
 
+/** Last offset per chat, bounded so a long session cannot accumulate them. */
 export const chatScrollPositions = new Map<string, number>();
 
 export function saveChatScrollPosition(chatId: string | null, scrollTop: number) {
   if (!chatId) return;
+  chatScrollPositions.delete(chatId);
   chatScrollPositions.set(chatId, scrollTop);
+  if (chatScrollPositions.size > MAX_SAVED_POSITIONS) {
+    const oldest = chatScrollPositions.keys().next().value;
+    if (oldest !== undefined) chatScrollPositions.delete(oldest);
+  }
 }
 
-export function useChatScroll({ chatId, isInitialView, isLoadingRef, isLoading, messagesCount = 0 }: Options) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+interface Options {
+  chatId: string | null;
+  hasMessages: boolean;
+  isStreaming?: boolean;
+}
+
+/**
+ * Owns every write to the transcript's scroll offset.
+ *
+ * The old set-up had the layout effect, a resize observer, a smooth
+ * scrollIntoView from the action hooks, and a saved-position restore all
+ * writing scrollTop in the same frames, each with its own idea of whether the
+ * view was pinned to the end. This keeps one idea: the transcript is either
+ * pinned to the bottom (content growth pulls it down) or detached (the view
+ * never moves on its own).
+ */
+export function useChatScroll({ chatId, hasMessages, isStreaming = false }: Options) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const isAutoScrollLockedRef = useRef(true);
-  const initialScrollDoneRef = useRef<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const anchoredChatRef = useRef<string | null>(null);
+  const ownWriteRef = useRef(false);
+  const ownWriteFrameRef = useRef<number | null>(null);
+  const smoothUntilRef = useRef(0);
+  const saveFrameRef = useRef<number | null>(null);
+  const prevStreamingRef = useRef(false);
   const showButtonRef = useRef(false);
-  const userTouchingRef = useRef(false);
-  const isProgrammaticScrollingRef = useRef(false);
-  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const measurementFrameRef = useRef<number | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
-  const measureScrollState = useCallback(() => {
-    if (measurementFrameRef.current !== null) return;
+  const distanceFromBottom = useCallback((el: HTMLElement) => Math.max(
+    0,
+    el.scrollHeight - (el.scrollTop + el.clientHeight),
+  ), []);
 
-    measurementFrameRef.current = requestAnimationFrame(() => {
-      measurementFrameRef.current = null;
-      const container = scrollContainerRef.current;
-      if (!container) return;
-
-      const distance = Math.max(
-        0,
-        container.scrollHeight - (container.scrollTop + container.clientHeight),
-      );
-      const isAtBottom = distance <= 80;
-      if (!isProgrammaticScrollingRef.current) {
-        isAutoScrollLockedRef.current = isAtBottom;
-      }
-
-      const next = distance > 200 && container.scrollHeight > container.clientHeight + 200;
-      if (next !== showButtonRef.current) {
-        showButtonRef.current = next;
-        setShowScrollButton(next);
-      }
-    });
+  const writeScroll = useCallback((top: number) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    ownWriteRef.current = true;
+    el.scrollTop = top;
+    if (ownWriteFrameRef.current === null) {
+      ownWriteFrameRef.current = requestAnimationFrame(() => {
+        ownWriteFrameRef.current = null;
+        ownWriteRef.current = false;
+      });
+    }
   }, []);
 
-  useEffect(() => {
-    if (measurementFrameRef.current !== null) {
-      cancelAnimationFrame(measurementFrameRef.current);
-      measurementFrameRef.current = null;
+  const syncButton = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const next = distanceFromBottom(el) > 200 && el.scrollHeight > el.clientHeight + 200;
+    if (next !== showButtonRef.current) {
+      showButtonRef.current = next;
+      setShowScrollButton(next);
     }
-    showButtonRef.current = false;
-    setShowScrollButton(false);
-    isAutoScrollLockedRef.current = true;
-  }, [chatId]);
+  }, [distanceFromBottom]);
 
-  // When a new generation begins, re-lock auto-scroll to bottom
-  const prevLoadingRef = useRef(false);
-  useEffect(() => {
-    if (isLoading && !prevLoadingRef.current) {
-      isAutoScrollLockedRef.current = true;
-      const c = scrollContainerRef.current;
-      if (c) {
-        c.scrollTop = c.scrollHeight;
-      }
-    }
-    prevLoadingRef.current = !!isLoading;
-  }, [isLoading]);
-
-  // Synchronous layout anchor to saved position or bottom before browser paint
+  // Anchor on chat switch or when the first page of a chat lands. Runs in the
+  // layout phase, so the browser's very first paint is already at the right
+  // offset instead of showing the top of the transcript and correcting after.
   useLayoutEffect(() => {
-    if (!chatId || isInitialView || messagesCount === 0) return;
+    if (!chatId) {
+      anchoredChatRef.current = null;
+      return;
+    }
+    if (!hasMessages) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    if (anchoredChatRef.current === chatId) return;
+
+    anchoredChatRef.current = chatId;
+    const saved = chatScrollPositions.get(chatId);
+    if (typeof saved === 'number' && saved >= 0) {
+      pinnedRef.current = false;
+      writeScroll(saved);
+    } else {
+      pinnedRef.current = true;
+      writeScroll(el.scrollHeight);
+    }
+    syncButton();
+  }, [chatId, hasMessages, writeScroll, syncButton]);
+
+  // Content and viewport both drive height: a growing answer, a widening
+  // table, a loading spinner disappearing, or the composer shrinking the
+  // container. Correct inside the observer callback so the fix lands before
+  // paint rather than as a visible correction a frame later.
+  useEffect(() => {
+    if (!chatId) return;
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    if (initialScrollDoneRef.current !== chatId) {
-      initialScrollDoneRef.current = chatId;
-      const savedScroll = chatScrollPositions.get(chatId);
-      isProgrammaticScrollingRef.current = true;
-      if (typeof savedScroll === 'number' && savedScroll >= 0) {
-        container.scrollTop = savedScroll;
-        const atBottom = container.scrollHeight - (savedScroll + container.clientHeight) <= 80;
-        isAutoScrollLockedRef.current = atBottom;
-      } else {
-        // Default: anchor completely to the bottom showing the latest answer
-        container.scrollTop = container.scrollHeight;
-        isAutoScrollLockedRef.current = true;
+    const observer = new ResizeObserver(() => {
+      if (pinnedRef.current && Date.now() >= smoothUntilRef.current) {
+        writeScroll(container.scrollHeight);
       }
-      requestAnimationFrame(() => {
-        isProgrammaticScrollingRef.current = false;
+      syncButton();
+    });
+
+    observer.observe(container);
+    if (contentRef.current) observer.observe(contentRef.current);
+    return () => observer.disconnect();
+    // hasMessages is a dependency because the content element only mounts once
+    // the transcript replaces the empty state; without it the observer would be
+    // created while contentRef is still null and the answer would grow unpinned.
+  }, [chatId, hasMessages, writeScroll, syncButton]);
+
+  // User intent. Pinning is derived from the real offset after the scroll
+  // lands, so a wheel notch, a touch drag, a keyboard page-up, and dragging
+  // the scrollbar all detach the same way instead of each needing a heuristic.
+  useEffect(() => {
+    if (!chatId) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const onScroll = () => {
+      if (ownWriteRef.current) return;
+      pinnedRef.current = distanceFromBottom(container) <= PIN_SLACK_PX;
+      syncButton();
+      if (saveFrameRef.current === null) {
+        saveFrameRef.current = requestAnimationFrame(() => {
+          saveFrameRef.current = null;
+          const distance = distanceFromBottom(container);
+          saveChatScrollPosition(chatId, distance <= SAVE_SLACK_PX ? -1 : container.scrollTop);
+        });
+      }
+    };
+
+    const detach = () => {
+      if (Date.now() < smoothUntilRef.current) return;
+      pinnedRef.current = false;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) detach();
+    };
+    let touchStartY = 0;
+    const onTouchStart = (event: TouchEvent) => {
+      touchStartY = event.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY ?? touchStartY;
+      if (y - touchStartY > 8) detach();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) detach();
+    };
+
+    container.addEventListener('scroll', onScroll, { passive: true });
+    container.addEventListener('wheel', onWheel, { passive: true });
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+    container.addEventListener('touchmove', onTouchMove, { passive: true });
+    container.addEventListener('keydown', onKeyDown);
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('touchmove', onTouchMove);
+      container.removeEventListener('keydown', onKeyDown);
+      if (saveFrameRef.current !== null) {
+        cancelAnimationFrame(saveFrameRef.current);
+        saveFrameRef.current = null;
+      }
+    };
+  }, [chatId, distanceFromBottom, syncButton]);
+
+  // A new turn starts pinned: submitting a message is a request to watch it.
+  useEffect(() => {
+    if (isStreaming && !prevStreamingRef.current) {
+      const el = scrollContainerRef.current;
+      if (el) {
+        pinnedRef.current = true;
+        writeScroll(el.scrollHeight);
+      }
+    }
+    prevStreamingRef.current = isStreaming;
+  }, [isStreaming, writeScroll]);
+
+  const scrollToBottom = useCallback((options?: { smooth?: boolean }) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    // Called by the scroll-to-latest button and by sending a message, so it
+    // glides by default; the internal anchors write the offset directly.
+    const smooth = options?.smooth ?? true;
+    pinnedRef.current = true;
+    ownWriteRef.current = true;
+    smoothUntilRef.current = smooth ? Date.now() + SMOOTH_WINDOW_MS : 0;
+    if (smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+    if (ownWriteFrameRef.current === null) {
+      ownWriteFrameRef.current = requestAnimationFrame(() => {
+        ownWriteFrameRef.current = null;
+        ownWriteRef.current = false;
       });
     }
-  }, [chatId, isInitialView, messagesCount]);
-
-  useEffect(() => {
-    if (isInitialView) return;
-    const handleScroll = () => {
-      const container = scrollContainerRef.current;
-      if (container) {
-        const distance = Math.max(
-          0,
-          container.scrollHeight - (container.scrollTop + container.clientHeight),
-        );
-        const isAtBottom = distance <= 80;
-        if (!isProgrammaticScrollingRef.current) {
-          isAutoScrollLockedRef.current = isAtBottom;
-        } else if (isAtBottom) {
-          isProgrammaticScrollingRef.current = false;
-          isAutoScrollLockedRef.current = true;
-        }
-
-        if (chatId) {
-          chatScrollPositions.set(chatId, isAtBottom ? -1 : container.scrollTop);
-        }
-      }
-
-      const isTouchViewport = window.innerWidth < 1024
-        || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-        || 'ontouchstart' in window
-        || navigator.maxTouchPoints > 0;
-      if (isTouchViewport && !isLoadingRef.current && userTouchingRef.current) {
-        const activeElement = document.activeElement;
-        if (activeElement && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(activeElement.tagName)) {
-          (activeElement as HTMLElement).blur();
-        }
-      }
-      measureScrollState();
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      if (e.deltaY < 0) {
-        // Explicit user intent to scroll upward
-        isProgrammaticScrollingRef.current = false;
-        isAutoScrollLockedRef.current = false;
-      }
-    };
-
-    let touchStartY = 0;
-    const touchStart = (e: TouchEvent) => {
-      userTouchingRef.current = true;
-      if (e.touches.length > 0) {
-        touchStartY = e.touches[0].clientY;
-      }
-    };
-    const touchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        const deltaY = e.touches[0].clientY - touchStartY;
-        // Finger dragging downward scrolls viewport upward
-        if (deltaY > 8) {
-          isProgrammaticScrollingRef.current = false;
-          isAutoScrollLockedRef.current = false;
-        }
-      }
-    };
-    const touchEnd = () => {
-      userTouchingRef.current = false;
-    };
-
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    measureScrollState();
-    container.addEventListener('scroll', handleScroll, { passive: true });
-    container.addEventListener('wheel', handleWheel, { passive: true });
-    container.addEventListener('touchstart', touchStart, { passive: true });
-    container.addEventListener('touchmove', touchMove, { passive: true });
-    container.addEventListener('touchend', touchEnd, { passive: true });
-    container.addEventListener('touchcancel', touchEnd, { passive: true });
-    return () => {
-      container.removeEventListener('scroll', handleScroll);
-      container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('touchstart', touchStart);
-      container.removeEventListener('touchmove', touchMove);
-      container.removeEventListener('touchend', touchEnd);
-      container.removeEventListener('touchcancel', touchEnd);
-    };
-  }, [chatId, isInitialView, isLoadingRef, measureScrollState]);
-
-  useEffect(() => {
-    if (!chatId || isInitialView) return;
-    const container = scrollContainerRef.current;
-    const content = contentRef.current;
-    if (!container || !content) return;
-
-    let resizeFrame: number | null = null;
-    const observer = new ResizeObserver(() => {
-      if (resizeFrame !== null) return;
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        const c = scrollContainerRef.current;
-        if (!c) return;
-
-        // Keep pinned to the bottom ONLY when auto-scroll is locked (user has not scrolled up)
-        if (isAutoScrollLockedRef.current) {
-          isProgrammaticScrollingRef.current = true;
-          c.scrollTop = c.scrollHeight;
-          requestAnimationFrame(() => {
-            isProgrammaticScrollingRef.current = false;
-          });
-        }
-        measureScrollState();
-      });
-    });
-    observer.observe(content);
-    return () => {
-      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
-      observer.disconnect();
-    };
-  }, [chatId, isInitialView, measureScrollState]);
+    syncButton();
+  }, [syncButton]);
 
   useEffect(() => () => {
-    if (measurementFrameRef.current !== null) {
-      cancelAnimationFrame(measurementFrameRef.current);
-    }
-    if (programmaticScrollTimerRef.current !== null) {
-      clearTimeout(programmaticScrollTimerRef.current);
-    }
+    if (ownWriteFrameRef.current !== null) cancelAnimationFrame(ownWriteFrameRef.current);
+    if (saveFrameRef.current !== null) cancelAnimationFrame(saveFrameRef.current);
   }, []);
-
-  const scrollToBottom = useCallback(() => {
-    isAutoScrollLockedRef.current = true;
-    isProgrammaticScrollingRef.current = true;
-    if (programmaticScrollTimerRef.current !== null) {
-      clearTimeout(programmaticScrollTimerRef.current);
-    }
-    programmaticScrollTimerRef.current = setTimeout(() => {
-      isProgrammaticScrollingRef.current = false;
-    }, 600);
-
-    const container = scrollContainerRef.current;
-    if (container) {
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-    } else {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-    measureScrollState();
-  }, [measureScrollState]);
 
   return {
     messagesEndRef,

@@ -178,14 +178,13 @@ export default function ChatPage() {
     scrollToBottom,
   } = useChatScroll({
     chatId,
-    isInitialView,
-    isLoadingRef,
-    isLoading,
-    messagesCount: messages.length,
+    hasMessages: messages.length > 0 || Boolean(streamingMessage),
+    isStreaming: isLoading,
   });
   useChatCanvasWidth(scrollContainerRef, columnRef);
   const {
     isLoadingHistory,
+    historySettled,
     sentinelRef,
     conversationRef,
   } = useChatHistoryState({
@@ -310,6 +309,7 @@ export default function ChatPage() {
     isNewChatCreatedRef,
     initialMessageCountRef,
     messagesEndRef,
+    scrollToBottom,
     closeSidebarSurfaces,
     isIncognito,
     researchEnabledRef,
@@ -537,6 +537,7 @@ export default function ChatPage() {
             sentinelRef={sentinelRef}
             messagesEndRef={messagesEndRef}
             isLoadingHistory={isLoadingHistory}
+            isHistoryPending={!historySettled && !isInitialView && Boolean(chatId)}
             displayMessages={displayMessages}
             streamingMessage={streamingMessage}
             initialMessageCount={initialMessageCountRef.current}
