@@ -22,16 +22,35 @@ export interface ChatModelSources {
   selection?: string | null;
   /** The model the in-flight turn is already running on. */
   activeTurnModel?: string | null;
+  /**
+   * The model the newest assistant message actually ran on. This is the only
+   * source that is right on a device with no local state, because the chats
+   * row is not rewritten by every persistence path.
+   */
+  lastMessageModel?: string | null;
   /** The chat's last known model in the in-memory cache. */
   memoryModel?: string | null;
   /** model_id from the sidebar's chat list, which lags a pick until submit. */
   sidebarModel?: string | null;
 }
 
+/** The model the newest assistant message ran on, if it recorded one. */
+export function latestAssistantModel(
+  messages: ReadonlyArray<{ role: string; model?: string | null }>,
+): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role !== 'assistant') continue;
+    if (isRealModelId(message.model)) return message.model;
+  }
+  return undefined;
+}
+
 export function resolveChatModelId(sources: ChatModelSources): string | undefined {
   const ordered = [
     sources.selection,
     sources.activeTurnModel,
+    sources.lastMessageModel,
     sources.memoryModel,
     sources.sidebarModel,
   ];

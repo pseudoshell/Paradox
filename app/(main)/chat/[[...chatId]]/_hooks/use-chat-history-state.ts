@@ -25,7 +25,7 @@ import {
   deleteChatMemoryCache,
 } from '@/lib/chats/memory-cache';
 import type { AttachmentDescriptor } from '@/lib/attachments/types';
-import { resolveChatModelId, shouldAdoptMetadataModel } from '@/lib/chats/model-selection';
+import { latestAssistantModel, resolveChatModelId, shouldAdoptMetadataModel } from '@/lib/chats/model-selection';
 import type { ChatMessage } from '../_lib/types';
 
 // Enough cached rows to paint a full viewport while the authoritative page loads.
@@ -333,6 +333,7 @@ export function useChatHistoryState(options: Options) {
     const sidebarMeta = getSidebarChatMetadata(chatId);
     const validSidebarModel = isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : null;
     const selectedModel = getChatModelSelection(chatId);
+    const usedModel = latestAssistantModel(conversationRef.current);
     if (isRealModelId(selectedModel)) {
       // Someone picked a model for this chat in this browser. Sidebar metadata
       // and the Dexie row can both still hold the model the chat was created
@@ -342,6 +343,15 @@ export function useChatHistoryState(options: Options) {
         setSidebarChatModel(chatId, selectedModel);
       }
       db.chats.update(chatId, { modelMode: selectedModel }).catch(() => {});
+    } else if (usedModel) {
+      // Nothing was picked in this browser, so the chat is on whatever its
+      // last answer ran on. That is what a second device should see too: the
+      // chats row is not rewritten by every persistence path, but each
+      // assistant message records its own model.
+      setSelectedModelId(usedModel);
+      if (validSidebarModel !== usedModel) {
+        setSidebarChatModel(chatId, usedModel);
+      }
     } else {
       if (validSidebarModel) {
         setSelectedModelId(validSidebarModel);
@@ -1055,6 +1065,21 @@ export function useChatHistoryState(options: Options) {
     }
     scrollAnchorRef.current = null;
   }, [messages, scrollContainerRef]);
+
+  // The newest answer is the best evidence of which model a chat is on when
+  // this browser has no pick of its own (fresh install, private window, or a
+  // device that never touched the chat). Freshly loaded history settles it.
+  useEffect(() => {
+    if (!chatId || isIncognito || isLoadingRef.current) return;
+    const usedModel = latestAssistantModel(messages);
+    if (!usedModel) return;
+    const selection = getChatModelSelection(chatId);
+    if (isRealModelId(selection)) return;
+    setSelectedModelId((previous) => (previous === usedModel ? previous : usedModel));
+    if (getSidebarChatMetadata(chatId)?.modelId !== usedModel) {
+      setSidebarChatModel(chatId, usedModel);
+    }
+  }, [chatId, isIncognito, isLoadingRef, messages, setSelectedModelId]);
 
   // Maintain in-memory session cache for active chat conversations
   useEffect(() => {
