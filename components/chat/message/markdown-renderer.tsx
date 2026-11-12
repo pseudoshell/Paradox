@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import { TableWrapper } from '../TableWrapper';
 import { LazyCodeBlock, prefetchCodeBlock } from './code/lazy-code-block';
 import { useKatexPlugins } from './math/use-katex-plugins';
+import { hasMathContent } from './math/math-detection';
 import { GenerativeUIRegistry } from '../generative-ui/registry';
 import { parseGenerativeUIContent } from '@/utils/generative-ui-parser';
 import { groupCitationChildren, MarkdownLink } from './citation-pills';
@@ -128,10 +129,6 @@ interface MessageMarkdownProps {
 
 const REMARK_PLUGINS_BASIC = [remarkGfm];
 const REHYPE_PLUGINS_BASIC: any[] = [];
-
-function hasMathContent(text: string): boolean {
-  return text.includes('$') || text.includes('\\(') || text.includes('\\[');
-}
 
 function hasCodeFence(text: string): boolean {
   return text.includes('```') || text.includes('~~~');

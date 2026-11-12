@@ -1,6 +1,5 @@
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
+import { katexRehypePlugins, katexRemarkPlugins } from './katex-plugin-list';
 
 /**
  * Everything a reply needs to turn `$$…$$` into typeset math: the remark and
@@ -13,6 +12,6 @@ export interface KatexPlugins {
 }
 
 export const katexPlugins: KatexPlugins = {
-  remarkPlugins: [remarkMath],
-  rehypePlugins: [rehypeKatex],
+  remarkPlugins: katexRemarkPlugins,
+  rehypePlugins: katexRehypePlugins,
 };
