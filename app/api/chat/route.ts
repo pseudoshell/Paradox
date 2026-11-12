@@ -12,6 +12,7 @@ import {
   createChatModel,
 } from './_lib/providers';
 import { createChatStreamResponse } from './_lib/stream-response';
+import { maybeReapStaleStreamsInBackground } from '@/lib/streaming/stream-reaper.server';
 import { createStepPruner } from '@/lib/agent-loop/step-pruning';
 import { createTurnDeadline, resolveTurnStepBudget } from '@/lib/agent-loop/turn-budget';
 import { buildChatSystemPrompt } from './_lib/system-prompt';
@@ -258,7 +259,11 @@ export async function POST(req: Request) {
         streamId,
         turnAbortController,
         model,
+        { actorId: security.context.actorId, workspaceId: security.context.workspaceId },
       );
+      // Chat traffic is the cheapest place to notice a generation that died
+      // without cleaning up after itself.
+      maybeReapStaleStreamsInBackground();
     }
 
     const streamCompletionPromise = new Promise<void>((resolve) => {

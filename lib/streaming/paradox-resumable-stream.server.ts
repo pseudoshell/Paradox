@@ -53,6 +53,15 @@ export interface ActiveStreamMetadata {
   streamId: string;
   startedAt: number;
   modelId?: string;
+  /** Who owns the turn, so a sweep can save its work without a request in hand. */
+  actorId?: string;
+  workspaceId?: string;
+}
+
+/** Every active stream in one place, scored by start time, for the sweeper. */
+export function getActiveStreamIndexKey(): string {
+  const prefix = getRedisKeyPrefix();
+  return `{${prefix}:streams}:active`;
 }
 
 const localAbortControllers = new Map<string, AbortController>();
@@ -140,6 +149,60 @@ export async function clearStreamLiveness(
   } catch {}
 }
 
+/**
+ * Leaves the index only when the pointer still names this stream: an older
+ * generation finishing must not remove its successor's entry.
+ */
+export async function removeFromActiveIndex(
+  chatId: string,
+  streamId: string,
+  publisher: { get: (key: string) => Promise<string | null>; zRem: (key: string, member: string) => Promise<unknown> },
+): Promise<void> {
+  try {
+    const raw = await publisher.get(getActiveStreamKey(chatId));
+    if (raw) {
+      const parsed = JSON.parse(raw) as ActiveStreamMetadata;
+      if (parsed?.streamId && parsed.streamId !== streamId) return;
+    }
+    await publisher.zRem(getActiveStreamIndexKey(), chatId);
+  } catch {}
+}
+
+/** Chats whose generation started before `cutoff`, oldest first. */
+export async function listStaleActiveStreams(
+  cutoff: number,
+  limit: number,
+  clients?: RedisStreamClients | null,
+): Promise<string[]> {
+  const resolved = clients ?? (await getRedisStreamClients());
+  if (!resolved) return [];
+  try {
+    return await resolved.publisher.zRangeByScore(
+      getActiveStreamIndexKey(),
+      '-inf',
+      String(cutoff),
+      { LIMIT: { offset: 0, count: limit } },
+    );
+  } catch (err) {
+    console.warn('[Paradox Stream] Failed to list stale streams:', err);
+    return [];
+  }
+}
+
+export async function readStreamBuffer(
+  chatId: string,
+  streamId: string,
+  clients?: RedisStreamClients | null,
+): Promise<string[]> {
+  const resolved = clients ?? (await getRedisStreamClients());
+  if (!resolved) return [];
+  try {
+    return await resolved.publisher.lRange(getStreamBufferKey(chatId, streamId), 0, -1);
+  } catch {
+    return [];
+  }
+}
+
 const CONDITIONAL_EXPIRE_LUA = `
 local cur = redis.call('get', KEYS[1])
 if cur then
@@ -221,6 +284,7 @@ export async function registerActiveStream(
   streamId: string,
   abortController: AbortController,
   modelId?: string,
+  owner?: { actorId?: string; workspaceId?: string },
 ): Promise<() => Promise<void>> {
   const controllerKey = getLocalControllerKey(chatId, streamId);
   localAbortControllers.set(controllerKey, abortController);
@@ -244,6 +308,8 @@ export async function registerActiveStream(
     streamId,
     startedAt: Date.now(),
     ...(modelId ? { modelId } : {}),
+    ...(owner?.actorId ? { actorId: owner.actorId } : {}),
+    ...(owner?.workspaceId ? { workspaceId: owner.workspaceId } : {}),
   };
 
   try {
@@ -270,6 +336,10 @@ export async function registerActiveStream(
   try {
     await publisher.set(activeKey, JSON.stringify(metadata), {
       EX: PARADOX_STREAM_TTL_SECONDS,
+    });
+    await publisher.zAdd(getActiveStreamIndexKey(), {
+      score: metadata.startedAt,
+      value: chatId,
     });
   } catch (err) {
     console.warn('[Paradox Stream] Failed to register active stream pointer:', err);
@@ -306,6 +376,7 @@ export async function registerActiveStream(
 
     // Atomic conditional expire: ONLY set 60s completion TTL if activeKey STILL points to this streamId
     await atomicConditionalExpire(publisher, activeKey, streamId, 60);
+    await removeFromActiveIndex(chatId, streamId, publisher);
   };
 }
 
@@ -427,8 +498,9 @@ export async function abortStreamPublishing(
   streamId: string,
   errorReason = 'The stream was interrupted.',
   sequenceNumber?: number,
+  injectedClients?: RedisStreamClients | null,
 ): Promise<void> {
-  const clients = await getRedisStreamClients();
+  const clients = injectedClients ?? (await getRedisStreamClients());
   if (!clients) return;
 
   const { publisher } = clients;
@@ -450,6 +522,7 @@ export async function abortStreamPublishing(
     await multi.exec();
 
     await atomicConditionalDel(publisher, activeKey, streamId);
+    await publisher.zRem(getActiveStreamIndexKey(), chatId);
   } catch (err) {
     console.warn('[Paradox Stream] Failed to abort stream publishing:', err);
   }

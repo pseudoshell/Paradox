@@ -92,6 +92,9 @@ interface QueuedArtifact {
 }
 
 
+/** One Redis round trip carries every frame produced in this window. */
+const REDIS_PUBLISH_WINDOW_MS = 25;
+
 export function createChatStreamResponse({
   abortSignal,
   result,
@@ -119,6 +122,7 @@ export function createChatStreamResponse({
       let isStreamError = false;
       let redisPublishChain: Promise<void> = Promise.resolve();
       let pendingRedisChunks: { chunk: string; sequenceNumber?: number }[] = [];
+      let redisFlushTimer: ReturnType<typeof setTimeout> | null = null;
       const rawFailureMessage = (error: unknown): string =>
     String((error as { message?: unknown } | null)?.message ?? error ?? '');
 
@@ -140,18 +144,27 @@ export function createChatStreamResponse({
         }
         if (chatId && streamId && !isTemporary && !data.startsWith(':')) {
           pendingRedisChunks.push({ chunk: framedData, sequenceNumber: seq });
-          redisPublishChain = redisPublishChain
-            .then(async () => {
-              if (pendingRedisChunks.length === 0) return;
-              const batch = pendingRedisChunks;
-              pendingRedisChunks = [];
-              await publishStreamChunks(chatId, streamId, batch);
-            })
-            .catch((err) => {
-              console.warn('[Paradox Stream] Error buffering chunk to Redis:', err);
-            });
+          // Coalesce frames into a short window: a model emits hundreds of tiny
+          // deltas a second, and one Redis round trip per delta is latency the
+          // reader pays for and money the bill carries.
+          if (redisFlushTimer === null) {
+            redisFlushTimer = setTimeout(() => {
+              redisFlushTimer = null;
+              redisPublishChain = redisPublishChain.then(flushPendingChunks).catch((err) => {
+                console.warn('[Paradox Stream] Error buffering chunk to Redis:', err);
+              });
+            }, REDIS_PUBLISH_WINDOW_MS);
+          }
         }
       };
+      /** Sends everything buffered in one pipelined write. */
+      const flushPendingChunks = async (): Promise<void> => {
+        if (!chatId || !streamId || pendingRedisChunks.length === 0) return;
+        const batch = pendingRedisChunks;
+        pendingRedisChunks = [];
+        await publishStreamChunks(chatId, streamId, batch);
+      };
+
       const emit = (content: string) => {
         durableOutput?.append(content);
         safeEnqueue(encodeChatStreamContent(content));
@@ -851,6 +864,12 @@ export function createChatStreamResponse({
         isControllerClosed = true;
         if (chatId && streamId && !isTemporary) {
           try {
+            // The tail of the buffer has to land before the closing frame does.
+            if (redisFlushTimer !== null) {
+              clearTimeout(redisFlushTimer);
+              redisFlushTimer = null;
+            }
+            redisPublishChain = redisPublishChain.then(flushPendingChunks).catch(() => undefined);
             await redisPublishChain;
             if (isStreamError) {
               await abortStreamPublishing(
