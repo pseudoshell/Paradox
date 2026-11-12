@@ -14,6 +14,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     isUnloading = true;
   });
+  // A page restored from the back/forward cache is alive again. Without this
+  // the flag stayed set for the rest of the session, and every later stream
+  // error was silently treated as "the page is going away".
+  window.addEventListener('pageshow', () => {
+    isUnloading = false;
+  });
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
     const isAbort =

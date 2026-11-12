@@ -7,6 +7,14 @@ export const PARADOX_STREAM_TTL_SECONDS = process.env.PARADOX_STREAM_TTL_SECONDS
 
 export const DONE_FRAME = 'event: done\ndata: {}\n\n';
 
+/**
+ * How long a stopped turn stays reachable. A stop deletes nothing: the stream
+ * still has to write its final frame and persist the partial answer, and a
+ * reader who reconnects in that window should be able to drain the buffer
+ * instead of landing on a 204. The pointer expires on its own after this.
+ */
+export const STREAM_STOP_GRACE_SECONDS = 60;
+
 export function encodeDoneFrame(
   metadata?: { messageId?: string; position?: number },
   options?: { id?: number | string },
@@ -165,6 +173,27 @@ export async function registerActiveStream(
     startedAt: Date.now(),
     ...(modelId ? { modelId } : {}),
   };
+
+  try {
+    // One generation per chat: a second one would race the first to append the
+    // same turn, and would leave the first impossible to resume. Retire the
+    // previous stream before claiming the pointer.
+    const previous = await publisher.get(activeKey);
+    if (previous) {
+      const parsed = JSON.parse(previous) as ActiveStreamMetadata;
+      if (parsed?.streamId && parsed.streamId !== streamId) {
+        await publisher.publish(
+          controlChannel,
+          JSON.stringify({ action: 'abort', streamId: parsed.streamId }),
+        );
+        console.log(
+          `[Paradox Stream] Superseded active stream ${parsed.streamId} for chat ${chatId}`,
+        );
+      }
+    }
+  } catch (err) {
+    console.warn('[Paradox Stream] Failed to check the previous active stream:', err);
+  }
 
   try {
     await publisher.set(activeKey, JSON.stringify(metadata), {
@@ -386,10 +415,12 @@ export async function stopActiveStream(chatId: string, streamId?: string): Promi
       JSON.stringify({ action: 'abort', ...(streamId ? { streamId } : {}) }),
     );
     const activeKey = getActiveStreamKey(chatId);
-    if (!streamId) {
-      await publisher.del(activeKey);
+    if (streamId) {
+      await atomicConditionalExpire(publisher, activeKey, streamId, STREAM_STOP_GRACE_SECONDS);
     } else {
-      await atomicConditionalDel(publisher, activeKey, streamId);
+      // The caller did not name a stream, so the pointer is expired as it stands
+      // rather than deleted: whatever the buffer holds stays resumable briefly.
+      await publisher.expire(activeKey, STREAM_STOP_GRACE_SECONDS);
     }
     return true;
   } catch (err) {

@@ -21,7 +21,8 @@ import {
   getModelCredentialPreference,
   type ModelCredentialPreference,
 } from '@/lib/credentials/model-credential-preferences';
-import { appendCloudMessage, renameCloudChat, reserveCloudResearchTurn } from '@/lib/chats/client';
+import { renameCloudChat, reserveCloudResearchTurn } from '@/lib/chats/client';
+import { persistSettledTurn } from '@/lib/chat-stream/persist-turn';
 import { cancelCloudRun, streamCloudRunEvents } from '@/lib/runs/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
@@ -90,6 +91,8 @@ export function useChatStreaming({
   const isLoadingRef = useRef(isLoading);
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
+  /** Whether the server acknowledged the last stop; the turn's writer needs to know. */
+  const stopAcceptedRef = useRef(true);
 
   const currentChatIdRef = useRef(chatId);
   useEffect(() => {
@@ -113,14 +116,23 @@ export function useChatStreaming({
 
   const handleStop = useCallback(() => {
     if (chatId) {
-      fetch(`/api/chat/${encodeURIComponent(chatId)}/stop`, { method: 'POST' }).catch((err) => {
-        console.warn('Failed to stop cloud chat stream:', err);
-      });
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
-        sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
-        sessionStorage.removeItem(`paradox:active-turn-user-message:${chatId}`);
-      }
+      // Markers are cleared only once the stop has been accepted: clearing them
+      // first left a running generation with nothing on this device pointing at it.
+      stopAcceptedRef.current = true;
+      fetch(`/api/chat/${encodeURIComponent(chatId)}/stop`, { method: 'POST' })
+        .then((response) => {
+          stopAcceptedRef.current = response.ok;
+        })
+        .catch((err) => {
+          stopAcceptedRef.current = false;
+          console.warn('Failed to stop cloud chat stream:', err);
+        })
+        .finally(() => {
+          if (typeof window === 'undefined') return;
+          sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
+          sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
+          sessionStorage.removeItem(`paradox:active-turn-user-message:${chatId}`);
+        });
     }
     if (activeRunIdRef.current) {
       cancelCloudRun(activeRunIdRef.current).catch((err) => {
@@ -202,6 +214,9 @@ export function useChatStreaming({
 
 
     let accumulatedContent = '';
+    // Files the agent shares arrive as they are produced; the array outlives the
+    // try block so a stop or a failure can still carry them into the message.
+    const streamedAttachments: SharedFileDescriptor[] = [];
     let visibilityChangeHandler: (() => void) | null = null;
     const artifactProjector = isResearch
       ? createDeepResearchArtifactProjector({
@@ -359,9 +374,6 @@ export function useChatStreaming({
         return { ...previous, model: modelId };
       });
 
-      // Files the agent shares arrive as they are produced, so a screenshot
-      // lands in the message while the turn is still writing.
-      const streamedAttachments: SharedFileDescriptor[] = [];
       const handleStreamedAttachment = (attachment: SharedFileDescriptor) => {
         if (!isCurrentAuthGeneration(requestGeneration)) return;
         if (streamedAttachments.some((file) => file.fileId === attachment.fileId)) return;
@@ -540,7 +552,6 @@ export function useChatStreaming({
 
       // 1. Instant UI completion: finalize state immediately so cursor vanishes and action bar reveals with zero delay
       let serverPosition: number | undefined = completionResult?.position;
-      let authoritativeUpdatedAt: string | undefined;
 
       setMessages(previous => {
         const lastMsg = previous[previous.length - 1];
@@ -555,7 +566,7 @@ export function useChatStreaming({
         }];
         if (chatId && !isEphemeral) {
           setChatMemoryCache(chatId, {
-            cloudUpdatedAt: authoritativeUpdatedAt || new Date().toISOString(),
+            cloudUpdatedAt: new Date().toISOString(),
             hasMore: false,
             messages: updated,
             oldestPosition: updated[0]?.position ?? null,
@@ -581,67 +592,17 @@ export function useChatStreaming({
           const finalArtifact = projectArtifact(finalContent, { force: true });
           if (finalArtifact) await persistArtifact(finalArtifact);
 
-          if (finalContent && finalContent.trim().length > 0 && !isResearch && !isEphemeral) {
-            if (!completionResult?.messageId) {
-              try {
-                const cloudResult: any = await appendCloudMessage(chatId, {
-                  role: 'assistant',
-                  content: finalContent,
-                  modelId,
-                  ...(streamedAttachments.length > 0
-                    ? { attachmentDescriptors: [...streamedAttachments] as unknown as Record<string, unknown>[] }
-                    : {}),
-                });
-                if (!isCurrentAuthGeneration(requestGeneration)) return;
-                serverPosition = typeof cloudResult?.message?.position === 'number' ? cloudResult.message.position : undefined;
-                const cloudUpdatedAt = cloudResult?.message?.updatedAt || cloudResult?.message?.createdAt;
-                if (cloudUpdatedAt) {
-                  authoritativeUpdatedAt = String(cloudUpdatedAt);
-                  await db.chats.update(chatId, {
-                    cloudUpdatedAt: authoritativeUpdatedAt,
-                    lastSyncedAt: Date.now(),
-                    updatedAt: Date.now(),
-                    modelMode: modelId,
-                  }).catch(() => {});
-                }
-              } catch (err) {
-                console.warn('Cloud assistant appendMessage failed, cached locally:', err);
-              }
-            }
-          }
-
-          if (!isEphemeral) {
-            await db.chats.update(chatId, { updatedAt: Date.now(), modelMode: modelId }).catch(() => {});
-            try {
-              const existing = await db.messages
-                .where('chatId')
-                .equals(chatId)
-                .reverse()
-                .first();
-              const sharedFiles = streamedAttachments.length > 0 ? [...streamedAttachments] : undefined;
-              if (existing && existing.role === 'assistant' && !existing.content) {
-                await db.messages.update(existing.id!, {
-                  content: finalContent,
-                  model: modelId,
-                  ...(sharedFiles ? { attachments: sharedFiles } : {}),
-                });
-              } else if (
-                !existing ||
-                existing.role !== 'assistant' ||
-                existing.content.trim() !== finalContent.trim()
-              ) {
-                await db.messages.add({
-                  chatId,
-                  content: finalContent,
-                  createdAt: Date.now(),
-                  role: 'assistant',
-                  model: modelId,
-                  ...(sharedFiles ? { attachments: sharedFiles } : {}),
-                });
-              }
-            } catch {
-              // Ignore best-effort cache write errors
-            }
+          if (!isResearch) {
+            const settled = await persistSettledTurn({
+              chatId,
+              content: finalContent,
+              modelId,
+              attachments: streamedAttachments,
+              serverMessageId: completionResult?.messageId,
+              ephemeral: isEphemeral,
+            });
+            if (!isCurrentAuthGeneration(requestGeneration)) return;
+            if (typeof settled.position === 'number') serverPosition = settled.position;
           }
 
           if (history.length === 0 && !isEphemeral) {
@@ -689,15 +650,27 @@ export function useChatStreaming({
           try {
             await persistArtifact(stoppedArtifact);
           } catch {}
-          if (!isCurrentAuthGeneration(requestGeneration) || (currentChatIdRef.current && currentChatIdRef.current !== chatId)) {
-            setStreamingMessage(null);
-            return;
-          }
+        }
+        if (stoppedContent.trim().length > 0) {
           setMessages(previous => [...previous, {
             id: assistantMessageId,
             role: 'assistant',
             content: stoppedContent,
+            model: modelId,
+            ...(streamedAttachments.length > 0 ? { attachments: [...streamedAttachments] } : {}),
           }]);
+          // The stop is also a turn ending: everything that streamed is kept.
+          // If the stop never reached the server, the generation keeps going and
+          // will write the finished answer itself, so this turn writes nothing.
+          if (stopAcceptedRef.current) {
+            void persistSettledTurn({
+              chatId,
+              content: stoppedContent,
+              modelId,
+              attachments: streamedAttachments,
+              ephemeral: isEphemeral,
+            });
+          }
         }
         setStreamingMessage(null);
         console.log('Stream stopped by user');
@@ -737,47 +710,30 @@ export function useChatStreaming({
         setStreamingMessage(null);
         return;
       }
-      if (!isEphemeral) {
-        console.info('[Paradox Stream] Client stream disconnected; background generation continues in Cloud Redis.');
-        setStreamingMessage(null);
+      if (!isCurrentAuthGeneration(requestGeneration)) {
         return;
       }
-      if (isEphemeral) {
-        if (accumulatedContent.trim()) {
-          setMessages(previous => [...previous, {
-            id: assistantMessageId,
-            role: 'assistant',
-            content: accumulatedContent,
-            model: modelId,
-          }]);
-        }
-        setStreamingMessage(null);
-        return;
-      }
+      // Whatever reached the stream is the answer so far: keep it, and let the
+      // error explain why it stopped.
       if (accumulatedContent.trim()) {
-        try {
-          await appendCloudMessage(chatId, { role: 'assistant', content: accumulatedContent, modelId });
-        } catch (err) {
-          console.warn('Cloud assistant appendMessage failed on stream error:', err);
-        }
-        if (!isCurrentAuthGeneration(requestGeneration)) {
-          return;
-        }
         setMessages(previous => [...previous, {
           id: assistantMessageId,
           role: 'assistant',
           content: accumulatedContent,
           model: modelId,
+          ...(streamedAttachments.length > 0 ? { attachments: [...streamedAttachments] } : {}),
         }]);
-        setStreamingMessage(null);
-        await db.chats.update(chatId, { updatedAt: Date.now() });
-      } else {
-        if (!isCurrentAuthGeneration(requestGeneration)) {
-          return;
-        }
-        setStreamingMessage(null);
-        await db.messages.delete(assistantMessageId);
+        void persistSettledTurn({
+          chatId,
+          content: accumulatedContent,
+          modelId,
+          attachments: streamedAttachments,
+          ephemeral: isEphemeral,
+        });
+      } else if (!isEphemeral) {
+        await db.messages.delete(assistantMessageId).catch(() => {});
       }
+      setStreamingMessage(null);
 
     } finally {
       setIsLoadingState(false);

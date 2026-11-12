@@ -5,6 +5,8 @@ export const CHAT_STREAM_PROTOCOL = 'paradox-sse-json-v1';
 
 export type ChatStreamEvent =
   | { type: 'content'; content: string; id?: string | number }
+  /** The whole answer so far, replacing whatever the reader already had. */
+  | { type: 'message'; content: string; id?: string | number }
   | { type: 'artifact'; artifact: ArtifactStreamEvent; id?: string | number }
   | { type: 'attachment'; attachment: SharedFileDescriptor; id?: string | number }
   | { type: 'done'; messageId?: string; position?: number; id?: string | number }
@@ -67,6 +69,19 @@ export function encodeChatStreamContent(
   return `${idPrefix}event: content\ndata: ${JSON.stringify(content)}${FRAME_SEPARATOR}`;
 }
 
+/**
+ * Sends the turn's whole content instead of a delta. A reader that reconnects
+ * after the turn finished cannot know how much of the answer it already holds,
+ * so the server states the truth rather than handing it another prefix.
+ */
+export function encodeChatStreamMessage(
+  content: string,
+  options?: { id?: number | string },
+): string {
+  const idPrefix = options?.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: message\ndata: ${JSON.stringify(content)}${FRAME_SEPARATOR}`;
+}
+
 export function encodeChatStreamArtifact(
   artifact: ArtifactStreamEvent,
   options?: { id?: number | string },
@@ -123,6 +138,10 @@ function parseFrame(frame: string): ChatStreamEvent | null {
   if (eventType === 'content') {
     if (typeof parsed !== 'string') throw new Error('Invalid chat stream content frame');
     return { type: 'content', content: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
+  }
+  if (eventType === 'message') {
+    if (typeof parsed !== 'string') throw new Error('Invalid chat stream message frame');
+    return { type: 'message', content: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
   }
   if (eventType === 'artifact') {
     if (!isArtifactStreamEvent(parsed)) throw new Error('Invalid artifact stream frame');

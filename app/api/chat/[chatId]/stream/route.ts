@@ -9,7 +9,7 @@ import { chatPersistenceService } from '@/lib/chats/service.server';
 import { chatApiErrorResponse } from '@/lib/chats/http.server';
 import {
   CHAT_STREAM_PROTOCOL,
-  encodeChatStreamContent,
+  encodeChatStreamMessage,
 } from '@/lib/streaming/chat-stream-protocol';
 
 export const dynamic = 'force-dynamic';
@@ -62,10 +62,15 @@ export async function GET(
     // 2. If no active stream in Redis, the generation may have finished while the user was refreshing.
     // Fetch the latest messages from Supabase/Postgres to check if the assistant response recently concluded.
     try {
-      const messagesPage = await chatPersistenceService.listMessages({ chatId });
-      const recentAssistantMessage = [...messagesPage.items]
-        .reverse()
-        .find((msg) => msg.role === 'assistant');
+      // The newest message, not the newest of the oldest hundred: a forward
+      // page starts at position 0, so reversing it answered with history.
+      const messagesPage = await chatPersistenceService.listMessages({
+        chatId,
+        direction: 'backward',
+        beforePosition: null,
+        limit: 1,
+      });
+      const recentAssistantMessage = messagesPage.items.find((msg) => msg.role === 'assistant');
 
       if (recentAssistantMessage) {
         const messageAgeMs = Date.now() - new Date(recentAssistantMessage.createdAt).getTime();
@@ -76,8 +81,10 @@ export async function GET(
           const encoder = new TextEncoder();
           const singleTurnStream = new ReadableStream<Uint8Array>({
             start(controller) {
+              // Replace, never append: the reader may already hold a prefix of
+              // this answer from the connection it lost.
               controller.enqueue(
-                encoder.encode(encodeChatStreamContent(recentAssistantMessage.content, { id: contentSeq })),
+                encoder.encode(encodeChatStreamMessage(recentAssistantMessage.content, { id: contentSeq })),
               );
               controller.enqueue(
                 encoder.encode(

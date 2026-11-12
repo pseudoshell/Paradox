@@ -158,6 +158,44 @@ export function createChatStreamResponse({
         safeEnqueue(encodeChatStreamContent(content));
       const emitArtifact = (artifact: ArtifactStreamEvent) =>
         safeEnqueue(encodeChatStreamArtifact(artifact));
+      /**
+       * Writes what the model produced as the assistant message. Every ending
+       * goes through here — completed, stopped, failed — so a turn is saved
+       * once, under the content it actually reached, and a partial answer is
+       * never thrown away. The repository refuses an identical repeat, so a
+       * stop that races the completion cannot double-write the same text.
+       */
+      const persistAssistantTurn = async (
+        content: string,
+        phase: 'completed' | 'interrupted' | 'failed',
+      ): Promise<void> => {
+        if (isTemporary || !isUuidChatId || !actorContext || !chatId) return;
+        const trimmed = content.trim();
+        if (trimmed.length === 0) return;
+
+        try {
+          const command = parseAppendMessageCommand(
+            {
+              chatId,
+              role: 'assistant',
+              content: trimmed,
+              modelId: model ?? undefined,
+              attachmentDescriptors: sharedDescriptors(),
+            },
+            createProductId(),
+          );
+          const saved = await chatMessageRepository.appendMessage(actorContext, command);
+          persistedMessageId = saved.id;
+          persistedPosition = saved.position;
+          await persistSharedFiles(saved.id);
+          console.log(
+            `[CHAT Server] Persisted ${phase} assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
+          );
+        } catch (saveErr) {
+          console.warn(`[CHAT Server] Failed to persist ${phase} assistant message:`, saveErr);
+        }
+      };
+
       const emitAttachment = (attachment: SharedFileDescriptor) => {
         safeEnqueue(encodeChatStreamAttachment(attachment));
         // A capture ends with the picture being shared, which takes its own
@@ -752,31 +790,8 @@ export function createChatStreamResponse({
             console.error('[CHAT] Completion persistence failed:', persistenceError);
             safeEnqueue(encodeChatStreamError('The response completed, but could not be saved.'));
           }
-        } else if (!isTemporary && isUuidChatId && actorContext && durableOutput) {
-          const finalContent = durableOutput.toString().trim();
-          if (finalContent.length > 0) {
-            try {
-              const command = parseAppendMessageCommand(
-                {
-                  chatId,
-                  role: 'assistant',
-                  content: finalContent,
-                  modelId: model ?? undefined,
-                  attachmentDescriptors: sharedDescriptors(),
-                },
-                createProductId(),
-              );
-              const saved = await chatMessageRepository.appendMessage(actorContext, command);
-              persistedMessageId = saved.id;
-              persistedPosition = saved.position;
-              await persistSharedFiles(saved.id);
-              console.log(
-                `[CHAT Server] Persisted completed assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
-              );
-            } catch (saveErr) {
-              console.warn('[CHAT Server] Failed to persist assistant message to cloud:', saveErr);
-            }
-          }
+        } else if (durableOutput) {
+          await persistAssistantTurn(durableOutput.toString(), 'completed');
         }
 
         if (!persistedMessageId && attachments && attachments.list.length > 0 && actorContext) {
@@ -809,31 +824,14 @@ export function createChatStreamResponse({
             safeEnqueue(encodeChatStreamError(describeProviderFailure(rawFailureMessage(error))));
           }
         } else {
-          if (interrupted && !isTemporary && isUuidChatId && actorContext && durableOutput) {
-            const partialContent = durableOutput.toString().trim();
-            if (partialContent.length > 0) {
-              try {
-                const command = parseAppendMessageCommand(
-                  {
-                    chatId,
-                    role: 'assistant',
-                    content: partialContent,
-                    modelId: model ?? undefined,
-                    attachmentDescriptors: sharedDescriptors(),
-                  },
-                  createProductId(),
-                );
-                const saved = await chatMessageRepository.appendMessage(actorContext, command);
-                persistedMessageId = saved.id;
-                persistedPosition = saved.position;
-                await persistSharedFiles(saved.id);
-                console.log(
-                  `[CHAT Server] Persisted interrupted assistant message ${saved.id} (position ${saved.position}) for chat ${chatId}`,
-                );
-              } catch (saveErr) {
-                console.warn('[CHAT Server] Failed to persist interrupted assistant message to cloud:', saveErr);
-              }
-            }
+          // A failed turn is still work the reader watched arrive, so the text
+          // that reached the stream is kept either way; a real failure adds the
+          // error frame on top of it.
+          if (durableOutput) {
+            await persistAssistantTurn(
+              durableOutput.toString(),
+              interrupted ? 'interrupted' : 'failed',
+            );
           }
           if (!interrupted) {
             try {
