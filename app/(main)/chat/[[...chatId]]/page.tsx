@@ -241,7 +241,9 @@ export default function ChatPage() {
   const handleModelSelect = useCallback((newModelId: string) => {
     setSelectedModelId(newModelId);
     if (typeof window !== 'undefined' && chatId) {
-      window.sessionStorage.setItem(`paradox:selected-model:${chatId}`, newModelId);
+      // Records the pick everywhere that can answer "which model is this chat
+      // on": the session and durable selection, the sidebar entry, the chat's
+      // memory entry, and Dexie.
       setSidebarChatModel(chatId, newModelId);
     }
   }, [chatId]);

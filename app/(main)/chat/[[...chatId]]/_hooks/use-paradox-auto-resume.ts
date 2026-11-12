@@ -14,7 +14,7 @@ import {
   resumeRetryDelayMs,
 } from '@/lib/streaming/resume-policy';
 import { persistSettledTurn } from '@/lib/chat-stream/persist-turn';
-import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { setChatMemoryCache, setSidebarChatModel } from '@/lib/chats/memory-cache';
 import { reconcileActiveUserMessage, readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
 import { isPageUnloading } from '@/lib/client-unload';
 import { ensureArtifactReferences } from '@/lib/artifacts/reference';
@@ -380,7 +380,7 @@ export function useParadoxAutoResume({
       setIsLoadingState(false);
       clearSessionMarkers();
       if (streamModel && typeof window !== 'undefined') {
-        sessionStorage.setItem(`paradox:selected-model:${chatId}`, streamModel);
+        setSidebarChatModel(chatId, streamModel);
       }
 
       await persistSettledTurn({

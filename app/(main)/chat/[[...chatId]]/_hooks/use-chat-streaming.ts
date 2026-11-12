@@ -29,7 +29,7 @@ import {
 } from '@/lib/streaming/resume-policy';
 import { persistSettledTurn } from '@/lib/chat-stream/persist-turn';
 import { cancelCloudRun, streamCloudRunEvents } from '@/lib/runs/client';
-import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { setChatMemoryCache, setSidebarChatModel } from '@/lib/chats/memory-cache';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 
 import type { SharedFileDescriptor } from '@/lib/sandbox/attachments';
@@ -648,7 +648,9 @@ export function useChatStreaming({
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-user-message:${chatId}`);
-        sessionStorage.setItem(`paradox:selected-model:${chatId}`, modelId);
+        // The turn just ran on this model; that settles which model the chat is
+        // on, in the same places a manual pick would record it.
+        setSidebarChatModel(chatId, modelId);
       }
 
       // 2. Asynchronous background persistence — never blocks UI responsiveness

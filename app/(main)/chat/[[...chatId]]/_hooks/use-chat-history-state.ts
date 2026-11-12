@@ -17,11 +17,15 @@ import {
   getChatMemoryCache,
   getFreshChatMemory,
   isChatHistoryCompleteAndFresh,
+  getChatModelId,
+  getChatModelSelection,
   getSidebarChatMetadata,
   setChatMemoryCache,
+  setSidebarChatModel,
   deleteChatMemoryCache,
 } from '@/lib/chats/memory-cache';
 import type { AttachmentDescriptor } from '@/lib/attachments/types';
+import { resolveChatModelId, shouldAdoptMetadataModel } from '@/lib/chats/model-selection';
 import type { ChatMessage } from '../_lib/types';
 
 // Enough cached rows to paint a full viewport while the authoritative page loads.
@@ -216,8 +220,7 @@ export function useChatHistoryState(options: Options) {
     const freshMem = getFreshChatMemory(chatId);
     if (freshMem) {
       const sidebarMeta = getSidebarChatMetadata(chatId);
-      const targetModel = (isRealModelId(freshMem.modelId) ? freshMem.modelId : undefined) ||
-        (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined);
+      const targetModel = getChatModelId(chatId);
       if (targetModel) {
         setSelectedModelId(targetModel);
       }
@@ -329,18 +332,30 @@ export function useChatHistoryState(options: Options) {
     // Only check local Dexie cache if the chat is not already displayed from RAM
     const sidebarMeta = getSidebarChatMetadata(chatId);
     const validSidebarModel = isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : null;
-    if (validSidebarModel) {
-      setSelectedModelId(validSidebarModel);
-    }
-    db.chats.get(chatId).then((c) => {
-      const validDexieModel = isRealModelId(c?.modelMode) ? c.modelMode : null;
-      if (validDexieModel) {
-        setSelectedModelId(validDexieModel);
-      } else if (validSidebarModel && c) {
-        // Self-heal corrupted Dexie record:
-        db.chats.update(chatId, { modelMode: validSidebarModel }).catch(() => {});
+    const selectedModel = getChatModelSelection(chatId);
+    if (isRealModelId(selectedModel)) {
+      // Someone picked a model for this chat in this browser. Sidebar metadata
+      // and the Dexie row can both still hold the model the chat was created
+      // with, so they get brought up to the pick instead of overwriting it.
+      setSelectedModelId(selectedModel);
+      if (validSidebarModel !== selectedModel) {
+        setSidebarChatModel(chatId, selectedModel);
       }
-    }).catch(() => {});
+      db.chats.update(chatId, { modelMode: selectedModel }).catch(() => {});
+    } else {
+      if (validSidebarModel) {
+        setSelectedModelId(validSidebarModel);
+      }
+      db.chats.get(chatId).then((c) => {
+        const validDexieModel = isRealModelId(c?.modelMode) ? c.modelMode : null;
+        if (validDexieModel && shouldAdoptMetadataModel(getChatModelSelection(chatId), validDexieModel)) {
+          setSelectedModelId(validDexieModel);
+        } else if (validSidebarModel && c) {
+          // Self-heal corrupted Dexie record:
+          db.chats.update(chatId, { modelMode: validSidebarModel }).catch(() => {});
+        }
+      }).catch(() => {});
+    }
 
     if (isLoadingHistoryRef.current) {
       db.chats.get(chatId).then((localChat) => {
@@ -754,10 +769,11 @@ export function useChatHistoryState(options: Options) {
               if (!isCurrentAuthGeneration(requestGeneration)) return;
               const existingChat = await db.chats.get(chatId);
               if (!isCurrentAuthGeneration(requestGeneration)) return;
-              const resolvedModel =
-                (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
-                (isRealModelId(existingChat?.modelMode) ? existingChat.modelMode : undefined) ||
-                'sonar';
+              const resolvedModel = resolveChatModelId({
+                selection: getChatModelSelection(chatId),
+                memoryModel: existingChat?.modelMode,
+                sidebarModel: sidebarMeta?.modelId,
+              }) ?? 'sonar';
 
               await db.chats.put({
                 ...(existingChat ?? {}),
@@ -775,10 +791,11 @@ export function useChatHistoryState(options: Options) {
           } else {
             db.chats.get(chatId).then((existingChat) => {
               if (!isCurrentAuthGeneration(requestGeneration)) return;
-              const resolvedModel =
-                (isRealModelId(sidebarMeta?.modelId) ? sidebarMeta.modelId : undefined) ||
-                (isRealModelId(existingChat?.modelMode) ? existingChat.modelMode : undefined) ||
-                'sonar';
+              const resolvedModel = resolveChatModelId({
+                selection: getChatModelSelection(chatId),
+                memoryModel: existingChat?.modelMode,
+                sidebarModel: sidebarMeta?.modelId,
+              }) ?? 'sonar';
 
               return db.chats.put({
                 ...(existingChat ?? {}),

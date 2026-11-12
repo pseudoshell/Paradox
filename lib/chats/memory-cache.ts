@@ -1,7 +1,9 @@
 import type { ChatMessage } from '@/app/(main)/chat/[[...chatId]]/_lib/types';
 import type { SidebarChatSession } from '@/components/chat/sidebar/types';
+import Dexie from 'dexie';
 import { db } from '@/lib/db';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
+import { resolveChatModelId } from './model-selection';
 
 export interface CachedChatState {
   cloudUpdatedAt?: string;
@@ -28,10 +30,11 @@ export function setChatMemoryCache(chatId: string, state: CachedChatState) {
   const isRealModel = (val?: string) =>
     Boolean(val && val !== 'chat' && val !== 'search' && val !== 'research');
 
-  const resolvedModelId =
-    (isRealModel(state.modelId) ? state.modelId : undefined) ||
-    (isRealModel(existing?.modelId) ? existing?.modelId : undefined) ||
-    (isRealModel(sidebarMeta?.modelId) ? sidebarMeta?.modelId : undefined);
+  const resolvedModelId = resolveChatModelId({
+    selection: getChatModelSelection(chatId),
+    memoryModel: state.modelId ?? existing?.modelId,
+    sidebarModel: sidebarMeta?.modelId,
+  });
 
   // Slim in-memory messages so massive base64 strings never bloat client RAM
   const sanitizedMessages = state.messages.map((m) => {
@@ -61,18 +64,63 @@ export function setChatMemoryCache(chatId: string, state: CachedChatState) {
   });
 }
 
-export function getChatModelId(chatId: string): string | undefined {
-  if (typeof window !== 'undefined') {
-    const userSelected = window.sessionStorage.getItem(`paradox:selected-model:${chatId}`);
-    if (userSelected && userSelected !== 'chat') return userSelected;
-    const activeTurnModel = window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`);
-    if (activeTurnModel && activeTurnModel !== 'chat') return activeTurnModel;
+const MODEL_SELECTION_KEY_PREFIX = 'paradox:selected-model:';
+
+function modelSelectionKey(chatId: string): string {
+  return `${MODEL_SELECTION_KEY_PREFIX}${chatId}`;
+}
+
+/**
+ * A pick has to outlive the tab that made it: a reload, a second tab, and a
+ * return to the chat all have to come back on the same model, and the server
+ * only learns about it on the next submission.
+ */
+export function rememberChatModelSelection(chatId: string, modelId: string): void {
+  if (typeof window === 'undefined' || !chatId || !modelId) return;
+  try {
+    window.sessionStorage.setItem(modelSelectionKey(chatId), modelId);
+    window.localStorage.setItem(modelSelectionKey(chatId), modelId);
+  } catch {
+    // Storage can be full or blocked; metadata still resolves something.
   }
-  const mem = chatMemoryCache.get(chatId);
-  if (mem?.modelId && mem.modelId !== 'chat') return mem.modelId;
-  const sidebarMeta = getSidebarChatMetadata(chatId);
-  if (sidebarMeta?.modelId && sidebarMeta.modelId !== 'chat') return sidebarMeta.modelId;
+}
+
+export function getChatModelSelection(chatId: string): string | undefined {
+  if (typeof window === 'undefined' || !chatId) return undefined;
+  try {
+    const fromSession = window.sessionStorage.getItem(modelSelectionKey(chatId));
+    if (fromSession) return fromSession;
+    const fromLocal = window.localStorage.getItem(modelSelectionKey(chatId));
+    if (fromLocal) {
+      window.sessionStorage.setItem(modelSelectionKey(chatId), fromLocal);
+      return fromLocal;
+    }
+  } catch {
+    // Ignore storage errors.
+  }
   return undefined;
+}
+
+export function clearChatModelSelection(chatId: string): void {
+  if (typeof window === 'undefined' || !chatId) return;
+  try {
+    window.sessionStorage.removeItem(modelSelectionKey(chatId));
+    window.localStorage.removeItem(modelSelectionKey(chatId));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function getChatModelId(chatId: string): string | undefined {
+  const activeTurnModel = typeof window !== 'undefined'
+    ? window.sessionStorage.getItem(`paradox:active-turn-model:${chatId}`)
+    : undefined;
+  return resolveChatModelId({
+    selection: getChatModelSelection(chatId),
+    activeTurnModel,
+    memoryModel: chatMemoryCache.get(chatId)?.modelId,
+    sidebarModel: getSidebarChatMetadata(chatId)?.modelId,
+  });
 }
 
 export function getChatMemoryCache(chatId: string): CachedChatState | undefined {
@@ -87,6 +135,7 @@ export function getChatMemoryCache(chatId: string): CachedChatState | undefined 
 
 export function deleteChatMemoryCache(chatId: string) {
   chatMemoryCache.delete(chatId);
+  clearChatModelSelection(chatId);
 }
 
 export function getSidebarChatMetadata(chatId: string): SidebarChatSession | null {
@@ -117,7 +166,18 @@ export function getSidebarChatMetadata(chatId: string): SidebarChatSession | nul
  * submission; this only keeps the browser from contradicting it in between.
  */
 export function setSidebarChatModel(chatId: string, modelId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !chatId || !modelId) return;
+
+  // Record the pick where it cannot be lost first: the sidebar cache is only
+  // one of the places that answers "which model is this chat on", and on a
+  // fresh tab it may not exist yet.
+  rememberChatModelSelection(chatId, modelId);
+  const cached = chatMemoryCache.get(chatId);
+  if (cached && cached.modelId !== modelId) {
+    chatMemoryCache.set(chatId, { ...cached, modelId });
+  }
+  db.chats.update(chatId, { modelMode: modelId }).catch(() => {});
+
   try {
     const activeUserId = localStorage.getItem('paradox:active-user-id');
     const cacheKey = activeUserId ? `paradox:sidebar-chats:${activeUserId}` : 'paradox:sidebar-chats-cache';
@@ -135,11 +195,7 @@ export function setSidebarChatModel(chatId: string, modelId: string): void {
     if (!changed) return;
     sessionStorage.setItem(cacheKey, JSON.stringify({ ...parsed, chats }));
   } catch {
-    // Ignore storage errors: the server value still wins on the next load.
-  }
-  const cached = chatMemoryCache.get(chatId);
-  if (cached && cached.modelId !== modelId) {
-    chatMemoryCache.set(chatId, { ...cached, modelId });
+    // Ignore storage errors: the selection above is what the UI reads first.
   }
 }
 
@@ -242,6 +298,9 @@ export function getFreshChatMemory(chatId: string): CachedChatState | null {
   return mem;
 }
 
+// Prewarming only needs enough rows to fill a viewport.
+const CACHED_PREWARM_LIMIT = 40;
+
 let prewarmScheduled = false;
 
 export function prewarmChatMemoryCache(chatIds: string[]) {
@@ -255,10 +314,16 @@ export function prewarmChatMemoryCache(chatIds: string[]) {
       for (const cid of unprimed) {
         if (!isCurrentAuthGeneration(requestGeneration)) return;
         if (chatMemoryCache.has(cid)) continue;
-        const [chatRecord, msgs] = await Promise.all([
+        const [chatRecord, recent] = await Promise.all([
           db.chats.get(cid),
-          db.messages.where('chatId').equals(cid).sortBy('createdAt'),
+          db.messages
+            .where('[chatId+createdAt]')
+            .between([cid, Dexie.minKey], [cid, Dexie.maxKey])
+            .reverse()
+            .limit(CACHED_PREWARM_LIMIT)
+            .toArray(),
         ]);
+        const msgs = recent.reverse();
         if (!isCurrentAuthGeneration(requestGeneration)) return;
         if (msgs.length > 0 && !chatMemoryCache.has(cid)) {
           const mapped: ChatMessage[] = msgs.map((m, idx) => ({
@@ -276,15 +341,16 @@ export function prewarmChatMemoryCache(chatIds: string[]) {
           // Never cache query-only pills or stale/incomplete threads into RAM!
           if (isChatHistoryCompleteAndFresh(cid, mapped, chatRecord?.cloudUpdatedAt)) {
             const sidebarMeta = getSidebarChatMetadata(cid);
-            const isRealModel = (val?: string) =>
-              Boolean(val && val !== 'chat' && val !== 'search' && val !== 'research');
-            const resolvedModelId =
-              (isRealModel(sidebarMeta?.modelId) ? sidebarMeta?.modelId : undefined) ||
-              (isRealModel(chatRecord?.modelMode) ? chatRecord?.modelMode : undefined);
+            const resolvedModelId = resolveChatModelId({
+              selection: getChatModelSelection(cid),
+              memoryModel: chatRecord?.modelMode,
+              sidebarModel: sidebarMeta?.modelId,
+            });
 
-            // Self-heal Dexie if it was previously corrupted with 'chat' or an invalid mode string
-            if (sidebarMeta?.modelId && isRealModel(sidebarMeta.modelId) && !isRealModel(chatRecord?.modelMode)) {
-              db.chats.update(cid, { modelMode: sidebarMeta.modelId }).catch(() => {});
+            // Self-heal Dexie when it was corrupted with a mode string or is
+            // behind a pick; the resolved model is the most trustworthy one.
+            if (resolvedModelId && resolvedModelId !== chatRecord?.modelMode) {
+              db.chats.update(cid, { modelMode: resolvedModelId }).catch(() => {});
             }
 
             setChatMemoryCache(cid, {
