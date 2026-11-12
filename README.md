@@ -8,12 +8,12 @@
   An AI workspace for long-horizon work — chat, research, documents, and connected apps.
 </p>
 
-Paradox is one place to ask a question, hand over a task that runs for minutes rather than seconds, or point an agent at your tools and let it work. You pick the model, it picks up the web, your files, and your apps, and the work comes back as an answer, a document, or a report you can open and share.
+Paradox is one place to ask a question, hand over a task that runs for hours, or point an agent at your tools and let it work. You pick the model, it picks up the web, your files, and your apps, and the work comes back as an answer, a document, or a report you can open and share.
 
 ## What it does
 
 - **Ask anything.** Conversation across several model providers, with the model you want on each chat.
-- **Long-horizon tasks.** A single request can plan, search, read pages, run commands, and write a report over many minutes. Start it, move on, come back — the work keeps going and the result is waiting.
+- **Long-horizon tasks.** A single request can plan, search, read pages, run commands, and write a report over hours. Start it, close the laptop, come back — the work keeps going and the result is waiting.
 - **Deep Research.** A question becomes a plan — search, read, map a site, gather, synthesize — executed step by step into a cited report, with a timeline you can open to see what was read and why.
 - **Web-grounded answers.** Live search with inline citations, page reads, screenshots, and source groups you can open beside the answer.
 - **Documents.** Answers and research can become artifacts you refine over the conversation, then export to Markdown, PDF, or DOCX.
