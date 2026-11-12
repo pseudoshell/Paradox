@@ -41,6 +41,10 @@ export const streamChatContent = async (
   streamOptions?: {
     /** A file the agent shared on its computer, ready to show mid-turn. */
     onAttachmentEvent?: (attachment: SharedFileDescriptor) => void;
+    /** The whole answer so far, when the server restates it instead of a delta. */
+    onReplaceEvent?: (content: string) => void;
+    /** The last frame the reader applied, so a reconnect can pick up from there. */
+    onSequence?: (sequence: number) => void;
   },
 ) => {
   const endpoint = researchEnabled ? '/api/chat/research' : '/api/chat';
@@ -101,8 +105,11 @@ export const streamChatContent = async (
   let serverCompletion: { messageId?: string; position?: number } | undefined;
   let isStreamDone = false;
   const dispatchEvent = (event: ChatStreamEvent) => {
+    if (typeof event.id === 'number') streamOptions?.onSequence?.(event.id);
     if (event.type === 'content') {
       onToken(event.content);
+    } else if (event.type === 'message') {
+      streamOptions?.onReplaceEvent?.(event.content);
     } else if (event.type === 'artifact') {
       onArtifactEvent?.(event.artifact);
     } else if (event.type === 'attachment') {
@@ -181,4 +188,97 @@ export const streamChatContent = async (
 
 
   return serverCompletion;
+};
+
+export interface ResumeChatStreamCallbacks {
+  onToken: (token: string) => void;
+  onReplace?: (content: string) => void;
+  onAttachment?: (attachment: SharedFileDescriptor) => void;
+  onArtifact?: (event: ArtifactStreamEvent) => void;
+  onSequence?: (sequence: number) => void;
+}
+
+/**
+ * Reattaches to a turn that is already generating, replaying from the last
+ * frame this client applied. Shares the wire format with the primary stream,
+ * so callers can hand it the same callbacks and keep one accumulator.
+ */
+export const resumeChatStream = async (
+  chatId: string,
+  afterSequence: number,
+  callbacks: ResumeChatStreamCallbacks,
+  signal?: AbortSignal,
+): Promise<{ messageId?: string; position?: number } | undefined> => {
+  const cursor = afterSequence >= 0 ? `?afterSequence=${afterSequence}` : '';
+  const response = await fetch(`/api/chat/${encodeURIComponent(chatId)}/stream${cursor}`, {
+    method: 'GET',
+    headers: {
+      Accept: 'text/event-stream',
+      ...(afterSequence >= 0 ? { 'Last-Event-ID': String(afterSequence) } : {}),
+    },
+    signal,
+  });
+
+  if (response.status === 204) return undefined;
+  if (!response.ok) {
+    const httpError = new Error(`Resume failed: ${response.statusText}`);
+    (httpError as any).isHttpError = true;
+    throw httpError;
+  }
+  if (response.headers.get('X-Paradox-Stream-Protocol') !== CHAT_STREAM_PROTOCOL || !response.body) {
+    throw new Error('Unsupported chat stream protocol');
+  }
+
+  const reader = response.body.getReader();
+  const textDecoder = new TextDecoder();
+  const streamDecoder = new ChatStreamDecoder();
+  let completion: { messageId?: string; position?: number } | undefined;
+  let finished = false;
+
+  const dispatch = (event: ChatStreamEvent) => {
+    if (typeof event.id === 'number') callbacks.onSequence?.(event.id);
+    if (event.type === 'content') callbacks.onToken(event.content);
+    else if (event.type === 'message') callbacks.onReplace?.(event.content);
+    else if (event.type === 'attachment') callbacks.onAttachment?.(event.attachment);
+    else if (event.type === 'artifact') callbacks.onArtifact?.(event.artifact);
+    else if (event.type === 'done') {
+      completion = { messageId: event.messageId, position: event.position };
+      finished = true;
+    } else if (event.type === 'error') {
+      const streamErr = new Error(event.error);
+      (streamErr as any).isStreamError = true;
+      throw streamErr;
+    }
+  };
+
+  const readWithTimeout = (): Promise<ReadableStreamReadResult<Uint8Array>> => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reader.cancel().catch(() => {});
+      reject(new Error('Stream read timeout — connection may have been dropped'));
+    }, READ_TIMEOUT_MS);
+    reader.read().then(
+      result => { clearTimeout(timer); resolve(result); },
+      error => { clearTimeout(timer); reject(error); },
+    );
+  });
+
+  try {
+    while (!finished) {
+      if (signal?.aborted) throw new Error('Aborted');
+      const { done, value } = await readWithTimeout();
+      if (done) {
+        for (const event of streamDecoder.push(textDecoder.decode())) dispatch(event);
+        for (const event of streamDecoder.finish()) dispatch(event);
+        break;
+      }
+      for (const event of streamDecoder.push(textDecoder.decode(value, { stream: true }))) {
+        dispatch(event);
+        if (finished) break;
+      }
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+
+  return completion;
 };

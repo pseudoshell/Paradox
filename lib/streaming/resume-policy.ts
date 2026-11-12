@@ -10,6 +10,13 @@
 /** Attempts per mount, first try included. */
 export const RESUME_MAX_ATTEMPTS = 4;
 
+/**
+ * How long a reattached stream may go without a single frame before it is
+ * treated as a dead socket. The server pings every 15s while it is alive, so
+ * silence this long means the connection is not carrying anything.
+ */
+export const RESUME_SILENCE_LIMIT_MS = 45_000;
+
 const BASE_DELAY_MS = 750;
 const MAX_DELAY_MS = 8_000;
 
@@ -32,5 +39,5 @@ export function isRetryableResumeFailure(error: unknown): boolean {
   if (name === 'AbortError') return false;
 
   const message = String((error as { message?: unknown })?.message ?? '');
-  return /network|failed to fetch|load failed|terminated|socket|econn|other side closed/i.test(message);
+  return /network|failed to fetch|load failed|terminated|socket|econn|other side closed|timeout|dropped|disconnected/i.test(message);
 }

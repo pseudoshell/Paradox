@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { isActionableFailureMessage } from '@/lib/providers/provider-failures';
-import { streamChatContent } from '@/lib/chat-client';
+import { resumeChatStream, streamChatContent } from '@/lib/chat-client';
 import { isPageUnloading } from '@/lib/client-unload';
 import { db } from '@/lib/db';
 import { MODELS_REGISTRY } from '@/lib/models';
@@ -22,6 +22,11 @@ import {
   type ModelCredentialPreference,
 } from '@/lib/credentials/model-credential-preferences';
 import { renameCloudChat, reserveCloudResearchTurn } from '@/lib/chats/client';
+import {
+  RESUME_MAX_ATTEMPTS,
+  isRetryableResumeFailure,
+  resumeRetryDelayMs,
+} from '@/lib/streaming/resume-policy';
 import { persistSettledTurn } from '@/lib/chat-stream/persist-turn';
 import { cancelCloudRun, streamCloudRunEvents } from '@/lib/runs/client';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
@@ -490,42 +495,103 @@ export function useChatStreaming({
           }
         }
       } else {
-        completionResult = await streamChatContent(
+        const handleArtifact = (event: Parameters<typeof documentProjector.handle>[0]) => {
+          documentProjector.handle(event);
+          if (event.type !== 'start') return;
+          streamedArtifactIds.add(event.artifactId);
+          accumulatedContent = ensureArtifactReferences(
+            accumulatedContent,
+            streamedArtifactIds,
+          );
+          pendingFlush = true;
+          scheduleFlush();
+        };
+
+        const appendToken = (token: string) => {
+          accumulatedContent += token;
+          if (
+            accumulatedContent.includes('</think>') &&
+            thinkingDuration === 0
+          ) {
+            thinkingDuration = (Date.now() - thinkingStartTime) / 1000;
+          }
+          pendingFlush = true;
+          scheduleFlush();
+        };
+
+        // The turn belongs to the server once it starts; a dropped socket is a
+        // transport problem, so the client reattaches from its last frame rather
+        // than giving up on an answer that is still being written.
+        let lastSequence = -1;
+        const applyReplacement = (content: string) => {
+          accumulatedContent = content;
+          pendingFlush = true;
+          scheduleFlush();
+        };
+
+        const openPrimary = () => streamChatContent(
           payload,
           modelId,
           modelCredentialPreference,
 
           isResearch,
-          (token) => {
-            accumulatedContent += token;
-            if (
-              accumulatedContent.includes('</think>') &&
-              thinkingDuration === 0
-            ) {
-              thinkingDuration = (Date.now() - thinkingStartTime) / 1000;
-            }
-            pendingFlush = true;
-            scheduleFlush();
-          },
+          appendToken,
           selectedConnectorIds,
           controller.signal,
-          (event) => {
-            documentProjector.handle(event);
-            if (event.type !== 'start') return;
-            streamedArtifactIds.add(event.artifactId);
-            accumulatedContent = ensureArtifactReferences(
-              accumulatedContent,
-              streamedArtifactIds,
-            );
-            pendingFlush = true;
-            scheduleFlush();
-          },
+          handleArtifact,
           artifactContext,
           undefined,
           isEphemeral,
           chatId,
-          { onAttachmentEvent: handleStreamedAttachment },
+          {
+            onAttachmentEvent: handleStreamedAttachment,
+            onReplaceEvent: applyReplacement,
+            onSequence: (sequence: number) => {
+              lastSequence = Math.max(lastSequence, sequence);
+            },
+          },
         );
+
+        const reattach = async () => {
+          let completion: { messageId?: string; position?: number } | undefined;
+          for (let attempt = 0; attempt < RESUME_MAX_ATTEMPTS; attempt += 1) {
+            if (controller.signal.aborted) break;
+            try {
+              completion = await resumeChatStream(
+                chatId!,
+                lastSequence,
+                {
+                  onToken: appendToken,
+                  onReplace: applyReplacement,
+                  onAttachment: handleStreamedAttachment,
+                  onArtifact: handleArtifact,
+                  onSequence: (sequence: number) => {
+                    lastSequence = Math.max(lastSequence, sequence);
+                  },
+                },
+                controller.signal,
+              );
+              break;
+            } catch (error) {
+              if (controller.signal.aborted || !isRetryableResumeFailure(error)) throw error;
+              await new Promise(resolve => setTimeout(resolve, resumeRetryDelayMs(attempt)));
+            }
+          }
+          return completion;
+        };
+
+        try {
+          completionResult = await openPrimary();
+        } catch (error) {
+          const canReattach = !controller.signal.aborted
+            && !isResearch
+            && !isEphemeral
+            && Boolean(chatId)
+            && isRetryableResumeFailure(error);
+          if (!canReattach) throw error;
+          console.info('[Paradox Stream] Live connection dropped; reattaching to the running turn.');
+          completionResult = await reattach();
+        }
       }
 
       if (visibilityChangeHandler) {

@@ -1,5 +1,10 @@
 import { getRedisStreamClients } from './redis-stream-client.server.ts';
-import { CHAT_STREAM_PROTOCOL, encodeChatStreamError } from './chat-stream-protocol.ts';
+import type { RedisStreamClients } from './redis-stream-client.server.ts';
+import {
+  CHAT_STREAM_PROTOCOL,
+  encodeChatStreamError,
+  encodeChatStreamPing,
+} from './chat-stream-protocol.ts';
 
 export const PARADOX_STREAM_TTL_SECONDS = process.env.PARADOX_STREAM_TTL_SECONDS
   ? parseInt(process.env.PARADOX_STREAM_TTL_SECONDS, 10)
@@ -14,6 +19,18 @@ export const DONE_FRAME = 'event: done\ndata: {}\n\n';
  * instead of landing on a 204. The pointer expires on its own after this.
  */
 export const STREAM_STOP_GRACE_SECONDS = 60;
+
+/**
+ * How long a generation's liveness mark survives without being refreshed. The
+ * generator touches it on every publish and every heartbeat, so a mark that has
+ * expired means the process behind the stream is gone — the difference between
+ * "the model is thinking" and "nobody is home", which the buffer alone cannot
+ * tell you.
+ */
+export const STREAM_LIVENESS_TTL_SECONDS = 45;
+const LIVENESS_TOUCH_INTERVAL_MS = 10_000;
+
+const livenessTouchMap = new Map<string, number>();
 
 export function encodeDoneFrame(
   metadata?: { messageId?: string; position?: number },
@@ -58,6 +75,11 @@ export function getStreamBufferKey(chatId: string, streamId: string): string {
   return `{${prefix}:chat:${chatId}}:stream:${streamId}:chunks`;
 }
 
+export function getStreamLivenessKey(chatId: string, streamId: string): string {
+  const prefix = getRedisKeyPrefix();
+  return `{${prefix}:chat:${chatId}}:stream:${streamId}:alive`;
+}
+
 export function getStreamPubSubKey(chatId: string, streamId: string): string {
   const prefix = getRedisKeyPrefix();
   return `{${prefix}:chat:${chatId}}:stream:${streamId}:pubsub`;
@@ -66,6 +88,56 @@ export function getStreamPubSubKey(chatId: string, streamId: string): string {
 export function getControlChannelKey(chatId: string): string {
   const prefix = getRedisKeyPrefix();
   return `{${prefix}:chat:${chatId}}:control`;
+}
+
+/**
+ * Marks the generation alive. Throttled: a token stream publishes many batches a
+ * second and the mark only needs to beat its own TTL.
+ */
+export async function touchStreamLiveness(
+  chatId: string,
+  streamId: string,
+  clients?: RedisStreamClients | null,
+): Promise<void> {
+  const key = getStreamLivenessKey(chatId, streamId);
+  const now = Date.now();
+  const last = livenessTouchMap.get(key) ?? 0;
+  if (now - last < LIVENESS_TOUCH_INTERVAL_MS) return;
+  livenessTouchMap.set(key, now);
+
+  const resolved = clients ?? (await getRedisStreamClients());
+  if (!resolved) return;
+  try {
+    await resolved.publisher.set(key, String(now), { EX: STREAM_LIVENESS_TTL_SECONDS });
+  } catch (err) {
+    console.warn('[Paradox Stream] Failed to touch stream liveness:', err);
+  }
+}
+
+export async function isStreamAlive(
+  chatId: string,
+  streamId: string,
+  clients?: RedisStreamClients | null,
+): Promise<boolean> {
+  const resolved = clients ?? (await getRedisStreamClients());
+  if (!resolved) return false;
+  try {
+    const mark = await resolved.publisher.get(getStreamLivenessKey(chatId, streamId));
+    return Boolean(mark);
+  } catch {
+    return false;
+  }
+}
+
+export async function clearStreamLiveness(
+  chatId: string,
+  streamId: string,
+  publisher: { del: (key: string) => Promise<unknown> },
+): Promise<void> {
+  livenessTouchMap.delete(getStreamLivenessKey(chatId, streamId));
+  try {
+    await publisher.del(getStreamLivenessKey(chatId, streamId));
+  } catch {}
 }
 
 const CONDITIONAL_EXPIRE_LUA = `
@@ -265,6 +337,8 @@ export async function publishStreamChunks(
   const clients = await getRedisStreamClients();
   if (!clients) return;
 
+  await touchStreamLiveness(chatId, streamId, clients);
+
   const { publisher } = clients;
   const bufferKey = getStreamBufferKey(chatId, streamId);
   const pubSubKey = getStreamPubSubKey(chatId, streamId);
@@ -331,6 +405,7 @@ export async function finishStreamPublishing(
     sequenceNumber !== undefined ? { id: sequenceNumber } : undefined,
   );
   streamTtlRefreshMap.delete(bufferKey);
+  await clearStreamLiveness(chatId, streamId, publisher);
 
   try {
     const multi = publisher.multi();
@@ -365,6 +440,7 @@ export async function abortStreamPublishing(
     sequenceNumber !== undefined ? { id: sequenceNumber } : undefined,
   );
   streamTtlRefreshMap.delete(bufferKey);
+  await clearStreamLiveness(chatId, streamId, publisher);
 
   try {
     const multi = publisher.multi();
@@ -437,7 +513,13 @@ export async function getActiveStreamMetadata(
 ): Promise<ActiveStreamMetadata | null> {
   const clients = await getRedisStreamClients();
   if (!clients) return null;
+  return readActiveStreamMetadata(chatId, clients);
+}
 
+async function readActiveStreamMetadata(
+  chatId: string,
+  clients: RedisStreamClients,
+): Promise<ActiveStreamMetadata | null> {
   try {
     const raw = await clients.publisher.get(getActiveStreamKey(chatId));
     if (!raw) return null;
@@ -463,11 +545,14 @@ export async function createResumedStreamResponse(
   chatId: string,
   optionsOrStartIndex: ResumedStreamOptions | number = -1,
   targetStreamId?: string,
+  injectedClients?: RedisStreamClients | null,
 ): Promise<Response | null> {
-  const clients = await getRedisStreamClients();
+  const clients = injectedClients ?? (await getRedisStreamClients());
   if (!clients) return null;
 
-  const metadata = await getActiveStreamMetadata(chatId);
+  const metadata = injectedClients
+    ? await readActiveStreamMetadata(chatId, clients)
+    : await getActiveStreamMetadata(chatId);
   if (!metadata) return null;
 
   const resolvedTargetStreamId = typeof optionsOrStartIndex === 'object'
@@ -507,6 +592,19 @@ export async function createResumedStreamResponse(
     }
   }
 
+  // A cursor past the end of the buffer would replay nothing and then wait
+  // forever on a stream the reader has already seen all of.
+  try {
+    const bufferedLength = await publisher.lLen(bufferKey);
+    if (bufferedLength >= 0) {
+      initialStartIndex = Math.min(initialStartIndex, bufferedLength);
+    }
+  } catch {}
+
+  // Whether the process behind this stream is still alive decides how the
+  // reader is treated below: followed, or told the turn is over.
+  const aliveAtConnect = await isStreamAlive(chatId, streamId, clients);
+
   const encoder = new TextEncoder();
   let isClosed = false;
   let heartbeatInterval: any;
@@ -522,17 +620,35 @@ export async function createResumedStreamResponse(
         controller.enqueue(encoder.encode(': padding' + ' '.repeat(4096) + '\n\n'));
       } catch {}
 
-      // Keep connection alive while waiting for initial tokens, TTFT, or tool execution
+      // Keep the connection alive while waiting for tokens, TTFT, or a long tool
+      // call — and stop pretending once the generation behind it is gone.
       heartbeatInterval = setInterval(() => {
         if (isClosed) {
           clearInterval(heartbeatInterval);
           return;
         }
-        try {
-          controller.enqueue(encoder.encode(': heartbeat\n\n'));
-        } catch {
-          clearInterval(heartbeatInterval);
-        }
+        void (async () => {
+          const alive = await isStreamAlive(chatId, streamId, clients);
+          if (isClosed) return;
+          if (!alive) {
+            // Nobody is generating: say so and close, instead of heart-beating a
+            // dead turn until the reader gives up.
+            isClosed = true;
+            clearInterval(heartbeatInterval);
+            try {
+              controller.enqueue(
+                encoder.encode(encodeChatStreamError('The stream ended before the answer finished.')),
+              );
+            } catch {}
+            try { controller.close(); } catch {}
+            return;
+          }
+          try {
+            controller.enqueue(encoder.encode(encodeChatStreamPing()));
+          } catch {
+            clearInterval(heartbeatInterval);
+          }
+        })();
       }, 15000);
 
       let highestReplayedSeq = targetAfterSeq;
@@ -602,6 +718,22 @@ export async function createResumedStreamResponse(
         clearInterval(heartbeatInterval);
         try { await subscriber.unsubscribe(pubSubKey, liveListener); } catch {}
         try { controller.close(); } catch {}
+        return;
+      }
+
+      if (!aliveAtConnect) {
+        // The buffer held no closing frame and no process is alive to send one:
+        // the turn died mid-flight. Report it instead of waiting on pub/sub.
+        isClosed = true;
+        clearInterval(heartbeatInterval);
+        try {
+          controller.enqueue(
+            encoder.encode(encodeChatStreamError('The stream ended before the answer finished.')),
+          );
+        } catch {}
+        try { await subscriber.unsubscribe(pubSubKey, liveListener); } catch {}
+        try { controller.close(); } catch {}
+        await atomicConditionalDel(publisher, getActiveStreamKey(chatId), streamId);
         return;
       }
 

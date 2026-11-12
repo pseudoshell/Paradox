@@ -7,6 +7,8 @@ export type ChatStreamEvent =
   | { type: 'content'; content: string; id?: string | number }
   /** The whole answer so far, replacing whatever the reader already had. */
   | { type: 'message'; content: string; id?: string | number }
+  /** Liveness only: the generation behind this stream is still running. */
+  | { type: 'ping'; id?: string | number }
   | { type: 'artifact'; artifact: ArtifactStreamEvent; id?: string | number }
   | { type: 'attachment'; attachment: SharedFileDescriptor; id?: string | number }
   | { type: 'done'; messageId?: string; position?: number; id?: string | number }
@@ -106,6 +108,19 @@ export function encodeChatStreamError(
   return `${idPrefix}event: error\ndata: ${JSON.stringify(error)}${FRAME_SEPARATOR}`;
 }
 
+/**
+ * A frame the client can see. SSE comments keep a proxy from closing an idle
+ * socket, but they never reach the reader's decoder, so a reader watching for
+ * silence would count them as dead air. A ping is a real event that says the
+ * stream is alive without claiming any new content.
+ */
+export function encodeChatStreamPing(
+  options: { id?: number | string } = {},
+): string {
+  const idPrefix = options.id !== undefined ? `id: ${options.id}\n` : '';
+  return `${idPrefix}event: ping\ndata: {}\n\n`;
+}
+
 export function encodeChatStreamComment(label: string, paddingLength = 0): string {
   return `: ${label}${' '.repeat(Math.max(0, paddingLength))}${FRAME_SEPARATOR}`;
 }
@@ -142,6 +157,9 @@ function parseFrame(frame: string): ChatStreamEvent | null {
   if (eventType === 'message') {
     if (typeof parsed !== 'string') throw new Error('Invalid chat stream message frame');
     return { type: 'message', content: parsed, ...(parsedId !== undefined ? { id: parsedId } : {}) };
+  }
+  if (eventType === 'ping') {
+    return { type: 'ping', ...(parsedId !== undefined ? { id: parsedId } : {}) };
   }
   if (eventType === 'artifact') {
     if (!isArtifactStreamEvent(parsed)) throw new Error('Invalid artifact stream frame');

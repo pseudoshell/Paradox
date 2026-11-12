@@ -9,6 +9,7 @@ import {
 } from '@/lib/streaming/chat-stream-protocol';
 import {
   RESUME_MAX_ATTEMPTS,
+  RESUME_SILENCE_LIMIT_MS,
   isRetryableResumeFailure,
   resumeRetryDelayMs,
 } from '@/lib/streaming/resume-policy';
@@ -164,6 +165,8 @@ export function useParadoxAutoResume({
     let serverSavedMessageId: string | undefined;
     let assistantMessageId: number | string = Date.now();
     let streamingStarted = false;
+    /** Last time any frame arrived, pings included, so silence is measurable. */
+    let lastFrameAt = Date.now();
     const streamedAttachments: SharedFileDescriptor[] = [];
     const streamedArtifactIds = new Set<string>();
 
@@ -301,6 +304,7 @@ export function useParadoxAutoResume({
     };
 
     const applyEvent = (event: ChatStreamEvent): 'continue' | 'done' | 'error' => {
+      lastFrameAt = Date.now();
       if (typeof event.id === 'number') {
         lastReceivedSequenceRef.current = Math.max(lastReceivedSequenceRef.current, event.id);
       }
@@ -466,6 +470,16 @@ export function useParadoxAutoResume({
       let hasStreamError = false;
       let streamErrorMessage: string | null = null;
       let finished = false;
+      let wentSilent = false;
+
+      // The server pings while it is alive; no frame at all means the socket is
+      // half-open, so the attempt is abandoned and the outer loop reconnects.
+      lastFrameAt = Date.now();
+      const watchdog = setInterval(() => {
+        if (Date.now() - lastFrameAt <= RESUME_SILENCE_LIMIT_MS) return;
+        wentSilent = true;
+        reader.cancel().catch(() => {});
+      }, 5_000);
 
       try {
         while (true) {
@@ -496,6 +510,13 @@ export function useParadoxAutoResume({
           return 'retry';
         }
         throw error;
+      } finally {
+        clearInterval(watchdog);
+      }
+
+      if (wentSilent) {
+        console.warn('[Paradox Stream] Auto-resume went silent; retrying from the last frame.');
+        return 'retry';
       }
 
       for (const event of streamDecoder.finish()) {

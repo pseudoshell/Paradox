@@ -11,6 +11,7 @@ import {
 import {
   CHAT_STREAM_PROTOCOL,
   encodeChatStreamComment,
+  encodeChatStreamPing,
   encodeChatStreamContent,
   encodeChatStreamArtifact,
   encodeChatStreamError,
@@ -40,6 +41,7 @@ import { encodeChatStreamAttachment } from '@/lib/streaming/chat-stream-protocol
 import {
   publishStreamChunk,
   publishStreamChunks,
+  touchStreamLiveness,
   finishStreamPublishing,
   abortStreamPublishing,
   encodeDoneFrame,
@@ -237,8 +239,13 @@ export function createChatStreamResponse({
       emitComment('padding', 4096);
 
       // Keep the connection alive during long-running search and MCP calls.
+      // A liveness frame the reader can see, plus the same mark in Redis: a
+      // resumed client has to be able to tell "still generating" from "gone".
       const heartbeatInterval = setInterval(() => {
-        emitComment('heartbeat');
+        safeEnqueue(encodeChatStreamPing());
+        if (chatId && streamId && !isTemporary) {
+          void touchStreamLiveness(chatId, streamId);
+        }
       }, 15000);
 
 
