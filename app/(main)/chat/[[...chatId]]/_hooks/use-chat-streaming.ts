@@ -98,6 +98,12 @@ export function useChatStreaming({
   const activeRunIdRef = useRef<string | null>(null);
   /** Whether the server acknowledged the last stop; the turn's writer needs to know. */
   const stopAcceptedRef = useRef(true);
+  /**
+   * Why the reader was released. Leaving a chat is not stopping a turn: the
+   * request is dropped so this tab stops rendering it, while the server keeps
+   * generating and buffering. Only an explicit stop ends the turn.
+   */
+  const endIntentRef = useRef<'stop' | 'detach' | null>(null);
 
   const currentChatIdRef = useRef(chatId);
   useEffect(() => {
@@ -109,7 +115,8 @@ export function useChatStreaming({
     isLoadingRef.current = value;
   }, []);
 
-  const handleLocalStop = useCallback(() => {
+  const releaseStream = useCallback((intent: 'stop' | 'detach') => {
+    endIntentRef.current = intent;
     if (abortControllerRef.current) {
       try {
         abortControllerRef.current.abort();
@@ -118,6 +125,17 @@ export function useChatStreaming({
     }
     setIsLoadingState(false);
   }, [setIsLoadingState]);
+
+  /**
+   * Navigation only. The turn is not ours to kill when the person opens another
+   * chat, so the reader is released and the server keeps working; the session
+   * markers stay, which is what lets the chat reattach when they come back.
+   */
+  const handleDetach = useCallback(() => {
+    releaseStream('detach');
+  }, [releaseStream]);
+
+  const handleLocalStop = handleDetach;
 
   const handleStop = useCallback(() => {
     if (chatId) {
@@ -145,8 +163,8 @@ export function useChatStreaming({
       });
       activeRunIdRef.current = null;
     }
-    handleLocalStop();
-  }, [chatId, handleLocalStop]);
+    releaseStream('stop');
+  }, [chatId, releaseStream]);
 
   const triggerTitleGeneration = useCallback(async (
     chatId: string,
@@ -694,6 +712,17 @@ export function useChatStreaming({
       const isAbort = error?.name === 'AbortError'
         || error?.message === 'Aborted'
         || String(error?.message || '').toLowerCase().includes('abort');
+      const endIntent = endIntentRef.current;
+      endIntentRef.current = null;
+      if (isAbort && endIntent === 'detach') {
+        // Navigated away. The turn is still running server-side and the session
+        // markers are untouched, so returning reattaches instead of finding a
+        // truncated answer that was mistaken for a stop.
+        if (!currentChatIdRef.current || currentChatIdRef.current === chatId) {
+          setStreamingMessage(null);
+        }
+        return;
+      }
       if (isAbort) {
         if (!isCurrentAuthGeneration(requestGeneration) || (currentChatIdRef.current && currentChatIdRef.current !== chatId)) {
           setStreamingMessage(null);
@@ -817,6 +846,7 @@ export function useChatStreaming({
   return {
     handleStop,
     handleLocalStop,
+    handleDetach,
     isLoading,
     isLoadingRef,
     runStreaming,

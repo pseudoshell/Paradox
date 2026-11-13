@@ -121,13 +121,17 @@ export function useParadoxAutoResume({
       }
     };
 
-    // If the last message is ALREADY a complete assistant response,
-    // the turn is fully finished. Clear any residual session marker and exit!
+    // If the last message is ALREADY a complete assistant response and this
+    // tab holds no turn marker, there is nothing to reattach to. With a marker,
+    // the tail can be a partial that a previous visit saved by mistake, so the
+    // server still gets asked: it answers with the live stream or with nothing,
+    // and a nothing clears the markers.
     if (
       lastMessage &&
       lastMessage.role === 'assistant' &&
       lastMessage.content.trim().length > 0 &&
-      lastMessage.status !== 'streaming'
+      lastMessage.status !== 'streaming' &&
+      !hasActiveSession
     ) {
       clearSessionMarkers();
       return;
@@ -451,18 +455,10 @@ export function useParadoxAutoResume({
       }
 
       const reader = response.body.getReader();
+      // The server answered with a live stream, so whatever the local tail says
+      // is incomplete by definition — the replay is the authority, and it is
+      // applied from the first frame rather than appended to a partial.
       const tail = messagesRef.current[messagesRef.current.length - 1];
-      if (
-        tail?.role === 'assistant' &&
-        tail.content.trim().length > 0 &&
-        tail.status !== 'streaming'
-      ) {
-        // History already holds the finished answer; nothing to reattach to.
-        clearSessionMarkers();
-        reader.cancel().catch(() => {});
-        return 'settled';
-      }
-
       beginStreaming(tail);
 
       const textDecoder = new TextDecoder();
