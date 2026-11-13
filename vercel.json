@@ -4,6 +4,10 @@
     {
       "path": "/api/internal/files/cleanup",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/internal/streams/reap",
+      "schedule": "*/5 * * * *"
     }
   ]
 }
