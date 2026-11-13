@@ -1,5 +1,5 @@
 // Synchronized with Supabase project jvdauodyhooqffvcdwna after migration
-// Synchronized through the chat sandboxes migration.
+// Synchronized through the turn checkpoints migration.
 export type Json =
   | string
   | number
@@ -13,6 +13,17 @@ type TableDefinition<Row, RequiredOnInsert extends keyof Row> = {
   Insert: Partial<Row> & Pick<Row, RequiredOnInsert>;
   Update: Partial<Row>;
   Relationships: [];
+};
+
+type TurnCheckpointRow = {
+  actor_id: string;
+  chat_id: string;
+  content: string;
+  created_at: string;
+  model_id: string | null;
+  stream_id: string;
+  updated_at: string;
+  workspace_id: string;
 };
 
 type ChatSandboxRow = {
@@ -473,6 +484,10 @@ export interface Database {
   __InternalSupabase: { PostgrestVersion: '14.5' };
   public: {
     Tables: {
+      turn_checkpoints: TableDefinition<
+        TurnCheckpointRow,
+        'actor_id' | 'chat_id' | 'stream_id' | 'workspace_id'
+      >;
       chat_sandboxes: TableDefinition<
         ChatSandboxRow,
         'chat_id' | 'created_by_actor_id' | 'machine_id' | 'workspace_id'

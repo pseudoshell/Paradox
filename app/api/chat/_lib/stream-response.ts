@@ -17,6 +17,7 @@ import {
   encodeChatStreamError,
 } from '@/lib/streaming/chat-stream-protocol';
 import { SearchTaskStreamTracker } from '@/lib/streaming/search-task-stream';
+import { turnCheckpointRepository } from '@/lib/streaming/turn-checkpoint.server';
 import { streamLogger } from '@/lib/streaming/stream-logger';
 import {
   DurableChatOutput,
@@ -119,6 +120,33 @@ export function createChatStreamResponse({
       let isControllerClosed = false;
       const durableOutput = new DurableChatOutput();
       let chunkSequence = 0;
+      // Durable progress, independent of Redis: a reader tails this row when the
+      // buffer is unavailable, and a sweep recovers the turn from it if this
+      // process dies before it can persist the answer itself.
+      const checkpointEnabled = Boolean(chatId && streamId && actorContext && !isTemporary);
+      let checkpointChain: Promise<void> = Promise.resolve();
+      let lastCheckpointAt = 0;
+      const writeTurnCheckpoint = (force = false) => {
+        if (!checkpointEnabled) return;
+        const now = Date.now();
+        if (!force && now - lastCheckpointAt < 2000) return;
+        lastCheckpointAt = now;
+        const content = durableOutput.toString();
+        checkpointChain = checkpointChain
+          .then(() => turnCheckpointRepository.save(chatId!, streamId!, content))
+          .catch((error) => console.warn('[Paradox Stream] Checkpoint write failed:', error));
+      };
+      if (checkpointEnabled) {
+        checkpointChain = checkpointChain
+          .then(() => turnCheckpointRepository.begin({
+            actorId: actorContext!.actorId,
+            chatId: chatId!,
+            modelId: model ?? null,
+            streamId: streamId!,
+            workspaceId: actorContext!.workspaceId,
+          }))
+          .catch((error) => console.warn('[Paradox Stream] Checkpoint open failed:', error));
+      }
       let isStreamError = false;
       let redisPublishChain: Promise<void> = Promise.resolve();
       let pendingRedisChunks: { chunk: string; sequenceNumber?: number }[] = [];
@@ -143,6 +171,7 @@ export function createChatStreamResponse({
           }
         }
         if (chatId && streamId && !isTemporary && !data.startsWith(':')) {
+          writeTurnCheckpoint();
           pendingRedisChunks.push({ chunk: framedData, sequenceNumber: seq });
           // Coalesce frames into a short window: a model emits hundreds of tiny
           // deltas a second, and one Redis round trip per delta is latency the
@@ -890,6 +919,14 @@ export function createChatStreamResponse({
               );
             }
           } catch {}
+        }
+        if (checkpointEnabled) {
+          try {
+            await checkpointChain;
+            await turnCheckpointRepository.clear(chatId!, streamId!);
+          } catch (error) {
+            console.warn('[Paradox Stream] Checkpoint cleanup failed:', error);
+          }
         }
         if (onStreamFinished) {
           try {

@@ -687,6 +687,43 @@ export const chatSandboxes = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * The answer a turn has produced so far, written while it streams.
+ *
+ * Redis buffers are the fast path for reattaching and for recovering a turn
+ * whose process died, but they are optional infrastructure and they can be
+ * flushed. This row is the durable floor: one per chat with a turn in flight,
+ * updated on a throttle while tokens arrive and removed when the turn settles.
+ * A reader can tail it, and a sweep can persist what it holds without Redis.
+ */
+export const turnCheckpoints = pgTable(
+  'turn_checkpoints',
+  {
+    chatId: uuid('chat_id')
+      .primaryKey()
+      .references(() => chats.id, { onDelete: 'cascade' }),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    actorId: uuid('actor_id').notNull(),
+    streamId: text('stream_id').notNull(),
+    modelId: text('model_id'),
+    content: text('content').default('').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index('turn_checkpoints_updated_at_idx').on(table.updatedAt),
+    check(
+      'turn_checkpoints_content_size_check',
+      sql`octet_length(${table.content}) <= 4194304`,
+    ),
+    check(
+      'turn_checkpoints_stream_id_length_check',
+      sql`char_length(${table.streamId}) between 1 and 200`,
+    ),
+  ],
+).enableRLS();
+
 export const artifactVersions = pgTable(
   'artifact_versions',
   {

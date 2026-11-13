@@ -6,6 +6,7 @@ import {
   DONE_FRAME,
 } from '@/lib/streaming/paradox-resumable-stream.server';
 import { chatPersistenceService } from '@/lib/chats/service.server';
+import { isCheckpointStale, turnCheckpointRepository } from '@/lib/streaming/turn-checkpoint.server';
 import { chatApiErrorResponse } from '@/lib/chats/http.server';
 import {
   CHAT_STREAM_PROTOCOL,
@@ -15,6 +16,105 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 3600; // 1 hour for long-running streaming
+
+
+const CHECKPOINT_POLL_MS = 800;
+
+/**
+ * Follows a running turn through its durable checkpoint.
+ *
+ * The client speaks the same protocol as a buffered stream: replace frames with
+ * increasing ids, then a done frame when the turn settles. It costs one small
+ * query per poll and only runs while a turn is actually in flight.
+ */
+function createCheckpointTailResponse(
+  chatId: string,
+  initialContent: string,
+  afterSequence: number,
+): Response {
+  const encoder = new TextEncoder();
+  let sequence = afterSequence >= 0 ? afterSequence : -1;
+  let content = initialContent;
+  let closed = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const stop = () => {
+    closed = true;
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emitReplace = (text: string) => {
+        sequence += 1;
+        controller.enqueue(encoder.encode(encodeChatStreamMessage(text, { id: sequence })));
+      };
+      const emitDone = (messageId?: string, position?: number) => {
+        sequence += 1;
+        controller.enqueue(encoder.encode(encodeDoneFrame({ messageId, position }, { id: sequence })));
+      };
+
+      if (content.trim()) emitReplace(content);
+
+      const poll = async () => {
+        if (closed) return;
+        try {
+          const next = await turnCheckpointRepository.read(chatId);
+          if (!next) {
+            // The turn finished and cleared its checkpoint: deliver the answer
+            // it persisted, so the reader ends on the authoritative text.
+            const page = await chatPersistenceService.listMessages({
+              chatId,
+              direction: 'backward',
+              beforePosition: null,
+              limit: 1,
+            });
+            const message = page.items.find((item) => item.role === 'assistant');
+            if (message && message.content !== content) emitReplace(message.content);
+            emitDone(message?.id, message?.position);
+            stop();
+            try { controller.close(); } catch {}
+            return;
+          }
+          if (isCheckpointStale(next.updatedAt)) {
+            // Nobody is advancing the turn any more; the sweep will persist
+            // whatever it produced, and history will show it.
+            stop();
+            try { controller.close(); } catch {}
+            return;
+          }
+          if (next.content !== content) {
+            content = next.content;
+            emitReplace(content);
+          }
+          timer = setTimeout(poll, CHECKPOINT_POLL_MS);
+        } catch {
+          stop();
+          try { controller.close(); } catch {}
+        }
+      };
+
+      timer = setTimeout(poll, CHECKPOINT_POLL_MS);
+    },
+    cancel() {
+      stop();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Transfer-Encoding': 'chunked',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'Content-Encoding': 'none',
+      'X-Paradox-Stream-Protocol': CHAT_STREAM_PROTOCOL,
+      'X-Paradox-Resumed': 'checkpoint',
+    },
+  });
+}
 
 export async function GET(
   request: NextRequest,
@@ -62,6 +162,18 @@ export async function GET(
     const resumedStreamResponse = await createResumedStreamResponse(chatId, { afterSequence });
     if (resumedStreamResponse) {
       return resumedStreamResponse;
+    }
+
+    // 2. No live buffer. A turn still writes its answer to a durable checkpoint
+    //    on a throttle, which is how a reader follows it when Redis is absent,
+    //    was flushed, or the process that owned the turn died. Tail it.
+    try {
+      const checkpoint = await turnCheckpointRepository.read(chatId);
+      if (checkpoint && !isCheckpointStale(checkpoint.updatedAt)) {
+        return createCheckpointTailResponse(chatId, checkpoint.content, afterSequence);
+      }
+    } catch (checkpointError) {
+      console.warn('[Paradox Stream] Failed to read a turn checkpoint:', checkpointError);
     }
 
     if (isProbe) {

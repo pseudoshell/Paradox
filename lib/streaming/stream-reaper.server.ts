@@ -6,6 +6,7 @@ import { createProductId, type ProductId } from '@/lib/cloud/ids';
 import { parseAppendMessageCommand } from '@/lib/chats/validation';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
 import type { ActorContext } from '@/lib/auth/context';
+import { CHECKPOINT_STALE_AFTER_MS, turnCheckpointRepository } from './turn-checkpoint.server.ts';
 
 export { contentFromFrames, REAP_STALE_AFTER_MS } from './stream-reaper.ts';
 export type { StreamReapCandidate, StreamReapSummary } from './stream-reaper.ts';
@@ -65,10 +66,56 @@ async function persistRecoveredTurn(candidate: StreamReapCandidate): Promise<voi
   );
 }
 
+/**
+ * Persists turns that stopped advancing, using the durable checkpoint rather
+ * than the buffer. This is the recovery path that works with no Redis at all,
+ * and it also catches a turn whose buffer expired before the sweep saw it.
+ */
+export async function reapStaleCheckpoints(): Promise<{ reaped: number; dropped: number }> {
+  const cutoff = new Date(Date.now() - CHECKPOINT_STALE_AFTER_MS - 15_000).toISOString();
+  const stale = await turnCheckpointRepository.listOlderThan(cutoff);
+  let reaped = 0;
+  let dropped = 0;
+  for (const checkpoint of stale) {
+    try {
+      if (checkpoint.content.trim()) {
+        await persistRecoveredTurn({
+          actorId: checkpoint.actorId,
+          chatId: checkpoint.chatId,
+          content: checkpoint.content,
+          modelId: checkpoint.modelId ?? undefined,
+          streamId: checkpoint.streamId,
+          workspaceId: checkpoint.workspaceId,
+        });
+        reaped += 1;
+      } else {
+        dropped += 1;
+      }
+      await turnCheckpointRepository.clear(checkpoint.chatId, checkpoint.streamId);
+    } catch (error) {
+      console.warn(`[Stream Reaper] Failed to recover checkpoint for chat ${checkpoint.chatId}:`, error);
+    }
+  }
+  return { reaped, dropped };
+}
+
 /** Runs one sweep with the real Redis clients and the real writer. */
-export async function reapWithDefaults(): Promise<{ reaped: number; skippedLive: number; dropped: number }> {
+export async function reapWithDefaults(): Promise<{
+  reaped: number;
+  skippedLive: number;
+  dropped: number;
+  recoveredFromCheckpoints: number;
+}> {
   const clients = await getRedisStreamClients();
-  return reapStaleStreams({ clients, persist: persistRecoveredTurn });
+  const summary = await reapStaleStreams({ clients, persist: persistRecoveredTurn });
+  let recoveredFromCheckpoints = 0;
+  try {
+    const checkpointSummary = await reapStaleCheckpoints();
+    recoveredFromCheckpoints = checkpointSummary.reaped;
+  } catch (error) {
+    console.warn('[Stream Reaper] Checkpoint sweep failed:', error);
+  }
+  return { ...summary, recoveredFromCheckpoints };
 }
 
 /**
