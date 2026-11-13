@@ -41,6 +41,11 @@ export async function GET(
       return chatApiErrorResponse(authError);
     }
 
+    // A probe asks "is a turn running for this chat?" and nothing else. It must
+    // not replay an answer that already finished, or every chat open would
+    // re-deliver its last message.
+    const isProbe = request.nextUrl.searchParams.get('probe') === '1';
+
     // Parse resumption cursor if provided
     const afterSequenceParam = request.nextUrl.searchParams.get('afterSequence');
     const lastEventId = request.headers.get('Last-Event-ID');
@@ -57,6 +62,10 @@ export async function GET(
     const resumedStreamResponse = await createResumedStreamResponse(chatId, { afterSequence });
     if (resumedStreamResponse) {
       return resumedStreamResponse;
+    }
+
+    if (isProbe) {
+      return new Response(null, { status: 204 });
     }
 
     // 2. If no active stream in Redis, the generation may have finished while the user was refreshing.

@@ -110,8 +110,6 @@ export function useParadoxAutoResume({
     const hasActiveSession =
       typeof window !== 'undefined' &&
       (Boolean(sessionStorage.getItem(sessionKey)) || Boolean(sessionStorage.getItem(userMessageSessionKey)));
-    const currentMessages = messagesRef.current;
-    const lastMessage = currentMessages[currentMessages.length - 1];
 
     const clearSessionMarkers = () => {
       if (typeof window !== 'undefined') {
@@ -121,33 +119,12 @@ export function useParadoxAutoResume({
       }
     };
 
-    // If the last message is ALREADY a complete assistant response and this
-    // tab holds no turn marker, there is nothing to reattach to. With a marker,
-    // the tail can be a partial that a previous visit saved by mistake, so the
-    // server still gets asked: it answers with the live stream or with nothing,
-    // and a nothing clears the markers.
-    if (
-      lastMessage &&
-      lastMessage.role === 'assistant' &&
-      lastMessage.content.trim().length > 0 &&
-      lastMessage.status !== 'streaming' &&
-      !hasActiveSession
-    ) {
-      clearSessionMarkers();
-      return;
-    }
-
-    const isUnfinishedAssistant =
-      lastMessage?.role === 'assistant' &&
-      (lastMessage.status === 'streaming' || lastMessage.content.trim().length === 0);
-
-    // Only attempt auto-resume if:
-    // 1) This browser tab had an active stream marker before reload/navigation
-    // 2) Or the last message in history was a user message (unanswered/in-flight)
-    // 3) Or the last message was an empty/in-progress assistant placeholder
-    if (lastMessage && lastMessage.role !== 'user' && !isUnfinishedAssistant && !hasActiveSession) {
-      return;
-    }
+    // Ask the server whether this chat has a live turn instead of guessing from
+    // the local tail. A partial saved by an earlier visit looks exactly like a
+    // finished answer, and markers live in one tab, so both are unreliable when
+    // a chat is reopened. The probe is a cheap request that answers 204 when
+    // nothing is running, and the stream itself when something is.
+    const isProbe = !hasActiveSession;
 
     // Captured for the cleanup: the ref itself outlives this effect.
     const attemptedChatIds = attemptedChatIdsRef.current;
@@ -404,9 +381,15 @@ export function useParadoxAutoResume({
      * fix; every definitive ending is handled here and returns `settled`.
      */
     const runAttempt = async (): Promise<'settled' | 'retry'> => {
-      const cursorQuery = lastReceivedSequenceRef.current >= 0
-        ? `?afterSequence=${lastReceivedSequenceRef.current}`
-        : '';
+      const query = new URLSearchParams();
+      if (lastReceivedSequenceRef.current >= 0) {
+        query.set('afterSequence', String(lastReceivedSequenceRef.current));
+      } else if (isProbe) {
+        // Nothing held locally: this connection only asks whether a turn is live.
+        query.set('probe', '1');
+      }
+      const queryString = query.toString();
+      const cursorQuery = queryString ? `?${queryString}` : '';
 
       let response: Response;
       try {
