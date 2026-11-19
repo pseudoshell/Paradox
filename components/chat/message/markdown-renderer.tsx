@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm';
 import { TableWrapper } from '../TableWrapper';
 import { LazyCodeBlock, prefetchCodeBlock } from './code/lazy-code-block';
 import { useKatexPlugins } from './math/use-katex-plugins';
-import { hasMathContent } from './math/math-detection';
+import { normalizeMathDelimiters } from './math/math-detection';
 import { GenerativeUIRegistry } from '../generative-ui/registry';
 import { parseGenerativeUIContent } from '@/utils/generative-ui-parser';
 import { groupCitationChildren, MarkdownLink } from './citation-pills';
@@ -142,7 +142,7 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
   const groups = useMemo(() => {
     const { blocks } = parseGenerativeUIContent(props.content);
     const output: Array<
-      | { type: 'markdown'; content: string }
+      | { type: 'markdown'; content: string; hasMath: boolean }
       | { type: 'components'; items: Array<{ componentName: string; props: any }> }
     > = [];
     blocks.forEach(block => {
@@ -152,14 +152,16 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
         if (last?.type === 'components') last.items.push(item);
         else output.push({ type: 'components', items: [item] });
       } else if (!block.content || block.content.trim() !== '') {
-        output.push({ type: 'markdown', content: block.content });
+        // Dollar signs that mean money must not reach remark-math as delimiters.
+        const prepared = normalizeMathDelimiters(block.content);
+        output.push({ type: 'markdown', content: prepared.markdown, hasMath: prepared.hasMath });
       }
     });
     return output;
   }, [props.content]);
 
   const needsMath = useMemo(
-    () => groups.some(group => group.type === 'markdown' && hasMathContent(group.content)),
+    () => groups.some(group => group.type === 'markdown' && group.hasMath),
     [groups],
   );
   const needsHighlight = useMemo(
@@ -185,7 +187,7 @@ export const MessageMarkdown = memo((props: MessageMarkdownProps) => {
             </div>
           );
         }
-        const math = hasMathContent(group.content) ? katex : null;
+        const math = group.hasMath ? katex : null;
         return (
           <ReactMarkdown
             key={index}

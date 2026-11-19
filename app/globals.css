@@ -1118,9 +1118,15 @@ html[data-answer-font='serif'] .typeset-chat {
   border-radius: 10px;
 }
 
+/* A formula is one unbreakable box, so a long inline one would run past the
+ * column. Contain it here rather than letting it escape the transcript. */
 .katex {
   font-size: 1.05em;
   line-height: 1.2;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 /* Customize KaTeX error styling (e.g. for incomplete formulas during streaming) */
