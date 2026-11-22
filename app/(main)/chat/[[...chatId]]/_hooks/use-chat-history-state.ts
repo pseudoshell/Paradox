@@ -736,7 +736,12 @@ export function useChatHistoryState(options: Options) {
                     setMessages(freshMapped);
                     setStreamingMessage(null);
                   })
-                  .catch(() => {});
+                  .catch(() => {
+                    // The refetch failed, so the turn cannot be shown as live any
+                    // more; releasing the slot stops the caret from blinking under
+                    // an answer that will never advance.
+                    setStreamingMessage(null);
+                  });
               }
             };
 

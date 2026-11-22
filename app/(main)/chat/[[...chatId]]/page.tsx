@@ -238,6 +238,31 @@ export default function ChatPage() {
     }
   }, [messages.length, Boolean(streamingMessage), isInitialView]);
 
+  // The caret is drawn from `streamingMessage`, not from the answer, so any path
+  // that finishes a turn without releasing that slot leaves a cursor blinking
+  // under a finished answer. This holds the invariant directly: a streaming slot
+  // may only exist while a turn is actually being watched here.
+  useEffect(() => {
+    if (!streamingMessage) return;
+    // History already holds this exact answer: the slot is a duplicate, so the
+    // caret has nothing left to indicate.
+    const settledTwin = messages.some(message => (
+      message.role === 'assistant'
+      && String(message.id) === String(streamingMessage.id)
+      && message.content === streamingMessage.content
+    ));
+    if (settledTwin) {
+      setStreamingMessage(null);
+      return;
+    }
+    if (isLoadingRef.current) return;
+    const activeTurnMarker = chatId
+      ? window.sessionStorage.getItem(`paradox:active-turn:${chatId}`)
+      : null;
+    if (activeTurnMarker) return;
+    setStreamingMessage(null);
+  }, [chatId, messages, streamingMessage]);
+
   const handleModelSelect = useCallback((newModelId: string) => {
     setSelectedModelId(newModelId);
     if (typeof window !== 'undefined' && chatId) {

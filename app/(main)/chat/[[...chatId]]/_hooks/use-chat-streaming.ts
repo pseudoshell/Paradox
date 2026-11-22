@@ -631,10 +631,19 @@ export function useChatStreaming({
         finalContent += `<researchTime>${researchDuration.toFixed(1)}</researchTime>`;
       }
       if (!isCurrentAuthGeneration(requestGeneration)) {
+        // A session refresh mid-turn. The answer is finished either way, so the
+        // streaming slot must be released before bailing — leaving it set pins a
+        // caret to the last message forever, because nothing else clears it.
+        setStreamingMessage(null);
+        setIsLoadingState(false);
         return;
       }
 
       // 1. Instant UI completion: finalize state immediately so cursor vanishes and action bar reveals with zero delay
+      // Released before the append: the updater below writes the memory cache, and
+      // anything it throws would otherwise leave the caret running.
+      setStreamingMessage(null);
+      setIsLoadingState(false);
       let serverPosition: number | undefined = completionResult?.position;
 
       setMessages(previous => {
@@ -659,9 +668,6 @@ export function useChatStreaming({
         }
         return updated;
       });
-      setStreamingMessage(null);
-      setIsLoadingState(false);
-
       if (typeof window !== 'undefined' && chatId) {
         sessionStorage.removeItem(`paradox:active-turn:${chatId}`);
         sessionStorage.removeItem(`paradox:active-turn-model:${chatId}`);
