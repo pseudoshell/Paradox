@@ -26,13 +26,11 @@ interface Props {
 }
 
 export function ComposerTextarea(props: Props) {
-  const placeholder = props.researchEnabled ? 'Run deep research...' : 'Ask anything...';
-
   return (
     <motion.div
       layout="position"
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className={cn('relative min-w-0 self-center', props.expanded ? 'w-full' : 'flex-1')}
+      className={cn('min-w-0 self-center', props.expanded ? 'w-full' : 'flex-1')}
     >
       <textarea
         ref={props.textareaRef}
@@ -56,9 +54,9 @@ export function ComposerTextarea(props: Props) {
         aria-controls={props.commandMenuOpen ? props.commandMenuListboxId : undefined}
         aria-activedescendant={props.commandMenuOpen ? props.commandMenuActiveOptionId : undefined}
         aria-haspopup="listbox"
-        placeholder={placeholder}
+        placeholder={props.researchEnabled ? 'Run deep research...' : 'Ask anything...'}
         className={cn(
-          'peer w-full placeholder:text-transparent md:placeholder:text-foreground/35 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
+          'w-full placeholder:text-foreground/35 focus:outline-none focus:ring-0 resize-none border-0 bg-transparent text-foreground',
           'selection:bg-primary/20 selection:text-foreground scrollbar-none block text-base sm:text-[17px]',
           props.expanded
             ? 'py-0 leading-6 sm:leading-[26px] overflow-y-auto whitespace-pre-wrap px-0.5 min-h-[24px]'
@@ -70,12 +68,6 @@ export function ComposerTextarea(props: Props) {
         } as React.CSSProperties}
         disabled={props.isInputDisabled}
       />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden items-center justify-center text-base text-foreground/35 peer-placeholder-shown:flex md:peer-placeholder-shown:hidden"
-      >
-        {placeholder}
-      </span>
     </motion.div>
   );
 }
