@@ -9,7 +9,7 @@ export default function AuthLayout({
   // Auth screens are dark-only: the .dark scope flips the design tokens for
   // this subtree regardless of the app theme.
   return (
-    <main className="relative flex min-h-dvh items-center justify-center bg-background px-4 py-10">
+    <main className="dark relative flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
       <Link
         href="/"
         className="absolute left-6 top-6 flex items-center gap-2 text-foreground"
