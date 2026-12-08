@@ -9,5 +9,13 @@
       "path": "/api/internal/streams/reap",
       "schedule": "0 4 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/chat/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/chat/[chatId]/stream/route.ts": {
+      "maxDuration": 60
+    }
+  }
 }
