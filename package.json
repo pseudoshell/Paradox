@@ -37,7 +37,7 @@
     "@radix-ui/react-tooltip": "^1.1.2",
     "@supabase/ssr": "0.12.4",
     "@supabase/supabase-js": "2.111.0",
-    "@trigger.dev/sdk": "4.6.4",
+    "@trigger.dev/sdk": "4.8.5",
     "@types/katex": "^0.16.7",
     "@types/node": "20.11.30",
     "@types/react": "19.3.0",

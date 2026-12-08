@@ -262,3 +262,11 @@ audit_report.md
 *.tmp
 *.tmp.txt
 *.bak
+
+# Documentation and agent instruction files (local only)
+docs/
+CLAUDE.md
+GEMINI.md
+.cursor/
+.claude/
+.windsurfrules
