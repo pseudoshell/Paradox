@@ -15,7 +15,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 3600; // 1 hour for long-running streaming
+export const maxDuration = 60; // Hobby caps functions at 60s; raise to 3600 on Pro to resume hour-long turns.
 
 
 const CHECKPOINT_POLL_MS = 800;

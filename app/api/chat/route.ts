@@ -1,5 +1,5 @@
 export const runtime = 'nodejs';
-export const maxDuration = 3600; // 1 hour for long-running tool and MCP sessions
+export const maxDuration = 60; // Hobby caps functions at 60s; raise to 3600 on Pro for long tool turns.
 
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
