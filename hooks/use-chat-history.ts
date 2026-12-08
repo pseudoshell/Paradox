@@ -8,7 +8,7 @@ import {
   deleteCloudChat,
   renameCloudChat,
 } from '@/lib/chats/client';
-import { MODELS_REGISTRY } from '@/lib/models';
+import { DEFAULT_MODEL_ID, MODELS_REGISTRY } from '@/lib/models';
 import { createProductId } from '@/lib/cloud/ids';
 import { cleanChatTitle } from '@/lib/chats/title-utils';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
@@ -254,7 +254,7 @@ export const branchOffChat = async (
   sourceMessagesInMem?: ChatMessage[],
 ): Promise<string> => {
   const generatedId = createProductId();
-  const validModelId = MODELS_REGISTRY.some((m) => m.id === modelMode) ? modelMode : 'sonar';
+  const validModelId = MODELS_REGISTRY.some((m) => m.id === modelMode) ? modelMode : DEFAULT_MODEL_ID;
   let branchResult: {
     createdAt?: string;
     id: string;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { listCloudChats } from '@/lib/chats/client';
 import { prewarmChatMemoryCache } from '@/lib/chats/memory-cache';
 import { groupChatsByDate } from '@/lib/chats/date-grouping';
+import { DEFAULT_MODEL_ID } from '@/lib/models';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 import type { GroupedChats, SidebarChatSession } from './types';
 
@@ -238,7 +239,7 @@ function ensureGlobalListeners() {
           createdAt: new Date().toISOString(),
           id: customEvent.detail.chatId,
           mode: (customEvent.detail.mode as 'chat' | 'research' | 'search') || 'chat',
-          modelId: customEvent.detail.modelId || 'sonar',
+          modelId: customEvent.detail.modelId || DEFAULT_MODEL_ID,
           parentChatId: customEvent.detail.parentChatId ?? null,
           title: customEvent.detail.title || 'New Chat',
           updatedAt: new Date().toISOString(),

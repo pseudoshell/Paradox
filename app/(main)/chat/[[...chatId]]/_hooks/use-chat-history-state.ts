@@ -10,7 +10,7 @@ import { db } from '@/lib/db';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 import { syncChatArtifactsFromCloud } from '@/lib/artifacts/client';
 
-import { MODELS_REGISTRY } from '@/lib/models';
+import { DEFAULT_MODEL_ID, MODELS_REGISTRY } from '@/lib/models';
 import type { SidebarChatSession } from '@/components/chat/sidebar/types';
 import {
   chatMemoryCache,
@@ -276,7 +276,7 @@ export function useChatHistoryState(options: Options) {
           (model) => model.id === modelId,
         )
           ? modelId
-          : 'sonar';
+          : DEFAULT_MODEL_ID;
         setSelectedModelId(activeModelId);
 
         setLoadingHistory(false);
@@ -788,7 +788,7 @@ export function useChatHistoryState(options: Options) {
                 selection: getChatModelSelection(chatId),
                 memoryModel: existingChat?.modelMode,
                 sidebarModel: sidebarMeta?.modelId,
-              }) ?? 'sonar';
+              }) ?? DEFAULT_MODEL_ID;
 
               await db.chats.put({
                 ...(existingChat ?? {}),
@@ -810,7 +810,7 @@ export function useChatHistoryState(options: Options) {
                 selection: getChatModelSelection(chatId),
                 memoryModel: existingChat?.modelMode,
                 sidebarModel: sidebarMeta?.modelId,
-              }) ?? 'sonar';
+              }) ?? DEFAULT_MODEL_ID;
 
               return db.chats.put({
                 ...(existingChat ?? {}),

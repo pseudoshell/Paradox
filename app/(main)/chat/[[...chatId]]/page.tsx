@@ -20,7 +20,7 @@ import { useChatStreaming } from './_hooks/use-chat-streaming';
 import { useParadoxAutoResume } from './_hooks/use-paradox-auto-resume';
 import { getChatModelId, getFreshChatMemory, getSidebarChatMetadata, setSidebarChatModel } from '@/lib/chats/memory-cache';
 import { readStoredActiveTurnUserMessage } from '@/lib/chats/active-turn-restore';
-import { MODELS_REGISTRY } from '@/lib/models';
+import { DEFAULT_MODEL_ID, MODELS_REGISTRY } from '@/lib/models';
 import type { ChatMessage, OpenSettingsTab } from './_lib/types';
 
 export default function ChatPage() {
@@ -81,7 +81,7 @@ export default function ChatPage() {
       const resolved = getChatModelId(chatId);
       if (resolved && MODELS_REGISTRY.some((m) => m.id === resolved)) return resolved;
     }
-    return 'sonar';
+    return DEFAULT_MODEL_ID;
   });
   const [isInitialView, setIsInitialView] = useState(() => isIncognito || !chatId);
   const [isInputExpanded, setIsInputExpanded] = useState(false);

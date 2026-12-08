@@ -16,6 +16,8 @@ export interface ModelConfig {
   };
 }
 
+export const DEFAULT_MODEL_ID = 'mercury-3';
+
 export const MODELS_REGISTRY: ModelConfig[] = [
   // --- GOOGLE BRAND GROUP ---
   // Ordered newest-first. The google/gemini-* entries are served through the

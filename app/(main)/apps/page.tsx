@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { DEFAULT_MODEL_ID } from '@/lib/models';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { IntegrationsTab } from '@/components/chat/integrations/IntegrationsTab';
 import { useRouter } from 'next/navigation';
@@ -38,7 +39,7 @@ export default function AppsPage() {
         onNewChat={handleNewChat}
         isLibraryPageActive={false}
         setIsLibraryPageActive={() => {}}
-        selectedModelId="sonar"
+        selectedModelId={DEFAULT_MODEL_ID}
         setSelectedModelId={() => {}}
         isLoading={false}
         mounted={mounted}

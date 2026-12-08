@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { addMessageToSession, branchOffChat, createChatSession } from '@/hooks/use-chat-history';
 import { setChatMemoryCache } from '@/lib/chats/memory-cache';
+import { DEFAULT_MODEL_ID } from '@/lib/models';
 import type { ChatMessage, ChatPdfAttachment } from '../_lib/types';
 import type { ChatAttachmentItem, AttachmentDescriptor } from '@/lib/attachments/types';
 import { formatInlinedTextAttachment } from '@/lib/attachments/text-file-reader';
@@ -75,7 +76,7 @@ export function useChatActions(options: Options) {
     current.setError(null);
     current.setIsInitialView(true);
     current.clearAttachments();
-    current.setSelectedModelId('sonar');
+    current.setSelectedModelId(DEFAULT_MODEL_ID);
     current.initialMessageCountRef.current = 0;
   }, []);
 
