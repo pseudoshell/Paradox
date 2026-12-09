@@ -1,10 +1,14 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { FileText, Film, ImageIcon, Music } from 'lucide-react';
 import { useMessageContent } from '@/components/chat/message/use-message-content';
 import { MessageMarkdown } from '@/components/chat/message/markdown-renderer';
 import { formatFileSize } from '@/components/chat/message/AttachmentPill';
+import {
+  MediaViewerModal,
+  type MediaViewerTarget,
+} from '@/components/chat/message/MediaViewerModal';
 import { dedupeSources } from '@/components/chat/SourceList';
 import { SharedSources } from './SharedSources';
 import { SharedTaskSummary } from './SharedTaskSummary';
@@ -120,6 +124,8 @@ function SharedAttachments({
   attachments: SharedChatAttachment[];
   token: string;
 }) {
+  const [viewerMedia, setViewerMedia] = useState<MediaViewerTarget | null>(null);
+
   return (
     <div
       className={cn(
@@ -133,13 +139,20 @@ function SharedAttachments({
         const size = formatFileSize(attachment.size);
 
         return (
-          <a
+          <button
             key={attachment.fileId}
-            href={fileUrl(token, attachment.fileId)}
-            rel="noopener noreferrer"
-            target="_blank"
+            type="button"
             aria-label={`Open ${attachment.name}`}
-            className="group inline-flex max-w-full items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left no-underline transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075]"
+            onClick={() =>
+              setViewerMedia({
+                category: CATEGORIES[attachment.kind],
+                mimeType: attachment.mimeType,
+                name: attachment.name,
+                size: attachment.size,
+                url: fileUrl(token, attachment.fileId),
+              })
+            }
+            className="group inline-flex max-w-full cursor-pointer items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
               <Icon className="size-4" strokeWidth={1.7} />
@@ -153,12 +166,26 @@ function SharedAttachments({
                 {size && <span className="shrink-0 text-foreground/45">· {size}</span>}
               </span>
             </span>
-          </a>
+          </button>
         );
       })}
+
+      <MediaViewerModal
+        isOpen={Boolean(viewerMedia)}
+        onClose={() => setViewerMedia(null)}
+        media={viewerMedia}
+      />
     </div>
   );
 }
+
+const CATEGORIES = {
+  audio: 'audio',
+  file: 'document',
+  image: 'image',
+  pdf: 'pdf',
+  video: 'video',
+} as const;
 
 const ICONS = {
   audio: Music,
