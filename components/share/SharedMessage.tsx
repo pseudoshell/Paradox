@@ -1,9 +1,10 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { FileText, Film, Music, Paperclip } from 'lucide-react';
+import { FileText, Film, ImageIcon, Music } from 'lucide-react';
 import { useMessageContent } from '@/components/chat/message/use-message-content';
 import { MessageMarkdown } from '@/components/chat/message/markdown-renderer';
+import { formatFileSize } from '@/components/chat/message/AttachmentPill';
 import { dedupeSources } from '@/components/chat/SourceList';
 import { SharedSources } from './SharedSources';
 import { SharedTaskSummary } from './SharedTaskSummary';
@@ -119,77 +120,61 @@ function SharedAttachments({
   attachments: SharedChatAttachment[];
   token: string;
 }) {
-  const images = attachments.filter(attachment => attachment.kind === 'image');
-  const media = attachments.filter(
-    attachment => attachment.kind === 'video' || attachment.kind === 'audio',
-  );
-  const documents = attachments.filter(
-    attachment =>
-      attachment.kind !== 'image' &&
-      attachment.kind !== 'video' &&
-      attachment.kind !== 'audio',
-  );
-
   return (
     <div
       className={cn(
-        'mt-4 flex w-full flex-col gap-3',
-        align === 'end' ? 'items-end' : 'items-start',
+        'mt-4 flex w-full flex-wrap gap-2',
+        align === 'end' ? 'justify-end' : 'justify-start',
       )}
     >
-      {images.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {images.map(image => (
-            <a href={fileUrl(token, image.fileId)} key={image.fileId} target="_blank" rel="noopener noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                alt={image.name}
-                className="max-h-72 w-auto max-w-full rounded-2xl border border-white/[0.08] object-cover"
-                loading="lazy"
-                src={fileUrl(token, image.fileId)}
-              />
-            </a>
-          ))}
-        </div>
-      )}
+      {attachments.map(attachment => {
+        const Icon = ICONS[attachment.kind];
+        const label = LABELS[attachment.kind];
+        const size = formatFileSize(attachment.size);
 
-      {media.map(attachment => (
-        <div
-          className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08]"
-          key={attachment.fileId}
-        >
-          {attachment.kind === 'video' ? (
-            <video className="w-full" controls preload="metadata" src={fileUrl(token, attachment.fileId)} />
-          ) : (
-            <audio className="w-full" controls preload="metadata" src={fileUrl(token, attachment.fileId)} />
-          )}
-        </div>
-      ))}
-
-      {documents.map(attachment => (
-        <a
-          className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-foreground transition-colors hover:bg-white/[0.06]"
-          href={fileUrl(token, attachment.fileId)}
-          key={attachment.fileId}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {attachment.kind === 'pdf' ? (
-            <FileText className="size-3.5 shrink-0" />
-          ) : attachment.kind === 'video' ? (
-            <Film className="size-3.5 shrink-0" />
-          ) : attachment.kind === 'audio' ? (
-            <Music className="size-3.5 shrink-0" />
-          ) : (
-            <Paperclip className="size-3.5 shrink-0" />
-          )}
-          <span className="truncate">{attachment.name}</span>
-          <span className="shrink-0 text-muted-foreground">{formatBytes(attachment.size)}</span>
-        </a>
-      ))}
+        return (
+          <a
+            key={attachment.fileId}
+            href={fileUrl(token, attachment.fileId)}
+            rel="noopener noreferrer"
+            target="_blank"
+            aria-label={`Open ${attachment.name}`}
+            className="group inline-flex max-w-full items-center gap-3 rounded-[9px] bg-foreground/[0.035] px-3.5 py-2.5 text-left no-underline transition-colors duration-150 hover:bg-foreground/[0.06] active:bg-foreground/[0.075]"
+          >
+            <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+              <Icon className="size-4" strokeWidth={1.7} />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-medium leading-5 text-foreground">
+                {attachment.name}
+              </span>
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-foreground/60">
+                <span className="shrink-0">{label}</span>
+                {size && <span className="shrink-0 text-foreground/45">· {size}</span>}
+              </span>
+            </span>
+          </a>
+        );
+      })}
     </div>
   );
 }
+
+const ICONS = {
+  audio: Music,
+  file: FileText,
+  image: ImageIcon,
+  pdf: FileText,
+  video: Film,
+} as const;
+
+const LABELS = {
+  audio: 'Audio',
+  file: 'File',
+  image: 'Image',
+  pdf: 'PDF',
+  video: 'Video',
+} as const;
 
 function fileUrl(token: string, fileId: string): string {
   return `/share/${encodeURIComponent(token)}/file/${encodeURIComponent(fileId)}`;
