@@ -90,8 +90,8 @@ export function SharedChatView({
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-xs leading-5 text-muted-foreground sm:max-w-md">
             {signedIn
-              ? 'Continuing copies this conversation into your account. From then on it is yours.'
-              : 'This is a read-only snapshot. Sign in to continue the conversation in your own account.'}
+              ? 'Continuing copies this chat into your account.'
+              : 'This is a read-only snapshot.'}
           </p>
           {signedIn ? (
             <button
@@ -99,7 +99,7 @@ export function SharedChatView({
               onClick={continueInAccount}
               disabled={continuing}
               className={cn(
-                'inline-flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity',
+                'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity sm:h-10',
                 continuing ? 'opacity-70' : 'hover:opacity-90',
               )}
             >
@@ -113,7 +113,7 @@ export function SharedChatView({
           ) : (
             <Link
               href={`/login?next=${encodeURIComponent(`/share/${token}`)}`}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:h-10"
             >
               <LogIn className="size-4" />
               Sign in to continue

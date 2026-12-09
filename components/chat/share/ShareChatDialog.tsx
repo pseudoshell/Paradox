@@ -22,13 +22,16 @@ interface ShareChatDialogProps {
 }
 
 const ghostButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white/[0.04] px-4 text-xs font-medium text-zinc-700 hover:bg-white/[0.07] dark:text-zinc-200 cursor-pointer disabled:opacity-60 [&_svg]:shrink-0';
+  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white/[0.04] px-4 text-xs font-medium text-zinc-700 hover:bg-white/[0.07] dark:text-zinc-200 cursor-pointer disabled:opacity-60 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
 
 const primaryButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-medium text-zinc-950 shadow-none hover:bg-zinc-200 cursor-pointer disabled:opacity-70 [&_svg]:shrink-0';
+  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 shadow-none hover:bg-zinc-200 cursor-pointer disabled:opacity-70 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
 
 const quietButtonClass =
-  'inline-flex h-9 items-center gap-1.5 px-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer';
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full max-sm:justify-center max-sm:rounded-full max-sm:bg-white/[0.04] max-sm:px-4';
+
+const stackedFooterClass = 'max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2';
+const publishedFooterClass = 'max-sm:flex-col max-sm:items-stretch max-sm:gap-2';
 
 export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProps) {
   const { showToast } = useCustomToast();
@@ -94,7 +97,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
           closeLabel="Close share dialog"
         />
 
-        <div className="space-y-3 px-7 pb-6">
+        <div className="space-y-3 px-5 pb-6 sm:px-7">
           {loading && !published && (
             <div className="flex items-center gap-2.5 text-sm text-zinc-500 dark:text-zinc-400">
               <Spinner className="!h-4 !w-4" />
@@ -103,19 +106,13 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
           )}
 
           {!loading && !published && !confirmingRevoke && (
-            <>
-              <p className="px-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                This chat is private. Publishing creates a link that opens without an account.
-              </p>
-              <div className="flex items-start gap-2.5 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80" />
-                <span>
-                  Publishing includes the images and files in this chat. Anyone who opens the link
-                  can copy the conversation into their own account, and you can turn sharing off at
-                  any time.
-                </span>
-              </div>
-            </>
+            <div className="flex items-start gap-2.5 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80" />
+              <span>
+                Includes the images and files in this chat. Anyone with the link can continue it
+                in their own account.
+              </span>
+            </div>
           )}
 
           {published && !confirmingRevoke && (
@@ -144,7 +141,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                   </>
                 ) : null}
                 <br />
-                Messages you add later stay private until you update the snapshot.
+                New messages stay private until you update.
               </p>
             </>
           )}
@@ -153,8 +150,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
             <div className="flex items-start gap-2.5 rounded-2xl bg-red-500/[0.07] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
               <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
               <span>
-                The link stops working for everyone immediately. Conversations someone already
-                copied into their own account stay with them.
+                The link stops working for everyone. Anyone who already continued it keeps their copy.
               </span>
             </div>
           )}
@@ -166,7 +162,12 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
           )}
         </div>
 
-        <IntegrationDialogFooter>
+        <IntegrationDialogFooter
+          className={cn(
+            'px-5 pb-5 sm:px-7 sm:pb-6',
+            published && !confirmingRevoke ? publishedFooterClass : stackedFooterClass,
+          )}
+        >
           {confirmingRevoke ? (
             <>
               <Button
@@ -174,7 +175,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 variant="ghost"
                 onClick={() => setConfirmingRevoke(false)}
                 disabled={busy}
-                className="h-9 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full"
               >
                 Keep it on
               </Button>
@@ -182,7 +183,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 type="button"
                 onClick={turnOff}
                 disabled={busy}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-red-500 px-5 text-xs font-medium text-white shadow-none hover:bg-red-600 cursor-pointer disabled:opacity-70"
+                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-red-500 px-5 text-xs font-medium text-white shadow-none hover:bg-red-600 cursor-pointer disabled:opacity-70 max-sm:h-12 max-sm:text-[13px] max-sm:w-full"
               >
                 {busy ? <Spinner className="!h-3.5 !w-3.5 text-white" /> : <ShieldOff className="h-3.5 w-3.5" />}
                 Turn off sharing
@@ -190,28 +191,34 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
             </>
           ) : published ? (
             <>
-              <button type="button" onClick={() => setConfirmingRevoke(true)} className={quietButtonClass}>
+              <button
+                type="button"
+                onClick={() => setConfirmingRevoke(true)}
+                className={cn(quietButtonClass, 'max-sm:order-2')}
+              >
                 <ShieldOff className="h-3.5 w-3.5" />
                 Turn off
               </button>
-              <span className="flex-1" />
-              <Button
-                type="button"
-                onClick={updateSnapshot}
-                disabled={busy}
-                className={ghostButtonClass}
-              >
-                {busy ? (
-                  <Spinner className="!h-3.5 !w-3.5 text-zinc-600 dark:text-zinc-200" />
-                ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
-                )}
-                Update snapshot
-              </Button>
-              <Button type="button" onClick={copyLink} className={primaryButtonClass}>
-                <Copy className="h-3.5 w-3.5" />
-                Copy link
-              </Button>
+              <span className="hidden flex-1 sm:block" />
+              <div className="flex items-center gap-2 max-sm:order-1 max-sm:w-full max-sm:[&>*]:flex-1 max-[359px]:flex-col max-[359px]:items-stretch max-[359px]:[&>*]:w-full max-[359px]:[&>*]:flex-none sm:contents">
+                <Button
+                  type="button"
+                  onClick={updateSnapshot}
+                  disabled={busy}
+                  className={ghostButtonClass}
+                >
+                  {busy ? (
+                    <Spinner className="!h-3.5 !w-3.5 text-zinc-600 dark:text-zinc-200" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Update snapshot
+                </Button>
+                <Button type="button" onClick={copyLink} className={primaryButtonClass}>
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy link
+                </Button>
+              </div>
             </>
           ) : (
             <>
@@ -220,7 +227,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 variant="ghost"
                 onClick={onClose}
                 disabled={busy}
-                className="h-9 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full"
               >
                 Cancel
               </Button>
