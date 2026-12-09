@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArtifactNavigatorTrigger } from '@/components/artifacts/ArtifactNavigatorTrigger';
 import { useChatArtifacts } from '@/hooks/artifacts/use-chat-artifacts';
 import { useRightWorkspace } from '@/components/workspace/RightWorkspaceContext';
+import { ShareChatButton } from '@/components/chat/share/ShareChatButton';
 
 interface ChatHeaderProps {
   isSidebarCollapsed: boolean;
@@ -243,6 +244,11 @@ export function ChatHeader({
         {/* Model selector and mobile artifact navigator */}
         {!hideModelSelector && !isSearchActive && !isSettingsActive && !isLibraryPageActive && (
           <div className="absolute right-0 left-auto md:left-0 md:mx-auto md:w-fit pointer-events-auto flex items-center justify-center gap-2">
+            <ShareChatButton
+              chatId={activeChatId}
+              disabled={isIncognito || isSettingsActive}
+              className="h-11 w-11 md:hidden"
+            />
             {activeChatId && artifacts.length > 0 && (
               <div className="flex h-11 w-11 items-center justify-center rounded-full p-1 liquid-glass-dock md:hidden">
                 <ArtifactNavigatorTrigger
@@ -275,6 +281,7 @@ export function ChatHeader({
                 onClick={() => toggleArtifactLibrary(activeChatId)}
               />
             )}
+            <ShareChatButton chatId={activeChatId} disabled={isIncognito || isSettingsActive} />
             <Button
               variant="ghost"
               size="icon"

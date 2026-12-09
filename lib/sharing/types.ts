@@ -1,0 +1,59 @@
+export const SHARED_CHAT_SNAPSHOT_VERSION = 1 as const;
+
+/** The maximum number of turns a snapshot will capture. */
+export const SHARED_CHAT_MAX_MESSAGES = 400;
+
+/** The maximum number of characters a single captured turn may carry. */
+export const SHARED_CHAT_MAX_CONTENT_CHARS = 100_000;
+
+export const SHARED_CHAT_TITLE_MAX_LENGTH = 200;
+
+export type SharedChatRole = 'user' | 'assistant' | 'system' | 'tool';
+
+export type SharedChatMode = 'chat' | 'search' | 'research';
+
+export interface SharedChatMessage {
+  id: string;
+  role: SharedChatRole;
+  position: number;
+  content: string;
+  modelId: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  sources: Record<string, unknown>[];
+}
+
+export interface SharedChatSnapshot {
+  version: typeof SHARED_CHAT_SNAPSHOT_VERSION;
+  capturedAt: string;
+  chat: {
+    id: string;
+    title: string;
+    modelId: string;
+    mode: SharedChatMode;
+    createdAt: string;
+    updatedAt: string;
+  };
+  messages: SharedChatMessage[];
+}
+
+export interface ChatShareStatus {
+  published: boolean;
+  shareId: string | null;
+  token: string | null;
+  messageCount: number;
+  publishedAt: string | null;
+  snapshotUpdatedAt: string | null;
+  viewCount: number;
+}
+
+export interface SharedChatReadModel {
+  shareId: string;
+  chatId: string;
+  workspaceId: string;
+  snapshot: SharedChatSnapshot;
+  snapshotVersion: number;
+  messageCount: number;
+  publishedAt: string;
+  snapshotUpdatedAt: string;
+}

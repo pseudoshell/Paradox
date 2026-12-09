@@ -21,6 +21,8 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/signup/check-email',
 ]);
 
+const SHARE_PATH_PREFIX = '/share/';
+
 const GUEST_ONLY_PATHS = new Set([
   '/forgot-password',
   '/forgot-password/check-email',
@@ -28,6 +30,22 @@ const GUEST_ONLY_PATHS = new Set([
   '/signup',
   '/signup/check-email',
 ]);
+
+function isSharePath(pathname: string): boolean {
+  return pathname.startsWith(SHARE_PATH_PREFIX);
+}
+
+/**
+ * A shared chat is a capability URL: it must not be indexed, must not leak the
+ * token through the referrer of an outbound source link, and must never be
+ * cached by a shared proxy.
+ */
+function applyShareHeaders(response: NextResponse, pathname: string): void {
+  if (!isSharePath(pathname)) return;
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  response.headers.set('Cache-Control', 'private, no-store');
+}
 
 function isBrowserPage(pathname: string): boolean {
   return !pathname.startsWith('/api/') && pathname !== '/oauth/client-metadata';
@@ -96,7 +114,7 @@ export async function updateSupabaseSession(
     );
   }
 
-  const publicAuthPath = PUBLIC_AUTH_PATHS.has(pathname);
+  const publicAuthPath = PUBLIC_AUTH_PATHS.has(pathname) || isSharePath(pathname);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
   for (const [name, value] of Object.entries(extraRequestHeaders ?? {})) {
@@ -106,9 +124,11 @@ export async function updateSupabaseSession(
   if (!hasSupabaseAuthCookie(request.cookies.getAll())) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set('x-request-id', requestId);
-    return isBrowserPage(pathname) && !publicAuthPath
-      ? redirectWithSessionCookies(request, response, '/login', true, requestId)
-      : response;
+    if (isBrowserPage(pathname) && !publicAuthPath) {
+      return redirectWithSessionCookies(request, response, '/login', true, requestId);
+    }
+    applyShareHeaders(response, pathname);
+    return response;
   }
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -151,6 +171,7 @@ export async function updateSupabaseSession(
     return redirectWithSessionCookies(request, response, '/chat', false, requestId);
   }
 
+  applyShareHeaders(response, pathname);
   return response;
 }
 

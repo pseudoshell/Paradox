@@ -313,6 +313,7 @@ export const chats = pgTable(
     modelId: text('model_id').notNull(),
     mode: text('mode').default('chat').notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'string' }),
+    publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
     ...timestamps,
   },
@@ -1785,5 +1786,91 @@ export const runEvents = pgTable(
     uniqueIndex('run_events_producer_event_id_idx')
       .on(table.workspaceId, table.runId, table.producer, table.producerEventId)
       .where(sql`${table.producerEventId} is not null`),
+  ],
+).enableRLS();
+
+export const chatShares = pgTable(
+  'chat_shares',
+  {
+    id: uuid('id').primaryKey(),
+    workspaceId: uuid('workspace_id').notNull(),
+    chatId: uuid('chat_id').notNull(),
+    createdByActorId: uuid('created_by_actor_id').notNull(),
+    token: text('token').notNull(),
+    snapshot: jsonb('snapshot').$type<JsonObject>().notNull(),
+    snapshotVersion: integer('snapshot_version').default(1).notNull(),
+    messageIds: uuid('message_ids').array().default(sql`'{}'::uuid[]`).notNull(),
+    messageCount: integer('message_count').notNull(),
+    viewCount: bigint('view_count', { mode: 'number' }).default(0).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    snapshotUpdatedAt: timestamp('snapshot_updated_at', {
+      withTimezone: true,
+      mode: 'string',
+    })
+      .defaultNow()
+      .notNull(),
+    lastViewedAt: timestamp('last_viewed_at', { withTimezone: true, mode: 'string' }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+  },
+  (table) => [
+    foreignKey({
+      name: 'chat_shares_workspace_chat_fk',
+      columns: [table.workspaceId, table.chatId],
+      foreignColumns: [chats.workspaceId, chats.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'chat_shares_workspace_creator_membership_fk',
+      columns: [table.workspaceId, table.createdByActorId],
+      foreignColumns: [memberships.workspaceId, memberships.actorId],
+    }).onDelete('restrict'),
+    check('chat_shares_id_uuid_v7_check', sql`substring(${table.id}::text from 15 for 1) = '7'`),
+    check('chat_shares_token_format_check', sql`${table.token} ~ '^[A-Za-z0-9_-]{22,128}$'`),
+    check('chat_shares_snapshot_object_check', sql`jsonb_typeof(${table.snapshot}) = 'object'`),
+    check('chat_shares_snapshot_version_check', sql`${table.snapshotVersion} >= 1`),
+    check('chat_shares_message_count_check', sql`${table.messageCount} >= 0`),
+    check('chat_shares_view_count_check', sql`${table.viewCount} >= 0`),
+    uniqueIndex('chat_shares_token_unique_idx').on(table.token),
+    uniqueIndex('chat_shares_live_per_chat_idx')
+      .on(table.workspaceId, table.chatId)
+      .where(sql`${table.revokedAt} is null`),
+    index('chat_shares_chat_published_idx').on(table.chatId, table.publishedAt.desc()),
+  ],
+).enableRLS();
+
+export const chatForks = pgTable(
+  'chat_forks',
+  {
+    id: uuid('id').primaryKey(),
+    forkWorkspaceId: uuid('fork_workspace_id').notNull(),
+    forkChatId: uuid('fork_chat_id').notNull(),
+    forkedByActorId: uuid('forked_by_actor_id').notNull(),
+    sourceShareId: uuid('source_share_id'),
+    sourceChatId: uuid('source_chat_id').notNull(),
+    sourceWorkspaceId: uuid('source_workspace_id').notNull(),
+    forkedAt: timestamp('forked_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'chat_forks_fork_chat_fk',
+      columns: [table.forkWorkspaceId, table.forkChatId],
+      foreignColumns: [chats.workspaceId, chats.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'chat_forks_fork_actor_membership_fk',
+      columns: [table.forkWorkspaceId, table.forkedByActorId],
+      foreignColumns: [memberships.workspaceId, memberships.actorId],
+    }).onDelete('restrict'),
+    unique('chat_forks_workspace_chat_unique').on(table.forkWorkspaceId, table.forkChatId),
+    unique('chat_forks_one_per_reader_unique').on(
+      table.forkWorkspaceId,
+      table.forkedByActorId,
+      table.sourceShareId,
+    ),
+    check('chat_forks_id_uuid_v7_check', sql`substring(${table.id}::text from 15 for 1) = '7'`),
+    index('chat_forks_source_chat_idx').on(table.sourceChatId),
   ],
 ).enableRLS();

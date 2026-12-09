@@ -1,5 +1,5 @@
 // Synchronized with Supabase project jvdauodyhooqffvcdwna after migration
-// Synchronized through the turn checkpoints migration.
+// Synchronized through the chat sharing migration.
 export type Json =
   | string
   | number
@@ -13,6 +13,34 @@ type TableDefinition<Row, RequiredOnInsert extends keyof Row> = {
   Insert: Partial<Row> & Pick<Row, RequiredOnInsert>;
   Update: Partial<Row>;
   Relationships: [];
+};
+
+type ChatShareRow = {
+  id: string;
+  workspace_id: string;
+  chat_id: string;
+  created_by_actor_id: string;
+  token: string;
+  snapshot: Json;
+  snapshot_version: number;
+  message_ids: string[];
+  message_count: number;
+  view_count: number;
+  published_at: string;
+  snapshot_updated_at: string;
+  last_viewed_at: string | null;
+  revoked_at: string | null;
+};
+
+type ChatForkRow = {
+  id: string;
+  fork_workspace_id: string;
+  fork_chat_id: string;
+  forked_by_actor_id: string;
+  source_share_id: string | null;
+  source_chat_id: string;
+  source_workspace_id: string;
+  forked_at: string;
 };
 
 type TurnCheckpointRow = {
@@ -484,6 +512,25 @@ export interface Database {
   __InternalSupabase: { PostgrestVersion: '14.5' };
   public: {
     Tables: {
+      chat_shares: TableDefinition<
+        ChatShareRow,
+        | 'chat_id'
+        | 'created_by_actor_id'
+        | 'id'
+        | 'message_count'
+        | 'snapshot'
+        | 'token'
+        | 'workspace_id'
+      >;
+      chat_forks: TableDefinition<
+        ChatForkRow,
+        | 'fork_chat_id'
+        | 'fork_workspace_id'
+        | 'forked_by_actor_id'
+        | 'id'
+        | 'source_chat_id'
+        | 'source_workspace_id'
+      >;
       turn_checkpoints: TableDefinition<
         TurnCheckpointRow,
         'actor_id' | 'chat_id' | 'stream_id' | 'workspace_id'
@@ -613,6 +660,65 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      chat_fork_from_share: {
+        Args: {
+          proposed_chat_id: string;
+          proposed_message_ids: string[];
+          target_actor_id: string;
+          target_model_id: string;
+          target_title: string;
+          target_token: string;
+          target_workspace_id: string;
+        };
+        Returns: ChatRow[];
+      };
+      chat_publish: {
+        Args: {
+          proposed_share_id: string;
+          target_actor_id: string;
+          target_chat_id: string;
+          target_message_count: number;
+          target_message_ids: string[];
+          target_snapshot: Json;
+          target_token: string;
+          target_workspace_id: string;
+        };
+        Returns: ChatShareRow[];
+      };
+      chat_share_read: {
+        Args: {
+          target_token: string;
+        };
+        Returns: {
+          chat_id: string;
+          message_count: number;
+          published_at: string;
+          share_id: string;
+          snapshot: Json;
+          snapshot_updated_at: string;
+          snapshot_version: number;
+          workspace_id: string;
+        }[];
+      };
+      chat_share_refresh: {
+        Args: {
+          target_actor_id: string;
+          target_chat_id: string;
+          target_message_count: number;
+          target_message_ids: string[];
+          target_snapshot: Json;
+          target_workspace_id: string;
+        };
+        Returns: ChatShareRow[];
+      };
+      chat_unpublish: {
+        Args: {
+          target_actor_id: string;
+          target_chat_id: string;
+          target_workspace_id: string;
+        };
+        Returns: ChatShareRow[];
+      };
       check_and_increment_rate_limit: {
         Args: {
           target_bucket_key: string;
