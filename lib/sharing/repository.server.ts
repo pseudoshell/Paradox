@@ -18,6 +18,7 @@ import type {
 
 interface ShareRow {
   chat_id: string;
+  message_ids?: string[];
   id: string;
   message_count: number;
   published_at: string;
@@ -32,6 +33,7 @@ interface ShareRow {
 
 interface ShareReadRow {
   chat_id: string;
+  message_ids?: string[];
   message_count: number;
   published_at: string;
   share_id: string;
@@ -87,6 +89,7 @@ function toReadModel(row: {
   snapshotUpdatedAt: string;
   snapshotVersion: number;
   workspaceId: string;
+  messageIds?: string[];
 }): SharedChatReadModel | null {
   const snapshot = parseSharedChatSnapshot(row.snapshot);
   if (!snapshot) return null;
@@ -94,6 +97,7 @@ function toReadModel(row: {
     chatId: row.chatId,
     messageCount: row.messageCount,
     publishedAt: row.publishedAt,
+    messageIds: row.messageIds ?? [],
     shareId: row.shareId,
     snapshot,
     snapshotUpdatedAt: row.snapshotUpdatedAt,
@@ -211,6 +215,7 @@ export class ChatShareRepository {
       shareId: row.share_id,
       snapshot: row.snapshot,
       snapshotUpdatedAt: row.snapshot_updated_at,
+      messageIds: Array.isArray(row.message_ids) ? row.message_ids : [],
       snapshotVersion: row.snapshot_version,
       workspaceId: row.workspace_id,
     });
@@ -244,6 +249,7 @@ export class ChatShareRepository {
     return toReadModel({
       chatId: row.chat_id,
       messageCount: row.message_count,
+      messageIds: Array.isArray(row.message_ids) ? row.message_ids : [],
       publishedAt: row.published_at,
       shareId: row.id,
       snapshot: row.snapshot,
@@ -297,6 +303,48 @@ export class ChatShareRepository {
       name: String(data.original_filename || 'file'),
       storageObjectKey: String(data.storage_object_key),
     };
+  }
+
+  /** The chat this reader already forked from a share, if any. */
+  async findExistingFork(
+    context: ActorContext,
+    shareId: string,
+  ): Promise<ProductId | null> {
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('chat_forks')
+      .select('fork_chat_id')
+      .eq('fork_workspace_id', context.workspaceId)
+      .eq('forked_by_actor_id', context.actorId)
+      .eq('source_share_id', shareId)
+      .maybeSingle();
+
+    if (error) mapError(error);
+    if (!data) return null;
+    return String((data as { fork_chat_id: string }).fork_chat_id) as ProductId;
+  }
+
+  /** Source messages, ordered the way the fork RPC will copy them. */
+  async listSourceMessages(
+    workspaceId: ProductId,
+    chatId: ProductId,
+    messageIds: string[],
+  ): Promise<{ id: string; position: number }[]> {
+    if (messageIds.length === 0) return [];
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('messages')
+      .select('id, position')
+      .eq('workspace_id', workspaceId)
+      .eq('chat_id', chatId)
+      .in('id', messageIds)
+      .order('position', { ascending: true });
+
+    if (error) mapError(error);
+    return (data ?? []).map(row => ({
+      id: String(row.id),
+      position: Number(row.position),
+    }));
   }
 
   async fork(context: ActorContext, input: ForkSharedChatInput): Promise<ProductId> {

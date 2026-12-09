@@ -81,6 +81,8 @@ export interface ShareStatusPayload {
 
 export interface SharedChatReadModel {
   shareId: string;
+  /** The message rows the snapshot froze, in capture order. */
+  messageIds: string[];
   chatId: string;
   workspaceId: string;
   snapshot: SharedChatSnapshot;

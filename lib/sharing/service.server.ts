@@ -13,6 +13,7 @@ import {
   ShareNotFoundError,
   SharingValidationError,
 } from './errors';
+import { copySharedFilesIntoFork } from './fork-files.server';
 import {
   chatShareRepository,
   type ChatShareRepository,
@@ -140,18 +141,50 @@ export class ChatSharingService {
     const share = await this.repository.findByToken(token);
     if (!share) throw new ShareNotFoundError();
 
+    const existingFork = await this.repository.findExistingFork(context, share.shareId);
+    if (existingFork) return existingFork;
+
     const messageCount = Math.min(share.messageCount, SHARED_CHAT_MAX_MESSAGES);
     const messageIds = Array.from({ length: messageCount }, () => createProductId());
     const modelId = this.resolveForkModel(share, options.modelId);
     const title = this.buildForkTitle(share.snapshot.chat.title);
+    const chatId = createProductId();
 
-    return this.repository.fork(context, {
-      chatId: createProductId(),
+    const sourceMessages = await this.repository.listSourceMessages(
+      share.workspaceId as ProductId,
+      share.chatId as ProductId,
+      share.messageIds,
+    );
+    const messageIdMap = new Map<string, string>();
+    sourceMessages.forEach((message, index) => {
+      const target = messageIds[index];
+      if (target) messageIdMap.set(message.id, target);
+    });
+
+    const forkedChatId = await this.repository.fork(context, {
+      chatId,
       messageIds,
       modelId,
       title,
       token,
     });
+
+    try {
+      await copySharedFilesIntoFork({
+        context,
+        messageIdMap,
+        sourceChatId: share.chatId as ProductId,
+        sourceMessageIds: sourceMessages.map(message => message.id),
+        sourceWorkspaceId: share.workspaceId as ProductId,
+        targetChatId: forkedChatId,
+      });
+    } catch (cause) {
+      // The conversation is already the reader's; media that failed to copy
+      // must not turn a successful fork into an error.
+      console.error('[share] fork media copy failed:', cause);
+    }
+
+    return forkedChatId;
   }
 
   private async captureSnapshot(
