@@ -1,4 +1,4 @@
-import type { ChatShareStatus } from './types';
+import type { ShareStatusPayload } from './types';
 
 interface ShareApiError {
   error?: string;
@@ -25,24 +25,24 @@ export function shareUrlFor(token: string): string {
   return `${origin}/share/${token}`;
 }
 
-export function fetchShareStatus(chatId: string): Promise<ChatShareStatus> {
-  return request<ChatShareStatus>(`/api/chats/${encodeURIComponent(chatId)}/share`);
+export function fetchShareStatus(chatId: string): Promise<ShareStatusPayload> {
+  return request<ShareStatusPayload>(`/api/chats/${encodeURIComponent(chatId)}/share`);
 }
 
-export function publishChatShare(chatId: string): Promise<ChatShareStatus> {
-  return request<ChatShareStatus>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
+export function publishChatShare(chatId: string): Promise<ShareStatusPayload> {
+  return request<ShareStatusPayload>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
     method: 'POST',
   });
 }
 
-export function refreshChatShare(chatId: string): Promise<ChatShareStatus> {
-  return request<ChatShareStatus>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
+export function refreshChatShare(chatId: string): Promise<ShareStatusPayload> {
+  return request<ShareStatusPayload>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
     method: 'PATCH',
   });
 }
 
-export function revokeChatShare(chatId: string): Promise<ChatShareStatus> {
-  return request<ChatShareStatus>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
+export function revokeChatShare(chatId: string): Promise<ShareStatusPayload> {
+  return request<ShareStatusPayload>(`/api/chats/${encodeURIComponent(chatId)}/share`, {
     method: 'DELETE',
   });
 }

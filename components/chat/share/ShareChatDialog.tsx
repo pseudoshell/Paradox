@@ -11,7 +11,6 @@ import {
   integrationDialogPanelClass,
 } from '@/components/chat/integrations/IntegrationDialogContent';
 import { useCustomToast } from '@/components/ui/custom-toast';
-import { shareUrlFor } from '@/lib/sharing/client';
 import { cn } from '@/lib/utils';
 import { useChatShare } from './use-chat-share';
 
@@ -43,23 +42,25 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
     if (isOpen) void load();
   }, [isOpen, load]);
 
+  const publicUrl = status.url ?? '';
+
   const copyLink = useCallback(async () => {
-    if (!status.token) return;
+    if (!publicUrl) return;
     try {
-      await navigator.clipboard.writeText(shareUrlFor(status.token));
+      await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
       showToast({ message: 'Link copied', type: 'success' });
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       showToast({ message: 'The link could not be copied.', type: 'error' });
     }
-  }, [showToast, status.token]);
+  }, [publicUrl, showToast]);
 
   const createLink = useCallback(async () => {
     const next = await publish();
-    if (!next?.token) return;
+    if (!next?.url) return;
     try {
-      await navigator.clipboard.writeText(shareUrlFor(next.token));
+      await navigator.clipboard.writeText(next.url);
       setCopied(true);
       showToast({ message: 'Public link created and copied', type: 'success' });
     } catch {
@@ -120,7 +121,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
             <>
               <div className="flex h-12 items-center gap-2 rounded-full bg-white/[0.04] pl-5 pr-1.5">
                 <span className="min-w-0 flex-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400">
-                  {shareUrlFor(status.token ?? '')}
+                  {publicUrl}
                 </span>
                 <button
                   type="button"

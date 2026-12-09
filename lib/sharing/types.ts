@@ -62,6 +62,18 @@ export interface ChatShareStatus {
   viewCount: number;
 }
 
+export interface ShareStatusPayload {
+  messageCount: number;
+  published: boolean;
+  publishedAt: string | null;
+  shareId: string | null;
+  snapshotUpdatedAt: string | null;
+  token: string | null;
+  /** Absolute link built from the configured public origin. */
+  url: string | null;
+  viewCount: number;
+}
+
 export interface SharedChatReadModel {
   shareId: string;
   chatId: string;

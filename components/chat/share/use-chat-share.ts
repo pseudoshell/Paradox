@@ -7,10 +7,11 @@ import {
   refreshChatShare,
   revokeChatShare,
 } from '@/lib/sharing/client';
-import type { ChatShareStatus } from '@/lib/sharing/types';
+import type { ShareStatusPayload } from '@/lib/sharing/types';
 
-const EMPTY_STATUS: ChatShareStatus = {
+const EMPTY_STATUS: ShareStatusPayload = {
   messageCount: 0,
+  url: null,
   published: false,
   publishedAt: null,
   shareId: null,
@@ -24,14 +25,14 @@ export interface ChatShareController {
   error: string | null;
   load: () => Promise<void>;
   loading: boolean;
-  publish: () => Promise<ChatShareStatus | null>;
-  refresh: () => Promise<ChatShareStatus | null>;
-  revoke: () => Promise<ChatShareStatus | null>;
-  status: ChatShareStatus;
+  publish: () => Promise<ShareStatusPayload | null>;
+  refresh: () => Promise<ShareStatusPayload | null>;
+  revoke: () => Promise<ShareStatusPayload | null>;
+  status: ShareStatusPayload;
 }
 
 export function useChatShare(chatId: string | null, enabled: boolean): ChatShareController {
-  const [status, setStatus] = useState<ChatShareStatus>(EMPTY_STATUS);
+  const [status, setStatus] = useState<ShareStatusPayload>(EMPTY_STATUS);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function useChatShare(chatId: string | null, enabled: boolean): ChatShare
   }, [chatId, enabled]);
 
   const run = useCallback(
-    async (action: (id: string) => Promise<ChatShareStatus>): Promise<ChatShareStatus | null> => {
+    async (action: (id: string) => Promise<ShareStatusPayload>): Promise<ShareStatusPayload | null> => {
       if (!chatId || busy) return null;
       setBusy(true);
       setError(null);

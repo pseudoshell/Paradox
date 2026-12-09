@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { ForbiddenError } from '@/lib/auth/context';
 import { UnauthenticatedError } from '@/lib/auth/identity';
 import { SharingError } from './errors';
-import type { ChatShareStatus, SharedChatReadModel } from './types';
+import type { ChatShareStatus, ShareStatusPayload, SharedChatReadModel } from './types';
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
@@ -39,19 +39,10 @@ export function sharingApiErrorResponse(error: unknown): NextResponse {
   );
 }
 
-export interface ShareStatusPayload {
-  messageCount: number;
-  published: boolean;
-  publishedAt: string | null;
-  shareId: string | null;
-  snapshotUpdatedAt: string | null;
-  token: string | null;
-  viewCount: number;
-}
-
-export function shareStatusResponse(status: ChatShareStatus): NextResponse {
+export function shareStatusResponse(status: ChatShareStatus, origin: string): NextResponse {
   const payload: ShareStatusPayload = {
     messageCount: status.messageCount,
+    url: status.token ? `${origin}/share/${status.token}` : null,
     published: status.published,
     publishedAt: status.publishedAt,
     shareId: status.shareId,

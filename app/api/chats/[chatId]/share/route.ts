@@ -4,10 +4,15 @@ import {
   sharingApiErrorResponse,
 } from '@/lib/sharing/http.server';
 import { chatSharingService } from '@/lib/sharing/service.server';
+import { resolvePublicOrigin } from '@/lib/platform/public-origin.server';
 import { enforceRequestSecurity } from '@/lib/security/request-guard.server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+function originOf(request: NextRequest): string {
+  return resolvePublicOrigin(request.headers.get('origin') ?? request.nextUrl.origin);
+}
 
 interface ChatShareRouteContext {
   params: Promise<{ chatId: string }>;
@@ -26,7 +31,7 @@ export async function GET(
     if (security instanceof Response) return security;
 
     const { chatId } = await routeContext.params;
-    return shareStatusResponse(await chatSharingService.readStatus(chatId));
+    return shareStatusResponse(await chatSharingService.readStatus(chatId), originOf(request));
   } catch (error) {
     return sharingApiErrorResponse(error);
   }
@@ -45,7 +50,7 @@ export async function POST(
     if (security instanceof Response) return security;
 
     const { chatId } = await routeContext.params;
-    return shareStatusResponse(await chatSharingService.publish(chatId));
+    return shareStatusResponse(await chatSharingService.publish(chatId), originOf(request));
   } catch (error) {
     return sharingApiErrorResponse(error);
   }
@@ -64,7 +69,7 @@ export async function PATCH(
     if (security instanceof Response) return security;
 
     const { chatId } = await routeContext.params;
-    return shareStatusResponse(await chatSharingService.refresh(chatId));
+    return shareStatusResponse(await chatSharingService.refresh(chatId), originOf(request));
   } catch (error) {
     return sharingApiErrorResponse(error);
   }
@@ -83,7 +88,7 @@ export async function DELETE(
     if (security instanceof Response) return security;
 
     const { chatId } = await routeContext.params;
-    return shareStatusResponse(await chatSharingService.unpublish(chatId));
+    return shareStatusResponse(await chatSharingService.unpublish(chatId), originOf(request));
   } catch (error) {
     return sharingApiErrorResponse(error);
   }

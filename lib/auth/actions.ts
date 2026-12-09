@@ -1,5 +1,6 @@
 'use server';
 
+import { resolvePublicOrigin } from '@/lib/platform/public-origin.server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { completeProductAuthSession } from './callback.server';
@@ -19,21 +20,31 @@ function authPath(path: string, key: string, value: string): string {
   return `${path}?${search.toString()}`;
 }
 
+/**
+ * Links in verification and reset emails have to point at the deployed app, not
+ * at whatever host handled the request — and not at the Supabase project's own
+ * Site URL, which is only a fallback when this origin is absent from the
+ * project's redirect allowlist.
+ */
 async function getRequestOrigin(): Promise<string> {
   const requestHeaders = await headers();
   const origin = requestHeaders.get('origin');
   const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
 
-  if (!origin || !host) {
-    throw new Error('Unable to establish the request origin.');
+  if (origin && host) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host === host && (parsed.protocol === 'https:' || parsed.hostname === 'localhost')) {
+        return resolvePublicOrigin(parsed.origin);
+      }
+    } catch {
+      // Fall through to the configured origin.
+    }
   }
 
-  const parsed = new URL(origin);
-  if (parsed.host !== host || (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost')) {
-    throw new Error('Unable to establish the request origin.');
-  }
-
-  return parsed.origin;
+  const resolved = resolvePublicOrigin();
+  if (!resolved) throw new Error('Unable to establish the request origin.');
+  return resolved;
 }
 
 export async function signInAction(formData: FormData): Promise<never> {
