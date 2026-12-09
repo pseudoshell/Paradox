@@ -36,6 +36,11 @@ export interface SharedChatMessage {
   completedAt: string | null;
   sources: Record<string, unknown>[];
   attachments: SharedChatAttachment[];
+  /**
+   * How many task steps the turn ran. The steps themselves never leave the
+   * app: the snapshot is scrubbed, only this count is published.
+   */
+  taskActions: number;
 }
 
 export interface SharedChatSnapshot {

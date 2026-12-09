@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Loader2, LogIn } from 'lucide-react';
+import { ArrowRight, LogIn } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { SharedMessage } from './SharedMessage';
+import { useContinueChat } from './use-continue-chat';
 import { cn } from '@/lib/utils';
 import type { SharedChatSnapshot } from '@/lib/sharing/types';
 
@@ -25,32 +25,10 @@ export function SharedChatView({
   snapshot,
   token,
 }: SharedChatViewProps) {
-  const router = useRouter();
-  const [continuing, setContinuing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const continueInAccount = useCallback(async () => {
-    if (continuing) return;
-    setContinuing(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/shares/${encodeURIComponent(token)}/fork`, {
-        body: JSON.stringify({ modelId: snapshot.chat.modelId }),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | { chatId?: string; error?: string }
-        | null;
-      if (!response.ok || !payload?.chatId) {
-        throw new Error(payload?.error ?? 'The chat could not be copied.');
-      }
-      router.push(`/chat/${payload.chatId}`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The chat could not be copied.');
-      setContinuing(false);
-    }
-  }, [continuing, router, snapshot.chat.modelId, token]);
+  const { busy: continuing, continueInAccount, error } = useContinueChat(
+    token,
+    snapshot.chat.modelId,
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
@@ -92,7 +70,14 @@ export function SharedChatView({
 
         <div>
           {snapshot.messages.map((message, index) => (
-            <SharedMessage index={index} key={message.id} message={message} token={token} />
+            <SharedMessage
+              index={index}
+              key={message.id}
+              message={message}
+              modelId={snapshot.chat.modelId}
+              signedIn={signedIn}
+              token={token}
+            />
           ))}
         </div>
 
@@ -119,7 +104,7 @@ export function SharedChatView({
               )}
             >
               {continuing ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Spinner className="!h-4 !w-4 text-zinc-950" />
               ) : (
                 <ArrowRight className="size-4" />
               )}

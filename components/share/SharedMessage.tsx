@@ -6,18 +6,23 @@ import { useMessageContent } from '@/components/chat/message/use-message-content
 import { MessageMarkdown } from '@/components/chat/message/markdown-renderer';
 import { dedupeSources } from '@/components/chat/SourceList';
 import { SharedSources } from './SharedSources';
+import { SharedTaskSummary } from './SharedTaskSummary';
 import { cn } from '@/lib/utils';
 import type { SharedChatAttachment, SharedChatMessage } from '@/lib/sharing/types';
 
 interface SharedMessageProps {
   index: number;
   message: SharedChatMessage;
+  modelId: string;
+  signedIn: boolean;
   token: string;
 }
 
 export const SharedMessage = memo(function SharedMessage({
   index,
   message,
+  modelId,
+  signedIn,
   token,
 }: SharedMessageProps) {
   const parsed = useMessageContent(message.content);
@@ -76,6 +81,14 @@ export const SharedMessage = memo(function SharedMessage({
             {parsed.thinking}
           </div>
         </details>
+      )}
+      {(message.taskActions ?? 0) > 0 && (
+        <SharedTaskSummary
+          actions={message.taskActions}
+          modelId={modelId}
+          signedIn={signedIn}
+          token={token}
+        />
       )}
       {parsed.mainContent.trim() ? (
         <div className="text-[15px] leading-7 text-foreground">
