@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Globe, Link2, Loader2, RefreshCw, ShieldOff } from 'lucide-react';
+import { Check, Copy, Loader2, RefreshCw, ShieldAlert, ShieldOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  IntegrationDialogContent,
+  IntegrationDialogFooter,
+  IntegrationDialogHeader,
+  integrationDialogPanelClass,
+} from '@/components/chat/integrations/IntegrationDialogContent';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { shareUrlFor } from '@/lib/sharing/client';
 import { cn } from '@/lib/utils';
@@ -20,8 +21,14 @@ interface ShareChatDialogProps {
   onClose: () => void;
 }
 
-const actionButtonClass =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[opacity,background-color] disabled:cursor-not-allowed disabled:opacity-60';
+const ghostButtonClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white/[0.04] px-4 text-xs font-medium text-zinc-700 hover:bg-white/[0.07] dark:text-zinc-200 cursor-pointer disabled:opacity-60 [&_svg]:shrink-0';
+
+const primaryButtonClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-medium text-zinc-950 shadow-none hover:bg-zinc-200 cursor-pointer disabled:opacity-70 [&_svg]:shrink-0';
+
+const quietButtonClass =
+  'inline-flex h-9 items-center gap-1.5 px-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer';
 
 export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProps) {
   const { showToast } = useCustomToast();
@@ -50,14 +57,13 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
 
   const createLink = useCallback(async () => {
     const next = await publish();
-    if (next?.token) {
-      try {
-        await navigator.clipboard.writeText(shareUrlFor(next.token));
-        setCopied(true);
-        showToast({ message: 'Public link created and copied', type: 'success' });
-      } catch {
-        showToast({ message: 'Public link created', type: 'success' });
-      }
+    if (!next?.token) return;
+    try {
+      await navigator.clipboard.writeText(shareUrlFor(next.token));
+      setCopied(true);
+      showToast({ message: 'Public link created and copied', type: 'success' });
+    } catch {
+      showToast({ message: 'Public link created', type: 'success' });
     }
   }, [publish, showToast]);
 
@@ -74,169 +80,152 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
     }
   }, [revoke, showToast]);
 
-  const publishedAt = status.publishedAt ? new Date(status.publishedAt) : null;
+  const published = status.published && Boolean(status.token);
 
   return (
     <Dialog open={isOpen} onOpenChange={open => (!open ? onClose() : undefined)}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[hsl(var(--surface-raised))] p-0">
-        <DialogHeader className="space-y-2 px-6 pb-4 pt-6 text-left">
-          <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
-            <Globe className="size-4" />
-            Share this chat
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Anyone with the link can read a snapshot of this conversation. Your files and
-            attachments are never included, and turning sharing off kills the link immediately.
-          </DialogDescription>
-        </DialogHeader>
+      <IntegrationDialogContent className={integrationDialogPanelClass}>
+        <IntegrationDialogHeader
+          title="Share this conversation"
+          description="Anyone with the link can read it"
+          onClose={onClose}
+          closeLabel="Close share dialog"
+        />
 
-        <div className="px-6 pb-6">
-          {loading && !status.published && (
-            <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+        <div className="space-y-3 px-7 pb-6">
+          {loading && !published && (
+            <div className="flex items-center gap-2.5 text-sm text-zinc-500 dark:text-zinc-400">
+              <Loader2 className="h-4 w-4 animate-spin" />
               Checking sharing status
             </div>
           )}
 
-          {!loading && !status.published && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm leading-6 text-muted-foreground">
-                This chat is private. Publishing creates a link that anyone can open without an
-                account — and anyone who opens it can copy it into their own account and keep it.
+          {!loading && !published && !confirmingRevoke && (
+            <>
+              <p className="px-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                This chat is private. Publishing creates a link that opens without an account.
+              </p>
+              <div className="flex items-start gap-2.5 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80" />
+                <span>
+                  Publishing includes the images and files in this chat. Anyone who opens the link
+                  can copy the conversation into their own account, and you can turn sharing off at
+                  any time.
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={createLink}
-                disabled={busy}
-                className={cn(actionButtonClass, 'w-full bg-foreground text-background hover:opacity-90')}
-              >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
-                Create public link
-              </button>
-            </div>
+            </>
           )}
 
-          {status.published && status.token && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] py-1 pl-4 pr-1">
-                <input
-                  readOnly
-                  value={shareUrlFor(status.token)}
-                  aria-label="Public link"
-                  onFocus={event => event.currentTarget.select()}
-                  className="min-w-0 flex-1 bg-transparent text-xs text-foreground/80 outline-none"
-                />
+          {published && !confirmingRevoke && (
+            <>
+              <div className="flex h-12 items-center gap-2 rounded-full bg-white/[0.04] pl-5 pr-1.5">
+                <span className="min-w-0 flex-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400">
+                  {shareUrlFor(status.token ?? '')}
+                </span>
                 <button
                   type="button"
                   onClick={copyLink}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  aria-label={copied ? 'Link copied' : 'Copy link'}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.07] text-zinc-700 transition-colors hover:bg-white/[0.12] dark:text-zinc-200"
                 >
-                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
-
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                {[
-                  { label: 'Messages', value: String(status.messageCount) },
-                  { label: 'Views', value: String(status.viewCount) },
-                  {
-                    label: 'Updated',
-                    value: status.snapshotUpdatedAt
-                      ? new Date(status.snapshotUpdatedAt).toLocaleDateString()
-                      : '—',
-                  },
-                ].map(item => (
-                  <div
-                    key={item.label}
-                    className="rounded-2xl border border-white/[0.06] bg-white/[0.02] px-2 py-3"
-                  >
-                    <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {item.label}
-                    </dt>
-                    <dd className="mt-1 text-sm font-medium text-foreground">{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p className="text-xs leading-5 text-muted-foreground">
-                {publishedAt
-                  ? `Published ${publishedAt.toLocaleDateString()}. `
-                  : ''}
+              <p className="px-1 text-[13px] leading-5 text-zinc-500 dark:text-zinc-400">
+                {`${status.messageCount} ${status.messageCount === 1 ? 'message' : 'messages'}`}
+                <span aria-hidden="true"> · </span>
+                {`${status.viewCount} ${status.viewCount === 1 ? 'view' : 'views'}`}
+                {status.snapshotUpdatedAt ? (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    {`updated ${new Date(status.snapshotUpdatedAt).toLocaleDateString()}`}
+                  </>
+                ) : null}
+                <br />
                 Messages you add later stay private until you update the snapshot.
               </p>
+            </>
+          )}
 
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={updateSnapshot}
-                  disabled={busy}
-                  className={cn(
-                    actionButtonClass,
-                    'flex-1 border border-white/[0.08] bg-white/[0.03] text-foreground hover:bg-white/[0.06]',
-                  )}
-                >
-                  <RefreshCw className={cn('size-4', busy && 'animate-spin')} />
-                  Update snapshot
-                </button>
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  className={cn(actionButtonClass, 'flex-1 bg-foreground text-background hover:opacity-90')}
-                >
-                  <Copy className="size-4" />
-                  Copy link
-                </button>
-              </div>
-
-              {confirmingRevoke ? (
-                <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.06] p-4">
-                  <p className="text-sm leading-6 text-foreground">
-                    The link stops working for everyone immediately. Chats other people already
-                    continued into their own account stay with them.
-                  </p>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={turnOff}
-                      disabled={busy}
-                      className={cn(actionButtonClass, 'flex-1 bg-red-500 text-white hover:opacity-90')}
-                    >
-                      {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldOff className="size-4" />}
-                      Turn off sharing
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingRevoke(false)}
-                      className={cn(
-                        actionButtonClass,
-                        'border border-white/[0.08] px-4 text-foreground hover:bg-white/[0.06]',
-                      )}
-                    >
-                      Keep it on
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingRevoke(true)}
-                  className="inline-flex h-8 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <ShieldOff className="size-3.5" />
-                  Turn off sharing
-                </button>
-              )}
+          {confirmingRevoke && (
+            <div className="flex items-start gap-2.5 rounded-2xl bg-red-500/[0.07] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+              <span>
+                The link stops working for everyone immediately. Conversations someone already
+                copied into their own account stay with them.
+              </span>
             </div>
           )}
 
           {error && (
-            <p role="alert" className="mt-4 text-xs text-red-400">
+            <p role="alert" className="px-1 text-xs text-red-600 dark:text-red-400">
               {error}
             </p>
           )}
         </div>
-      </DialogContent>
+
+        <IntegrationDialogFooter>
+          {confirmingRevoke ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setConfirmingRevoke(false)}
+                disabled={busy}
+                className="h-9 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer"
+              >
+                Keep it on
+              </Button>
+              <Button
+                type="button"
+                onClick={turnOff}
+                disabled={busy}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-red-500 px-5 text-xs font-medium text-white shadow-none hover:bg-red-600 cursor-pointer disabled:opacity-70"
+              >
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldOff className="h-3.5 w-3.5" />}
+                Turn off sharing
+              </Button>
+            </>
+          ) : published ? (
+            <>
+              <button type="button" onClick={() => setConfirmingRevoke(true)} className={quietButtonClass}>
+                <ShieldOff className="h-3.5 w-3.5" />
+                Turn off
+              </button>
+              <span className="flex-1" />
+              <Button
+                type="button"
+                onClick={updateSnapshot}
+                disabled={busy}
+                className={ghostButtonClass}
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+                Update snapshot
+              </Button>
+              <Button type="button" onClick={copyLink} className={primaryButtonClass}>
+                <Copy className="h-3.5 w-3.5" />
+                Copy link
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={onClose}
+                disabled={busy}
+                className="h-9 rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button type="button" onClick={createLink} disabled={busy} className={primaryButtonClass}>
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Create public link
+              </Button>
+            </>
+          )}
+        </IntegrationDialogFooter>
+      </IntegrationDialogContent>
     </Dialog>
   );
 }

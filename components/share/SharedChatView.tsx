@@ -92,7 +92,7 @@ export function SharedChatView({
 
         <div>
           {snapshot.messages.map((message, index) => (
-            <SharedMessage index={index} key={message.id} message={message} />
+            <SharedMessage index={index} key={message.id} message={message} token={token} />
           ))}
         </div>
 

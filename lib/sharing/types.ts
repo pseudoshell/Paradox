@@ -1,7 +1,11 @@
 export const SHARED_CHAT_SNAPSHOT_VERSION = 1 as const;
 
-/** The maximum number of turns a snapshot will capture. */
-export const SHARED_CHAT_MAX_MESSAGES = 400;
+/**
+ * The maximum number of turns a snapshot will capture. The message listing RPC
+ * rejects limits above 200, so a snapshot is the most recent 200 turns rather
+ * than an arbitrary prefix of a very long chat.
+ */
+export const SHARED_CHAT_MAX_MESSAGES = 200;
 
 /** The maximum number of characters a single captured turn may carry. */
 export const SHARED_CHAT_MAX_CONTENT_CHARS = 100_000;
@@ -12,6 +16,16 @@ export type SharedChatRole = 'user' | 'assistant' | 'system' | 'tool';
 
 export type SharedChatMode = 'chat' | 'search' | 'research';
 
+export type SharedChatAttachmentKind = 'image' | 'video' | 'audio' | 'pdf' | 'file';
+
+export interface SharedChatAttachment {
+  fileId: string;
+  kind: SharedChatAttachmentKind;
+  mimeType: string;
+  name: string;
+  size: number;
+}
+
 export interface SharedChatMessage {
   id: string;
   role: SharedChatRole;
@@ -21,6 +35,7 @@ export interface SharedChatMessage {
   createdAt: string;
   completedAt: string | null;
   sources: Record<string, unknown>[];
+  attachments: SharedChatAttachment[];
 }
 
 export interface SharedChatSnapshot {

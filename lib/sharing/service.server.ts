@@ -122,6 +122,12 @@ export class ChatSharingService {
     return share;
   }
 
+  /** A read that must not count as a page view, used when resolving shared files. */
+  async readWithoutCountingView(rawToken: string): Promise<SharedChatReadModel | null> {
+    const token = this.parseToken(rawToken);
+    return this.repository.findByToken(token);
+  }
+
   /**
    * Copies a shared chat into the caller's workspace and returns the new chat.
    * The copy is independent from that moment on: unpublishing the original
@@ -160,9 +166,12 @@ export class ChatSharingService {
       limit: SHARED_CHAT_MAX_MESSAGES,
     });
 
+    const files = await this.repository.listChatFiles(chatId);
+
     return createSharedChatSnapshot({
       capturedAt: new Date().toISOString(),
       chat,
+      files,
       messages: page.items,
     });
   }

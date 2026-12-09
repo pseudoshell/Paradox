@@ -4,6 +4,8 @@ import {
   SHARED_CHAT_MAX_CONTENT_CHARS,
   SHARED_CHAT_MAX_MESSAGES,
   SHARED_CHAT_SNAPSHOT_VERSION,
+  type SharedChatAttachment,
+  type SharedChatAttachmentKind,
   type SharedChatMessage,
   type SharedChatRole,
   type SharedChatSnapshot,
@@ -11,6 +13,14 @@ import {
 
 const sharedChatRoleSchema = z.enum(['user', 'assistant', 'system', 'tool']);
 const sharedChatModeSchema = z.enum(['chat', 'search', 'research']);
+
+const sharedChatAttachmentSchema = z.object({
+  fileId: z.string().min(1).max(64),
+  kind: z.enum(['image', 'video', 'audio', 'pdf', 'file']),
+  mimeType: z.string().min(1).max(200),
+  name: z.string().min(1).max(300),
+  size: z.number().int().nonnegative(),
+});
 
 const sharedChatMessageSchema = z.object({
   id: z.string().min(1).max(64),
@@ -21,6 +31,7 @@ const sharedChatMessageSchema = z.object({
   createdAt: z.string().min(1).max(64),
   completedAt: z.string().min(1).max(64).nullable(),
   sources: z.array(z.record(z.string(), z.unknown())).max(200),
+  attachments: z.array(sharedChatAttachmentSchema).max(50).default([]),
 });
 
 export const sharedChatSnapshotSchema = z.object({
@@ -49,9 +60,18 @@ export function parseSharedChatSnapshot(value: unknown): SharedChatSnapshot | nu
  * otherwise be frozen mid-sentence on a public page forever. User turns are
  * kept as written so the transcript still reads as a conversation.
  */
+export interface ShareableFileRecord {
+  fileId: string;
+  messageId: string;
+  mimeType: string;
+  name: string;
+  size: number;
+}
+
 export function createSharedChatSnapshot(input: {
   capturedAt: string;
   chat: ChatRecord;
+  files?: ShareableFileRecord[];
   messages: MessageRecord[];
 }): { messageIds: string[]; snapshot: SharedChatSnapshot } {
   const ordered = [...input.messages].sort((a, b) => a.position - b.position);
@@ -61,8 +81,7 @@ export function createSharedChatSnapshot(input: {
   for (const message of ordered) {
     if (captured.length >= SHARED_CHAT_MAX_MESSAGES) break;
     if (!isShareableRole(message.role)) continue;
-    if (message.role === 'assistant' && message.status !== 'completed') continue;
-    if (message.role === 'user' && message.status === 'failed') continue;
+    if (!isFinishedTurn(message)) continue;
 
     captured.push({
       id: message.id,
@@ -73,6 +92,7 @@ export function createSharedChatSnapshot(input: {
       createdAt: message.createdAt,
       completedAt: message.completedAt,
       sources: message.sourceDescriptors.map(descriptor => ({ ...descriptor })),
+      attachments: attachmentsFor(message.id, input.files ?? []),
     });
     messageIds.push(message.id);
   }
@@ -95,6 +115,43 @@ export function createSharedChatSnapshot(input: {
   };
 }
 
+/**
+ * A turn is shareable when it is not in flight and did not fail. Persisted
+ * assistant turns are stored as 'accepted' once their stream has been written,
+ * so 'completed' alone would drop every answer in the chat.
+ */
+function isFinishedTurn(message: MessageRecord): boolean {
+  if (message.status === 'streaming' || message.status === 'failed') return false;
+  if (message.status === 'cancelled') return false;
+  if (message.role === 'assistant') {
+    return message.status === 'accepted' || message.status === 'completed';
+  }
+  return true;
+}
+
 function isShareableRole(role: MessageRecord['role']): role is SharedChatRole {
   return role === 'user' || role === 'assistant' || role === 'system' || role === 'tool';
+}
+
+function attachmentsFor(
+  messageId: string,
+  files: ShareableFileRecord[],
+): SharedChatAttachment[] {
+  return files
+    .filter(file => file.messageId === messageId)
+    .map(file => ({
+      fileId: file.fileId,
+      kind: attachmentKind(file.mimeType),
+      mimeType: file.mimeType,
+      name: file.name,
+      size: file.size,
+    }));
+}
+
+export function attachmentKind(mimeType: string): SharedChatAttachmentKind {
+  if (mimeType.startsWith('image/')) return 'image';
+  if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
+  if (mimeType === 'application/pdf') return 'pdf';
+  return 'file';
 }

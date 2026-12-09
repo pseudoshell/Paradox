@@ -9,7 +9,7 @@ import {
   ShareNotFoundError,
   SharingUnavailableError,
 } from './errors';
-import { parseSharedChatSnapshot } from './snapshot';
+import { parseSharedChatSnapshot, type ShareableFileRecord } from './snapshot';
 import type {
   ChatShareStatus,
   SharedChatReadModel,
@@ -251,6 +251,52 @@ export class ChatShareRepository {
       snapshotVersion: row.snapshot_version,
       workspaceId: row.workspace_id,
     });
+  }
+
+  /** Files attached to a chat, ready to be frozen into a snapshot. */
+  async listChatFiles(chatId: ProductId): Promise<ShareableFileRecord[]> {
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('file_objects')
+      .select('id, message_id, original_filename, mime_type, declared_byte_size, verified_byte_size')
+      .eq('chat_id', chatId)
+      .eq('status', 'ready')
+      .is('deleted_at', null);
+
+    if (error) mapError(error);
+    return (data ?? [])
+      .filter(row => Boolean(row.message_id))
+      .map(row => ({
+        fileId: String(row.id),
+        messageId: String(row.message_id),
+        mimeType: String(row.mime_type || 'application/octet-stream'),
+        name: String(row.original_filename || 'file'),
+        size: Number(row.verified_byte_size ?? row.declared_byte_size ?? 0),
+      }));
+  }
+
+  /** A single file inside a share, resolved through the snapshot allowlist. */
+  async readSharedFile(
+    shareChatId: ProductId,
+    fileId: string,
+  ): Promise<{ name: string; mimeType: string; storageObjectKey: string } | null> {
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('file_objects')
+      .select('original_filename, mime_type, storage_object_key')
+      .eq('id', fileId)
+      .eq('chat_id', shareChatId)
+      .eq('status', 'ready')
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    if (error) mapError(error);
+    if (!data) return null;
+    return {
+      mimeType: String(data.mime_type || 'application/octet-stream'),
+      name: String(data.original_filename || 'file'),
+      storageObjectKey: String(data.storage_object_key),
+    };
   }
 
   async fork(context: ActorContext, input: ForkSharedChatInput): Promise<ProductId> {
