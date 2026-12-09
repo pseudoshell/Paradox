@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Loader2, RefreshCw, ShieldAlert, ShieldOff } from 'lucide-react';
+import { Check, Copy, RefreshCw, ShieldAlert, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import {
@@ -10,6 +10,7 @@ import {
   IntegrationDialogHeader,
   integrationDialogPanelClass,
 } from '@/components/chat/integrations/IntegrationDialogContent';
+import { Spinner } from '@/components/ui/Spinner';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { cn } from '@/lib/utils';
 import { useChatShare } from './use-chat-share';
@@ -96,7 +97,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
         <div className="space-y-3 px-7 pb-6">
           {loading && !published && (
             <div className="flex items-center gap-2.5 text-sm text-zinc-500 dark:text-zinc-400">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner className="!h-4 !w-4" />
               Checking sharing status
             </div>
           )}
@@ -183,7 +184,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 disabled={busy}
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-red-500 px-5 text-xs font-medium text-white shadow-none hover:bg-red-600 cursor-pointer disabled:opacity-70"
               >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldOff className="h-3.5 w-3.5" />}
+                {busy ? <Spinner className="!h-3.5 !w-3.5 text-white" /> : <ShieldOff className="h-3.5 w-3.5" />}
                 Turn off sharing
               </Button>
             </>
@@ -200,7 +201,11 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 disabled={busy}
                 className={ghostButtonClass}
               >
-                <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+                {busy ? (
+                  <Spinner className="!h-3.5 !w-3.5 text-zinc-600 dark:text-zinc-200" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
                 Update snapshot
               </Button>
               <Button type="button" onClick={copyLink} className={primaryButtonClass}>
@@ -220,7 +225,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                 Cancel
               </Button>
               <Button type="button" onClick={createLink} disabled={busy} className={primaryButtonClass}>
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {busy ? <Spinner className="!h-3.5 !w-3.5 text-white dark:text-zinc-950" /> : null}
                 Create public link
               </Button>
             </>
