@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ListChecks, Lock, LogIn } from 'lucide-react';
-import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import {
   IntegrationDialogContent,
   IntegrationDialogFooter,
+  IntegrationDialogHeader,
   integrationDialogPanelClass,
 } from '@/components/chat/integrations/IntegrationDialogContent';
 import { Spinner } from '@/components/ui/Spinner';
-import { cn } from '@/lib/utils';
 import { useContinueChat } from './use-continue-chat';
 
 interface SharedTaskSummaryProps {
@@ -49,38 +49,24 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
 
       <Dialog open={open} onOpenChange={next => (!next ? setOpen(false) : undefined)}>
         <IntegrationDialogContent className={integrationDialogPanelClass}>
-          <div className="flex items-start gap-3.5 px-7 pb-2 pt-7">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
-              <Lock className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <DialogTitle className="text-[17px] font-semibold leading-6 tracking-tight text-zinc-950 dark:text-zinc-50">
-                Task steps stay private
-              </DialogTitle>
-              <DialogDescription className="mt-1 text-[13px] leading-5 text-zinc-500 dark:text-zinc-400">
-                This conversation ran {actions} {actions === 1 ? 'action' : 'actions'}. Continue it
-                in your account to see the steps it took.
-              </DialogDescription>
-            </div>
-          </div>
+          <IntegrationDialogHeader
+            title="Task steps stay private"
+            description="Continue it in your account to see the steps it took."
+            onClose={() => setOpen(false)}
+            closeLabel="Close task steps dialog"
+          />
 
-          <div className="px-7 pb-6 pt-3">
-            <p className="text-[13px] leading-5 text-zinc-500 dark:text-zinc-400">
-              Continuing copies the conversation into your account. From then on the chat, its
-              files and its steps are yours.
+          {error && (
+            <p role="alert" className="px-5 pb-2 text-[13px] text-red-500 sm:px-7">
+              {error}
             </p>
-            {error && (
-              <p role="alert" className="mt-3 text-[13px] text-red-500">
-                {error}
-              </p>
-            )}
-          </div>
+          )}
 
-          <IntegrationDialogFooter>
+          <IntegrationDialogFooter className="px-5 pb-5 pt-2 sm:px-7 sm:pb-6 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="h-9 rounded-full px-4 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              className="h-9 whitespace-nowrap rounded-full px-4 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer max-sm:h-11 max-sm:w-full max-sm:text-[13px]"
             >
               Not now
             </button>
@@ -89,9 +75,7 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
                 type="button"
                 onClick={continueInAccount}
                 disabled={busy}
-                className={cn(
-                  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-70',
-                )}
+                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-70 cursor-pointer max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
               >
                 {busy ? <Spinner className="!h-3.5 !w-3.5 text-zinc-950" /> : <ArrowRight className="h-3.5 w-3.5" />}
                 Continue in my account
@@ -99,7 +83,7 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
             ) : (
               <Link
                 href={`/login?next=${encodeURIComponent(`/share/${token}`)}`}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200"
+                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200 max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign in to continue
