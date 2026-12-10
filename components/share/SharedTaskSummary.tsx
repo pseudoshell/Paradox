@@ -51,7 +51,7 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
         <IntegrationDialogContent className={integrationDialogPanelClass}>
           <IntegrationDialogHeader
             title="Task steps stay private"
-            description="Continue it in your account to see the steps it took."
+            description="Continue it to see the steps it took."
             onClose={() => setOpen(false)}
             closeLabel="Close task steps dialog"
           />
