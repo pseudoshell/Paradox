@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useCustomToast } from '@/components/ui/custom-toast';
 import { useMobileBackDismiss } from '@/hooks/use-mobile-back-dismiss';
 import type { SettingsTabId } from './types';
 
@@ -14,7 +13,6 @@ export function useSettingsModalController({
   isMobile: boolean;
   onClose: () => void;
 }) {
-  const { showToast } = useCustomToast();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const mobileViewRef = useRef<SettingsTabId | null>(null);
   const mobileViewHistoryEntryRef = useRef<string | null>(null);
@@ -94,23 +92,12 @@ export function useSettingsModalController({
     if (isOpen) runAfterHistoryDismiss(onClose);
   }, [isOpen, onClose, runAfterHistoryDismiss]);
 
-  const save = useCallback(() => {
-    showToast({
-      title: 'Settings Saved',
-      message: 'Your settings have been saved successfully.',
-      type: 'success',
-      mode: 'capsule',
-    });
-    runAfterHistoryDismiss(onClose);
-  }, [onClose, runAfterHistoryDismiss, showToast]);
-
   return {
     contentRef,
     activeTab,
     setActiveTab,
     mobileView,
     setMobileView,
-    save,
     close,
     closeMobileView,
   };

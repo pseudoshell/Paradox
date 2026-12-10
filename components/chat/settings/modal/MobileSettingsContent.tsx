@@ -91,18 +91,6 @@ export function MobileSettingsContent({ controller }: { controller: SettingsModa
                   activeTab={controller.mobileView}
                 />
               </div>
-              {controller.mobileView !== 'cloud-byok' && controller.mobileView !== 'profile' && (
-                <div
-                  className="pointer-events-none sticky bottom-0 bg-[linear-gradient(to_top,#ffffff_60%,transparent)] px-4 py-4 dark:bg-[linear-gradient(to_top,hsl(var(--surface-panel))_60%,transparent)]"
-                >
-                  <button
-                    onClick={controller.save}
-                    className="pointer-events-auto h-11 w-full cursor-pointer rounded-full bg-foreground text-[14px] font-semibold text-background transition-[background-color,transform] duration-fast ease-motion-out hover:bg-foreground/90 active:scale-[0.98] motion-reduce:transform-none"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              )}
             </motion.div>
           )}
         </AnimatePresence>

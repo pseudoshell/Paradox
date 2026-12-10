@@ -12,7 +12,6 @@ import type { SettingsModalController } from './use-settings-modal-controller';
 export function DesktopSettingsContent({ controller }: { controller: SettingsModalController }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeTab = SETTINGS_TABS.find(tab => tab.id === controller.activeTab);
-  const showSave = controller.activeTab !== 'cloud-byok' && controller.activeTab !== 'profile';
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -86,31 +85,20 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
 
         <footer className="relative flex h-[52px] shrink-0 items-center justify-between gap-4 px-6 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-gradient-to-t before:from-white before:to-transparent dark:before:from-[hsl(var(--surface-panel))]">
           <p className="truncate text-[12px] leading-4 text-foreground/60">
-            {showSave
-              ? 'Saved on this device.'
-              : controller.activeTab === 'cloud-byok'
-                ? 'Keys are encrypted before storage.'
-                : 'Account details come from your sign-in.'}
+            {controller.activeTab === 'cloud-byok'
+              ? 'Keys are encrypted before storage.'
+              : controller.activeTab === 'profile'
+                ? 'Account details come from your sign-in.'
+                : 'Changes apply as you pick them.'}
           </p>
-          <div className="flex shrink-0 items-center gap-1">
-            <DialogPrimitive.Close asChild>
-              <button
-                type="button"
-                className="h-8 cursor-pointer rounded-full px-3.5 text-[12px] text-foreground/60 outline-none transition-colors duration-fast hover:bg-foreground/[0.05] hover:text-foreground"
-              >
-                {showSave ? 'Cancel' : 'Done'}
-              </button>
-            </DialogPrimitive.Close>
-            {showSave ? (
-              <button
-                type="button"
-                onClick={controller.save}
-                className="h-8 cursor-pointer rounded-full bg-foreground px-3.5 text-[12px] font-medium text-background outline-none transition-opacity duration-fast hover:opacity-90"
-              >
-                Save changes
-              </button>
-            ) : null}
-          </div>
+          <DialogPrimitive.Close asChild>
+            <button
+              type="button"
+              className="h-8 shrink-0 cursor-pointer rounded-full bg-foreground px-3.5 text-[12px] font-medium text-background outline-none transition-opacity duration-fast hover:opacity-90"
+            >
+              Done
+            </button>
+          </DialogPrimitive.Close>
         </footer>
       </div>
     </>
