@@ -22,13 +22,13 @@ interface ShareChatDialogProps {
 }
 
 const ghostButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white/[0.04] px-4 text-xs font-medium text-zinc-700 hover:bg-white/[0.07] dark:text-zinc-200 cursor-pointer disabled:opacity-60 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
+  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-black/[0.04] px-4 text-xs font-medium text-zinc-700 hover:bg-black/[0.07] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.07] cursor-pointer disabled:opacity-60 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
 
 const primaryButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 shadow-none hover:bg-zinc-200 cursor-pointer disabled:opacity-70 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
+  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-900 px-5 text-xs font-medium text-white shadow-none hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 cursor-pointer disabled:opacity-70 [&_svg]:shrink-0 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
 
 const quietButtonClass =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full max-sm:justify-center max-sm:rounded-full max-sm:bg-white/[0.04] max-sm:px-4';
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full max-sm:justify-center max-sm:rounded-full max-sm:bg-black/[0.04] max-sm:px-4 dark:max-sm:bg-white/[0.04]';
 
 const stackedFooterClass = 'max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2';
 const publishedFooterClass = 'max-sm:flex-col max-sm:items-stretch max-sm:gap-2';
@@ -106,7 +106,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
           )}
 
           {!loading && !published && !confirmingRevoke && (
-            <div className="flex items-start gap-2.5 rounded-2xl bg-white/[0.04] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/[0.07] p-3.5 text-[13px] leading-relaxed text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-300">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80" />
               <span>
                 Includes the images and files in this chat. Anyone with the link can continue it
@@ -117,7 +117,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
 
           {published && !confirmingRevoke && (
             <>
-              <div className="flex h-12 items-center gap-2 rounded-full bg-white/[0.04] pl-5 pr-1.5">
+              <div className="flex h-12 items-center gap-2 rounded-full bg-black/[0.04] pl-5 pr-1.5 dark:bg-white/[0.04]">
                 <span className="min-w-0 flex-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400">
                   {publicUrl}
                 </span>
@@ -125,7 +125,7 @@ export function ShareChatDialog({ chatId, isOpen, onClose }: ShareChatDialogProp
                   type="button"
                   onClick={copyLink}
                   aria-label={copied ? 'Link copied' : 'Copy link'}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.07] text-zinc-700 transition-colors hover:bg-white/[0.12] dark:text-zinc-200"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.06] text-zinc-700 transition-colors hover:bg-black/[0.1] dark:bg-white/[0.07] dark:text-zinc-200 dark:hover:bg-white/[0.12]"
                 >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </button>

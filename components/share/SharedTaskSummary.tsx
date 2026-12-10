@@ -37,7 +37,7 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-2 rounded-full bg-black/[0.03] px-3 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
         aria-label={`Paradox task complete, ${actions} ${actions === 1 ? 'action' : 'actions'}, locked`}
       >
         <ListChecks className="h-3.5 w-3.5" />
@@ -75,15 +75,15 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
                 type="button"
                 onClick={continueInAccount}
                 disabled={busy}
-                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-70 cursor-pointer max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
+                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-900 px-5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-70 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 cursor-pointer max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
               >
-                {busy ? <Spinner className="!h-3.5 !w-3.5 text-zinc-950" /> : <ArrowRight className="h-3.5 w-3.5" />}
+                {busy ? <Spinner className="!h-3.5 !w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
                 Continue in my account
               </button>
             ) : (
               <Link
                 href={`/login?next=${encodeURIComponent(`/share/${token}`)}`}
-                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-medium text-zinc-950 transition-colors hover:bg-zinc-200 max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
+                className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-900 px-5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 max-sm:h-12 max-sm:w-full max-sm:text-[13px]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign in to continue

@@ -25,16 +25,16 @@ export function SharedSources({ sources }: SharedSourcesProps) {
       <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         Sources
       </p>
-      <ul className="overflow-hidden rounded-2xl bg-white/[0.02] ring-1 ring-white/[0.06]">
+      <ul className="overflow-hidden rounded-2xl bg-black/[0.02] ring-1 ring-black/[0.06] dark:bg-white/[0.02] dark:ring-white/[0.06]">
         {sources.map((source, index) => {
           const domain = domainOf(source.url);
           return (
             <li
-              className="border-t border-white/[0.06] first:border-t-0"
+              className="border-t border-black/[0.06] first:border-t-0 dark:border-white/[0.06]"
               key={`${source.url}-${index}`}
             >
               <a
-                className="group flex items-center gap-3 px-4 py-3 no-underline transition-colors hover:bg-white/[0.03]"
+                className="group flex items-center gap-3 px-4 py-3 no-underline transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.03]"
                 href={safeExternalHref(source.url)}
                 rel="noopener noreferrer"
                 target="_blank"

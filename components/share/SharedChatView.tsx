@@ -32,7 +32,7 @@ export function SharedChatView({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-black/[0.06] dark:border-white/[0.06] bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
@@ -40,7 +40,7 @@ export function SharedChatView({
           >
             Paradox
           </Link>
-          <span className="rounded-full border border-white/[0.08] px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="rounded-full border border-black/[0.08] dark:border-white/[0.08] px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             Shared conversation
           </span>
         </div>
@@ -86,7 +86,7 @@ export function SharedChatView({
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-background/85 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] dark:border-white/[0.06] bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-xs leading-5 text-muted-foreground sm:max-w-md">
             {signedIn
@@ -104,7 +104,7 @@ export function SharedChatView({
               )}
             >
               {continuing ? (
-                <Spinner className="!h-4 !w-4 text-zinc-950" />
+                <Spinner className="!h-4 !w-4 text-background" />
               ) : (
                 <ArrowRight className="size-4" />
               )}

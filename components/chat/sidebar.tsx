@@ -72,6 +72,7 @@ export function Sidebar({
         onSelectChat={onSelectChat}
         onRenameChat={management.startRename}
         onDeleteChat={management.requestDelete}
+        onShareChat={management.startShare}
       />
 
       <SidebarFooter

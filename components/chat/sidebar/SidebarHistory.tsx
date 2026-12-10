@@ -15,6 +15,7 @@ interface SidebarHistoryProps {
   onDeleteChat: (id: string) => void;
   onRenameChat: (id: string, title: string) => void;
   onSelectChat: (chatId: string) => void;
+  onShareChat: (id: string) => void;
 }
 
 export function SidebarHistory({
@@ -23,6 +24,7 @@ export function SidebarHistory({
   onSelectChat,
   onRenameChat,
   onDeleteChat,
+  onShareChat,
 }: SidebarHistoryProps) {
   const [historyCollapsed, setHistoryCollapsed] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -60,8 +62,9 @@ export function SidebarHistory({
       onSelectChat={onSelectChat}
       onRenameChat={onRenameChat}
       onDeleteChat={onDeleteChat}
+      onShareChat={onShareChat}
     />
-  ), [activeChatId, onDeleteChat, onRenameChat, onSelectChat, reduceMotion]);
+  ), [activeChatId, onDeleteChat, onRenameChat, onSelectChat, onShareChat, reduceMotion]);
 
   return (
     <div

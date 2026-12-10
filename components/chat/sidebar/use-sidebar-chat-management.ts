@@ -22,6 +22,7 @@ export function useSidebarChatManagement({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [shareTargetId, setShareTargetId] = useState<string | null>(null);
   const { showToast } = useCustomToast();
 
   const deleteTargetTitle = useMemo(() => {
@@ -37,6 +38,10 @@ export function useSidebarChatManagement({
 
   const requestDelete = (id: string) => {
     setDeleteTargetId(id);
+  };
+
+  const startShare = (id: string) => {
+    setShareTargetId(id);
   };
 
   const confirmDelete = async () => {
@@ -94,6 +99,7 @@ export function useSidebarChatManagement({
   return {
     closeDelete: () => setDeleteTargetId(null),
     closeRename: () => setEditingId(null),
+    closeShare: () => setShareTargetId(null),
     confirmDelete,
     confirmRename,
     deleteTargetId,
@@ -101,7 +107,9 @@ export function useSidebarChatManagement({
     editingId,
     editTitle,
     requestDelete,
+    shareTargetId,
     startRename,
+    startShare,
   };
 }
 

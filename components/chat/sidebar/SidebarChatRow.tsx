@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { motion } from 'framer-motion';
-import { Edit3, MoreVertical, Trash2 } from 'lucide-react';
+import { Edit3, MoreVertical, Share2, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +24,7 @@ interface SidebarChatRowProps {
   onSelectChat: (chatId: string) => void;
   onRenameChat: (id: string, title: string) => void;
   onDeleteChat: (id: string) => void;
+  onShareChat: (id: string) => void;
 }
 
 function formatRowTimestamp(value: string | number | undefined): string | null {
@@ -57,6 +58,7 @@ export const SidebarChatRow = memo(function SidebarChatRow({
   onSelectChat,
   onRenameChat,
   onDeleteChat,
+  onShareChat,
 }: SidebarChatRowProps) {
   const timestamp = formatRowTimestamp(chat.updatedAt ?? chat.createdAt);
   const isBranch = isBranchSession(chat);
@@ -125,6 +127,16 @@ export const SidebarChatRow = memo(function SidebarChatRow({
             >
               <Edit3 className="h-[14px] w-[14px] shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.9} />
               <span className="truncate">Rename</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onShareChat(chat.id);
+              }}
+              className={CHAT_MENU_ITEM_CLASS}
+            >
+              <Share2 className="h-[14px] w-[14px] shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.9} />
+              <span className="truncate">Share</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={(event) => {

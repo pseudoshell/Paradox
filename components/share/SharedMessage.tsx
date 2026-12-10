@@ -78,7 +78,7 @@ export const SharedMessage = memo(function SharedMessage({
       aria-label={`Message ${index + 1}, assistant`}
     >
       {parsed.thinking && (
-        <details className="mb-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
+        <details className="mb-4 rounded-2xl border border-black/[0.06] bg-black/[0.02] dark:border-white/[0.06] dark:bg-white/[0.02] px-4 py-3">
           <summary className="cursor-pointer select-none text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Reasoning
           </summary>

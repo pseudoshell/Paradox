@@ -2,6 +2,7 @@
 
 import { DeleteConfirmModal } from '@/components/chat/DeleteConfirmModal';
 import { RenameConfirmModal } from '@/components/chat/RenameConfirmModal';
+import { ShareChatDialog } from '@/components/chat/share/ShareChatDialog';
 import type { SidebarChatManagementController } from './use-sidebar-chat-management';
 
 export function SidebarChatDialogs({
@@ -23,6 +24,13 @@ export function SidebarChatDialogs({
         onClose={management.closeRename}
         onConfirm={management.confirmRename}
         currentTitle={management.editTitle}
+      />
+
+      <ShareChatDialog
+        key={management.shareTargetId ?? 'none'}
+        chatId={management.shareTargetId}
+        isOpen={management.shareTargetId !== null}
+        onClose={management.closeShare}
       />
     </>
   );
