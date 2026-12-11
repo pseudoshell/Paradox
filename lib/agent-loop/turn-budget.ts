@@ -23,15 +23,16 @@ export const TURN_STEP_BUDGET = {
 /**
  * How long a turn may run before the loop stops itself.
  *
- * Kept under the 300-second ceiling the chat functions declare, with room for
- * the step in flight and the write that persists the answer: a turn that hits
- * this stops with a marker the reader can continue from, which a platform kill
- * can never do.
+ * The chat functions declare a 60-second ceiling — what this project's Hobby
+ * plan allows — and Vercel kills the invocation at that point without telling
+ * anyone. Stopping a few seconds earlier means the turn ends with a marker the
+ * reader can continue from instead of a silent death mid-answer. The margin
+ * covers the step in flight and the write that persists the answer.
  */
-export const TURN_TIME_BUDGET_MS = 4 * 60 * 1000;
+export const TURN_TIME_BUDGET_MS = 52_000;
 
 /** The function ceiling these routes declare in `maxDuration`. */
-export const TURN_FUNCTION_CEILING_MS = 300_000;
+export const TURN_FUNCTION_CEILING_MS = 60_000;
 
 export interface TurnStepBudgetInput {
   canUseTools: boolean;

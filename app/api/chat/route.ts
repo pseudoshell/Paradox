@@ -1,5 +1,5 @@
 export const runtime = 'nodejs';
-export const maxDuration = 300; // Hobby's ceiling. The loop stops itself before this; see turn-budget.ts.
+export const maxDuration = 60; // Hobby caps functions at 60s; the loop stops itself before this (turn-budget.ts).
 
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';

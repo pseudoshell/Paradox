@@ -15,7 +15,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 300; // Hobby's ceiling; follow a whole turn without reconnecting.
+export const maxDuration = 60; // Hobby caps functions at 60s; the client reattaches while a turn runs.
 
 
 const CHECKPOINT_POLL_MS = 800;
