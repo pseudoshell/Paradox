@@ -60,11 +60,11 @@ export const SharedMessage = memo(function SharedMessage({
   if (message.role === 'user') {
     return (
       <article className="mb-8 flex justify-end" aria-label={`Message ${index + 1}, you`}>
-        <div className="flex max-w-[85%] flex-col items-end gap-3 sm:max-w-[75%]">
+        <div className="flex min-w-0 max-w-[85%] flex-col items-end gap-3 sm:max-w-[75%]">
           {attachments.length > 0 && (
             <SharedAttachments attachments={attachments} align="end" token={token} />
           )}
-          <div className="whitespace-pre-wrap rounded-3xl bg-secondary px-4 py-3 text-[15px] leading-7 text-foreground">
+          <div className="max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-3xl bg-secondary px-4 py-3 text-[15px] leading-7 text-foreground">
             {message.content}
           </div>
         </div>

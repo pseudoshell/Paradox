@@ -31,7 +31,7 @@ export function SharedChatView({
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-black/[0.06] dark:border-white/[0.06] bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link
