@@ -805,11 +805,11 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     name: 'Nemotron 3.5 Lightning 30B',
     provider: 'nvidia',
-    description: "NVIDIA's lightning-fast 30B MoE reasoning model with a configurable thinking budget for low-latency, high-throughput workloads.",
+    description: "NVIDIA's lightning-fast 30B MoE reasoning model with a configurable thinking budget for low-latency, high-throughput workloads. Answer-only: it is run without tools, so no computer and no web search.",
     contextWindow: '128k tokens',
     maxOutputTokens: '16k tokens',
     pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
-    tags: ['Reasoning', 'Fast', 'Agentic']
+    tags: ['Reasoning', 'Fast', 'Agentic', 'No Tools']
   },
   {
     id: 'nvidia/nemotron-3-super-120b-a12b',
@@ -977,10 +977,10 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     id: 'nvidia/nemotron-mini-4b-instruct',
     name: 'Nemotron Mini 4B Instruct',
     provider: 'nvidia',
-    description: "NVIDIA's compact on-device text model for roleplay, retrieval-augmented generation, and function calling.",
+    description: "NVIDIA's compact on-device text model for roleplay, retrieval-augmented generation, and short prompts. Answer-only: it runs without tools here.",
     contextWindow: '4k tokens',
     pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
-    tags: ['Fast', 'Edge', 'RAG', 'Function Calling']
+    tags: ['Fast', 'Edge', 'RAG', 'No Tools']
   }
 ];
 
