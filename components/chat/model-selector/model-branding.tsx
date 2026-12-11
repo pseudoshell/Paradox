@@ -147,6 +147,7 @@ export function getProviderLogoUrl(provider: string, modelId: string | undefined
     return isDark ? '/logo/moonshot (dark).svg' : '/logo/moonshot.svg';
   }
   if (normalizedProvider === 'bytedance') return '/logo/bytedance-color.svg';
+  if (normalizedProvider === 'openrouter') return '/logo/openrouter.svg';
   if (normalizedProvider === 'inception') {
     return isDark ? '/logo/inception (dark).svg' : '/logo/inception.svg';
   }

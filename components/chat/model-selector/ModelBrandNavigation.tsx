@@ -14,9 +14,8 @@ export function ModelBrandNavigation({
 }) {
   return (
     <div className="model-selector-brand-nav px-3 py-2 border-t border-zinc-200/50 dark:border-zinc-800/50 bg-zinc-50/40 dark:bg-zinc-950/40 flex items-center justify-start md:justify-center gap-2 overflow-x-auto shrink-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] w-full select-none">
-      {DISPLAY_BRANDS.map(brand => {
+      {DISPLAY_BRANDS.filter(brand => brandsWithModels.has(brand)).map(brand => {
         const isBrandSelected = selectedBrand === brand;
-        const hasModels = brandsWithModels.has(brand);
         return (
           <button
             key={brand}
@@ -26,10 +25,8 @@ export function ModelBrandNavigation({
               'w-7 h-7 rounded-full border transition-[background-color,border-color,box-shadow,filter,opacity,transform] duration-content ease-motion-out shrink-0 flex items-center justify-center outline-none focus:outline-none motion-reduce:transform-none',
               isBrandSelected
                 ? 'bg-zinc-200/80 border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 opacity-100 shadow-2xs'
-                : 'bg-transparent border-transparent opacity-65 grayscale hover:opacity-100 hover:grayscale-0',
-              !hasModels && 'opacity-25 grayscale cursor-not-allowed hover:opacity-25'
+                : 'bg-transparent border-transparent opacity-65 grayscale hover:opacity-100 hover:grayscale-0'
             )}
-            disabled={!hasModels}
             title={getBrandLabel(brand)}
           >
             <ModelLogo provider={brand} className="size-4.5" size={18} />
