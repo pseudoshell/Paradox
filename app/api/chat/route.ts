@@ -237,7 +237,7 @@ export async function POST(req: Request) {
         : {};
 
     console.log(
-      `[CHAT] Starting streamText with tools: ${Object.keys(toolsConfig).join(', ') || 'none'} (step budget ${turnStepBudget})`,
+      `[CHAT] Starting streamText with tools: ${Object.keys(tools).join(', ') || 'none'} (step budget ${turnStepBudget})`,
     );
 
     const providerOptions = buildProviderOptions(modelConfig, model, canUseTools);
