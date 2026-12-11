@@ -15,7 +15,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 60; // Hobby caps functions at 60s; the client reattaches while a turn runs.
+export const maxDuration = 300; // Hobby with Fluid compute; follow a whole turn without reconnecting.
 
 
 const CHECKPOINT_POLL_MS = 800;
