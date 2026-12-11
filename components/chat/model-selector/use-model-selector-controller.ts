@@ -175,8 +175,15 @@ export function useModelSelectorController({
     }, {});
   }, [filteredModels]);
   const activeBrands = useMemo(() => {
-    const brands: readonly string[] = selectedBrand ? [selectedBrand] : DISPLAY_BRANDS;
-    return brands.filter(brand => groupedModels[brand]?.length > 0);
+    // A brand only filters when it actually holds a model. Selecting one that
+    // does not — a provider we dropped, a search that emptied the list — must
+    // never strand the reader on "No models found".
+    const available = DISPLAY_BRANDS.filter(brand => groupedModels[brand]?.length > 0);
+    if (selectedBrand) {
+      const selected = available.filter(brand => brand === selectedBrand);
+      if (selected.length > 0) return selected;
+    }
+    return available;
   }, [selectedBrand, groupedModels]);
   const hoveredModel = useMemo(
     () => MODELS_REGISTRY.find(model => model.id === (hoveredModelId || selectedModelId)) || MODELS_REGISTRY[0],

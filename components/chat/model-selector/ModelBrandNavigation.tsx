@@ -30,9 +30,9 @@ export function ModelBrandNavigation({
               isBrandSelected
                 ? 'bg-zinc-200/80 border-zinc-300 dark:bg-zinc-800 dark:border-zinc-700 opacity-100 shadow-2xs'
                 : 'bg-transparent border-transparent opacity-65 grayscale hover:opacity-100 hover:grayscale-0',
-              !hasModels && searchQuery && 'opacity-25 grayscale cursor-not-allowed hover:opacity-25'
+              !hasModels && 'opacity-25 grayscale cursor-not-allowed hover:opacity-25'
             )}
-            disabled={!hasModels && Boolean(searchQuery)}
+            disabled={!hasModels}
             title={getBrandLabel(brand)}
           >
             <ModelLogo provider={brand} className="size-4.5" size={18} />
