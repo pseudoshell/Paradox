@@ -51,6 +51,13 @@ export function changePassword(
   });
 }
 
+export function verifyCurrentPassword(currentPassword: string): Promise<{ ok: true }> {
+  return request<{ ok: true }>('/api/account/password/verify', {
+    body: JSON.stringify({ currentPassword }),
+    method: 'POST',
+  });
+}
+
 export function revokeOtherSessions(): Promise<{ ok: true }> {
   return request<{ ok: true }>('/api/account/sessions', { method: 'DELETE' });
 }
