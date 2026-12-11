@@ -645,14 +645,27 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     pricing: { input: '$0.25 / 1M', output: '$0.75 / 1M' },
     tags: ['Diffusion', 'Fast', 'Reasoning', 'Tool Use']
   },
+  // Free OpenRouter routes. Both were checked against the live API for tool
+  // calling and multi-step round trips before being listed: a free model that
+  // silently drops tools is worse than no free model at all.
   {
-    id: 'recursive/flint-v1.0:free',
-    name: 'Flint (Free)',
+    id: 'nvidia/nemotron-3.5-super-vl:free',
+    name: 'Nemotron 3.5 Super VL (Free)',
     provider: 'openrouter',
-    description: "Recursive's free Flint open-weight MoE: 2.5B active parameters of 40B, tuned for coding agents with tool use and tunable reasoning across a 256k context, rate limited on the free tier.",
-    contextWindow: '256k tokens',
+    description: "NVIDIA's free million-token vision route on OpenRouter: dependable tool calling, image understanding and enough context for long agentic turns, rate limited on the free tier.",
+    contextWindow: '1M tokens',
     pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
-    tags: ['Coding', 'Reasoning', 'Tool Use', 'Free'],
+    tags: ['Multimodal', 'Vision', 'Tool Use', 'Reasoning', 'Free'],
+    modalities: ['text', 'image']
+  },
+  {
+    id: 'nvidia/nemotron-3.5-lightning:free',
+    name: 'Nemotron 3.5 Lightning (Free)',
+    provider: 'openrouter',
+    description: "NVIDIA's fast free route on OpenRouter: a million-token window and prompt tool calling for everyday turns that should cost nothing.",
+    contextWindow: '1M tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Fast', 'Tool Use', 'Cost-Effective', 'Free'],
     modalities: ['text']
   },
   // --- ZENMUX PROVIDER ---

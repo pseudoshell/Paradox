@@ -53,6 +53,7 @@ export function getLogicalBrand(modelId: string, provider: string) {
   if (model.includes('bytedance') || model.includes('seed-oss')) return 'bytedance';
   if (model.includes('mercury')) return 'inception';
   if (model.includes('flint') || model.startsWith('recursive/')) return 'recursive';
+  if (model.includes('nemotron') || model.startsWith('nvidia/')) return 'nvidia';
 
   if (normalizedProvider === 'perplexity') return 'perplexity';
   if (normalizedProvider === 'google') return 'google';
