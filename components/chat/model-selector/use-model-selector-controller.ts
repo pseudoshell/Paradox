@@ -174,6 +174,13 @@ export function useModelSelectorController({
       return groups;
     }, {});
   }, [filteredModels]);
+  // Which brands own a model at all. The search box must not deaden a chip:
+  // a brand with models but none matching the query is still a choice.
+  const brandsWithModels = useMemo(() => {
+    const owned = new Set<string>();
+    for (const model of MODELS_REGISTRY) owned.add(getLogicalBrand(model.id, model.provider));
+    return owned;
+  }, []);
   const activeBrands = useMemo(() => {
     // A brand only filters when it actually holds a model. Selecting one that
     // does not — a provider we dropped, a search that emptied the list — must
@@ -213,6 +220,7 @@ export function useModelSelectorController({
     setHoveredModelId,
     copied,
     selectedBrand,
+    brandsWithModels,
     setSelectedBrand,
     mounted,
     isMobile,

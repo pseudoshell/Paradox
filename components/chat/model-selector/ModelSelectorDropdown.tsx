@@ -79,9 +79,8 @@ export function ModelSelectorDropdown({
       </div>
       <ModelBrandNavigation
         selectedBrand={controller.selectedBrand}
+        brandsWithModels={controller.brandsWithModels}
         setSelectedBrand={controller.setSelectedBrand}
-        groupedModels={controller.groupedModels}
-        searchQuery={controller.searchQuery}
       />
     </motion.div>
   );

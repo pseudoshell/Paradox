@@ -2,24 +2,21 @@
 
 import { cn } from '@/lib/utils';
 import { DISPLAY_BRANDS, getBrandLabel, ModelLogo } from './model-branding';
-import type { GroupedModels } from './types';
 
 export function ModelBrandNavigation({
   selectedBrand,
   setSelectedBrand,
-  groupedModels,
-  searchQuery,
+  brandsWithModels,
 }: {
   selectedBrand: string | null;
   setSelectedBrand: (brand: string | null) => void;
-  groupedModels: GroupedModels;
-  searchQuery: string;
+  brandsWithModels: ReadonlySet<string>;
 }) {
   return (
     <div className="model-selector-brand-nav px-3 py-2 border-t border-zinc-200/50 dark:border-zinc-800/50 bg-zinc-50/40 dark:bg-zinc-950/40 flex items-center justify-start md:justify-center gap-2 overflow-x-auto shrink-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] w-full select-none">
       {DISPLAY_BRANDS.map(brand => {
         const isBrandSelected = selectedBrand === brand;
-        const hasModels = Boolean(groupedModels[brand]?.length);
+        const hasModels = brandsWithModels.has(brand);
         return (
           <button
             key={brand}

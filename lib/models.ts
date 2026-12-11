@@ -668,6 +668,36 @@ export const MODELS_REGISTRY: ModelConfig[] = [
     tags: ['Fast', 'Tool Use', 'Cost-Effective', 'Free'],
     modalities: ['text']
   },
+  {
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'Nemotron 3 Ultra 550B (Free)',
+    provider: 'openrouter',
+    description: "NVIDIA's largest free route on OpenRouter: a 550B mixture of experts with a million-token window, for the heaviest reasoning a free model can carry.",
+    contextWindow: '1M tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Reasoning', 'Tool Use', 'Cost-Effective', 'Free'],
+    modalities: ['text']
+  },
+  {
+    id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    name: 'Nemotron 3 Nano Omni (Free)',
+    provider: 'openrouter',
+    description: "NVIDIA's free omni route on OpenRouter: a small mixture of experts that reads text, images, audio and video with reasoning and tool calls.",
+    contextWindow: '256k tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Multimodal', 'Vision', 'Reasoning', 'Tool Use', 'Free'],
+    modalities: ['text', 'image']
+  },
+  {
+    id: 'openrouter/free',
+    name: 'OpenRouter Auto (Free)',
+    provider: 'openrouter',
+    description: "OpenRouter's own free router: it picks whichever free model fits the request, so a turn never dies because one free route is rate limited.",
+    contextWindow: '200k tokens',
+    pricing: { input: '$0.00 / 1M', output: '$0.00 / 1M' },
+    tags: ['Fast', 'Tool Use', 'Cost-Effective', 'Free'],
+    modalities: ['text', 'image']
+  },
   // --- ZENMUX PROVIDER ---
   {
     id: 'moonshotai/kimi-k2.7-code-free',

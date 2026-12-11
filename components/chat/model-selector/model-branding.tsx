@@ -23,6 +23,7 @@ export const DISPLAY_BRANDS = [
   'nvidia',
   'inception',
   'recursive',
+  'openrouter',
 ] as const;
 
 export function getLogicalBrand(modelId: string, provider: string) {
@@ -54,6 +55,7 @@ export function getLogicalBrand(modelId: string, provider: string) {
   if (model.includes('mercury')) return 'inception';
   if (model.includes('flint') || model.startsWith('recursive/')) return 'recursive';
   if (model.includes('nemotron') || model.startsWith('nvidia/')) return 'nvidia';
+  if (model.startsWith('openrouter/')) return 'openrouter';
 
   if (normalizedProvider === 'perplexity') return 'perplexity';
   if (normalizedProvider === 'google') return 'google';
@@ -76,6 +78,7 @@ export function getBrandLabel(brand: string) {
   if (brand === 'openai') return 'OpenAI';
   if (brand === 'anthropic') return 'Anthropic';
   if (brand === 'deepseek') return 'DeepSeek';
+  if (brand === 'openrouter') return 'OpenRouter';
   if (brand === 'moonshot') return 'Moonshot AI';
   if (brand === 'zai' || brand === 'zhipu') return 'Zhipu';
   if (brand === 'alibaba') return 'Alibaba';
