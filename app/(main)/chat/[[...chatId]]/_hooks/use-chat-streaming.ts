@@ -409,7 +409,7 @@ export function useChatStreaming({
           return { ...previous, attachments };
         });
       };
-      let completionResult: { messageId?: string; position?: number } | void = undefined;
+      let completionResult: { messageId?: string; position?: number; completed?: boolean } | void = undefined;
 
       if (isResearch && chatId && !isEphemeral) {
         try {
@@ -571,7 +571,7 @@ export function useChatStreaming({
         );
 
         const reattach = async () => {
-          let completion: { messageId?: string; position?: number } | undefined;
+          let completion: { messageId?: string; position?: number; completed?: boolean } | undefined;
           for (let attempt = 0; attempt < RESUME_MAX_ATTEMPTS; attempt += 1) {
             if (controller.signal.aborted) break;
             try {
@@ -620,6 +620,17 @@ export function useChatStreaming({
       if (flushTimerId !== null) clearTimeout(flushTimerId);
 
       let finalContent = ensureArtifactReferences(accumulatedContent, streamedArtifactIds);
+      // A turn that ends without its done frame was cut off — the function hit
+      // the platform's time limit, or the socket died and the reattach never
+      // landed. Say so on the message, so the timeline offers a continue
+      // instead of reading like the model simply stopped talking.
+      const endedWithoutCompletion = completionResult?.completed === false
+        && !controller.signal.aborted
+        && endIntentRef.current === null
+        && finalContent.trim().length > 0;
+      if (endedWithoutCompletion) {
+        finalContent = `${finalContent}\n\n<turn-limit steps="0" budget="0" reason="time" />`;
+      }
       if (thinkingDuration > 0 && finalContent.includes('</think>')) {
         finalContent = finalContent.replace(
           '</think>',

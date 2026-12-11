@@ -187,7 +187,10 @@ export const streamChatContent = async (
   }
 
 
-  return serverCompletion;
+  // `completed` is the honest signal: a stream that stops without a done frame
+  // was cut off — the function ran out of time, or the connection died — and the
+  // answer so far is partial even though nothing reported an error.
+  return { ...serverCompletion, completed: isStreamDone };
 };
 
 export interface ResumeChatStreamCallbacks {
