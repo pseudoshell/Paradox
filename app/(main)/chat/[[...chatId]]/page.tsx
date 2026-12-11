@@ -87,6 +87,8 @@ export default function ChatPage() {
   const [isInputExpanded, setIsInputExpanded] = useState(false);
   const [expandedThinking, setExpandedThinking] = useState<number[]>([]);
   const isNewChatCreatedRef = useRef(false);
+  /** Set by the auto-resume hook while it is following a turn on our behalf. */
+  const stopAutoResumeRef = useRef<(() => void) | null>(null);
   const initialMessageCountRef = useRef(0);
   const columnRef = useRef<HTMLDivElement>(null);
   const [feedKey, setFeedKey] = useState<string>(() => chatId ?? 'initial-chat');
@@ -219,7 +221,15 @@ export default function ChatPage() {
     setIsLoadingState,
     isLoadingRef,
     isNewChatCreatedRef,
+    stopRef: stopAutoResumeRef,
   });
+
+  // One stop for the whole turn: the request this tab opened and the reattach
+  // that may have replaced it. Both end, and what already rendered stays.
+  const stopTurn = useCallback(() => {
+    stopAutoResumeRef.current?.();
+    handleStop();
+  }, [handleStop]);
 
   const displayMessages = useMemo(() => {
     if (!streamingMessage) return messages;
@@ -463,7 +473,7 @@ export default function ChatPage() {
 
   const composerControls = useMemo<ChatComposerControls>(() => ({
     handleSubmit,
-    onStop: handleStop,
+    onStop: stopTurn,
     isLoading,
     selectedModelId,
     onSelectModel: handleModelSelect,

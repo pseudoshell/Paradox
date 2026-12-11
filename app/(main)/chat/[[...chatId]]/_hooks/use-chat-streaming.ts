@@ -773,16 +773,17 @@ export function useChatStreaming({
             model: modelId,
             ...(streamedAttachments.length > 0 ? { attachments: [...streamedAttachments] } : {}),
           }]);
-          // The stop is also a turn ending: everything that streamed is kept.
-          // If the stop never reached the server, the generation keeps going and
-          // will write the finished answer itself, so this turn writes nothing.
-          if (stopAcceptedRef.current) {
+          // One writer per turn. An accepted stop makes the server persist the
+          // partial it was writing — writing it here too is what left two
+          // assistant bubbles behind — and a rejected one keeps generating and
+          // writes its own answer. Only an ephemeral chat has no server to do it.
+          if (isEphemeral) {
             void persistSettledTurn({
               chatId,
               content: stoppedContent,
               modelId,
               attachments: streamedAttachments,
-              ephemeral: isEphemeral,
+              ephemeral: true,
             });
           }
         }

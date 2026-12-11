@@ -33,6 +33,13 @@ interface UseParadoxAutoResumeOptions {
   isLoadingRef?: MutableRefObject<boolean>;
   isNewChatCreatedRef?: MutableRefObject<boolean>;
   setSelectedModelId?: Dispatch<SetStateAction<string>> | ((model: string) => void);
+  /**
+   * Where the hook publishes its own stop, so the composer's stop button can end
+   * a turn this hook is following. Without it the reader's stop only aborted the
+   * original request, which may already be gone, and the reattach kept the
+   * caret running on an answer nobody was reading.
+   */
+  stopRef?: MutableRefObject<(() => void) | null>;
 }
 
 /** Sleeps, but wakes up immediately when the reader leaves the chat. */
@@ -64,6 +71,7 @@ export function useParadoxAutoResume({
   isLoadingRef,
   isNewChatCreatedRef,
   setSelectedModelId,
+  stopRef,
 }: UseParadoxAutoResumeOptions) {
   const messagesRef = useRef(messages);
   useEffect(() => {
@@ -377,6 +385,30 @@ export function useParadoxAutoResume({
     };
 
     /**
+     * The reader stopped this turn. Everything already applied stays on screen,
+     * the caret goes away, and the retries stop: the server was told to abort,
+     * so the partial it holds is the answer.
+     */
+    const stopNow = () => {
+      try {
+        resumeController.abort();
+      } catch {}
+      if (flushRafId !== null) cancelAnimationFrame(flushRafId);
+      if (flushTimerId !== null) clearTimeout(flushTimerId);
+      flushRafId = null;
+      flushTimerId = null;
+      pendingFlush = false;
+      // The stop reached the server, which writes the partial itself.
+      if (accumulatedContent.trim()) {
+        void settleWithContent(accumulatedContent, true);
+      } else {
+        stopStreamingLocally();
+        clearSessionMarkers();
+      }
+    };
+    if (stopRef) stopRef.current = stopNow;
+
+    /**
      * One connection attempt. Returns `retry` for the failures a reattach can
      * fix; every definitive ending is handled here and returns `settled`.
      */
@@ -568,6 +600,7 @@ export function useParadoxAutoResume({
     void runResumeAttempts();
 
     return () => {
+      if (stopRef && stopRef.current === stopNow) stopRef.current = null;
       try {
         resumeController.abort();
       } catch {}
@@ -578,5 +611,5 @@ export function useParadoxAutoResume({
         attemptedChatIds.delete(chatId);
       }
     };
-  }, [chatId, isIncognito, isLoadingRef, isNewChatCreatedRef, setIsLoadingState, setMessages, setStreamingMessage, setSelectedModelId]);
+  }, [chatId, isIncognito, isLoadingRef, isNewChatCreatedRef, setIsLoadingState, setMessages, setStreamingMessage, setSelectedModelId, stopRef]);
 }
