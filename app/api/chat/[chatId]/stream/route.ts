@@ -15,7 +15,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 60; // Hobby caps functions at 60s; raise to 3600 on Pro to resume hour-long turns.
+export const maxDuration = 300; // Hobby's ceiling; follow a whole turn without reconnecting.
 
 
 const CHECKPOINT_POLL_MS = 800;

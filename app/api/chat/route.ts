@@ -1,5 +1,5 @@
 export const runtime = 'nodejs';
-export const maxDuration = 60; // Hobby caps functions at 60s; raise to 3600 on Pro for long tool turns.
+export const maxDuration = 300; // Hobby's ceiling. The loop stops itself before this; see turn-budget.ts.
 
 import { after } from 'next/server';
 import { stepCountIs, streamText } from 'ai';
