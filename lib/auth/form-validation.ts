@@ -36,6 +36,21 @@ export const passwordUpdateSchema = z
     path: ['passwordConfirmation'],
   });
 
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(128),
+    newPassword: password,
+    newPasswordConfirmation: z.string(),
+  })
+  .refine((value) => value.newPassword === value.newPasswordConfirmation, {
+    path: ['newPasswordConfirmation'],
+    message: 'The passwords do not match.',
+  })
+  .refine((value) => value.newPassword !== value.currentPassword, {
+    path: ['newPassword'],
+    message: 'Choose a password different from the current one.',
+  });
+
 export function readStringField(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === 'string' ? value : '';

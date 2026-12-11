@@ -16,6 +16,7 @@ export type SecurityAuditEventType =
   | 'auth.login_attempt'
   | 'auth.logout'
   | 'auth.session_revoked'
+  | 'account.password_changed'
   | 'credential.created'
   | 'credential.deleted'
   | 'credential.rotated'

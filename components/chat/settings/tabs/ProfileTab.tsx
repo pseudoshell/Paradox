@@ -6,6 +6,8 @@ import { getCurrentUserEmail } from '@/lib/auth/actions';
 import { getAuthGeneration, isCurrentAuthGeneration } from '@/lib/auth/client-storage';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { ChangePasswordDialog } from './ChangePasswordDialog';
+import { SignOutEverywhereDialog } from './SignOutEverywhereDialog';
 import {
   SettingsGroup,
   SettingsRow,
@@ -16,6 +18,8 @@ import {
 export function ProfileTab() {
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [signingOutEverywhere, setSigningOutEverywhere] = useState(false);
   const [isBlurred, setIsBlurred] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -107,6 +111,29 @@ export function ProfileTab() {
         </SettingsGroup>
       </SettingsSection>
 
+      <SettingsSection title="Security">
+        <SettingsGroup>
+          <SettingsRow label="Password">
+            <button
+              type="button"
+              onClick={() => setChangingPassword(true)}
+              className="h-8 cursor-pointer rounded-full bg-foreground/[0.06] px-3.5 text-[12px] font-medium text-foreground transition-colors duration-fast hover:bg-foreground/[0.1]"
+            >
+              Change
+            </button>
+          </SettingsRow>
+          <SettingsRow label="Other devices">
+            <button
+              type="button"
+              onClick={() => setSigningOutEverywhere(true)}
+              className="h-8 cursor-pointer rounded-full bg-foreground/[0.06] px-3.5 text-[12px] font-medium text-foreground transition-colors duration-fast hover:bg-foreground/[0.1]"
+            >
+              Sign out
+            </button>
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsSection>
+
       <SettingsSection title="Privacy">
         <SettingsGroup>
           <SettingsRow label="Hide email address">
@@ -118,6 +145,15 @@ export function ProfileTab() {
           </SettingsRow>
         </SettingsGroup>
       </SettingsSection>
+
+      <ChangePasswordDialog
+        isOpen={changingPassword}
+        onClose={() => setChangingPassword(false)}
+      />
+      <SignOutEverywhereDialog
+        isOpen={signingOutEverywhere}
+        onClose={() => setSigningOutEverywhere(false)}
+      />
     </SettingsStack>
   );
 }
