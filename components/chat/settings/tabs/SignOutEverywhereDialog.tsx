@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import {
@@ -13,11 +14,14 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useCustomToast } from '@/components/ui/custom-toast';
 import { revokeOtherSessions } from '@/lib/account/client';
 
-const primaryButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-900 px-5 text-xs font-medium text-white shadow-none hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 cursor-pointer disabled:opacity-70 max-sm:h-12 max-sm:text-[13px] max-sm:w-full';
+const destructiveButtonClass =
+  'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-red-600 px-5 text-xs font-medium text-white shadow-none transition-colors hover:bg-red-500 cursor-pointer disabled:opacity-70 dark:bg-red-500 dark:hover:bg-red-400 max-sm:h-12 max-sm:w-full max-sm:text-[13px]';
 
 const quietButtonClass =
-  'inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer max-sm:h-11 max-sm:text-[13px] max-sm:w-full';
+  'inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200 cursor-pointer max-sm:h-11 max-sm:w-full max-sm:text-[13px]';
+
+const rowClass = 'flex items-center justify-between gap-3 px-3.5 py-3.5';
+const rowLabelClass = 'flex min-w-0 items-center gap-2 text-[13px] text-foreground';
 
 interface SignOutEverywhereDialogProps {
   isOpen: boolean;
@@ -55,22 +59,50 @@ export function SignOutEverywhereDialog({ isOpen, onClose }: SignOutEverywhereDi
         <IntegrationDialogHeader
           title="Sign out everywhere"
           description="Ends every other signed-in browser and device."
+          leading={
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-red-600 dark:text-red-300">
+              <LogOut className="h-5 w-5" strokeWidth={1.75} />
+            </span>
+          }
           onClose={close}
           closeLabel="Close sign out dialog"
         />
 
-        <p className="px-5 pb-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300 sm:px-7">
-          This browser stays signed in. Any other browser or device using your account has to
-          sign in again.
+        <div className="mx-7 mb-3 divide-y divide-border/40 overflow-hidden rounded-xl bg-foreground/[0.03]">
+          <div className={rowClass}>
+            <span className={rowLabelClass}>
+              <MonitorSmartphone className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              This browser
+            </span>
+            <span className="shrink-0 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+              Stays signed in
+            </span>
+          </div>
+          <div className={rowClass}>
+            <span className={rowLabelClass}>
+              <ShieldCheck className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              Other browsers and devices
+            </span>
+            <span className="shrink-0 text-[12px] text-foreground/60">
+              Sign in again
+            </span>
+          </div>
+        </div>
+
+        <p className="mx-7 mb-4 text-[12px] leading-[18px] text-foreground/50">
+          Your password does not change, and you can sign back in on any device with it.
         </p>
 
         {error ? (
-          <p role="alert" className="px-5 pb-2 text-[12px] text-red-600 dark:text-red-400 sm:px-7">
+          <p
+            role="alert"
+            className="mx-7 mb-4 rounded-xl bg-red-500/[0.08] px-3.5 py-2.5 text-[12px] leading-[18px] text-red-700 dark:text-red-300"
+          >
             {error}
           </p>
         ) : null}
 
-        <IntegrationDialogFooter className="px-5 pb-5 pt-2 sm:px-7 sm:pb-6 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2">
+        <IntegrationDialogFooter className="pb-7 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2">
           <Button
             type="button"
             variant="ghost"
@@ -80,7 +112,7 @@ export function SignOutEverywhereDialog({ isOpen, onClose }: SignOutEverywhereDi
           >
             Keep them signed in
           </Button>
-          <Button type="button" onClick={confirm} disabled={busy} className={primaryButtonClass}>
+          <Button type="button" onClick={confirm} disabled={busy} className={destructiveButtonClass}>
             {busy ? <Spinner className="!h-3.5 !w-3.5" /> : null}
             Sign out everywhere
           </Button>
