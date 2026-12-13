@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
+import { FaviconImage } from '@/components/chat/FaviconImage';
+import { getSourceDomain } from '@/components/chat/SourceList';
 import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
 import { sourceHosts } from '@/lib/research/source-normalization';
 import { useSourcePanel } from '@/components/chat/use-source-panel';
@@ -128,28 +130,49 @@ interface SearchSourcesProps {
 }
 
 /**
- * What a search step found. The step already says what was asked, so this says
- * how much came back and from where; opening it shows every result in the
- * sources sidebar, the same panel an answer's sources use.
+ * What a search step found: the sites it came from as a stack of favicons, the
+ * number of results, and one way into the full list. A facepile says "many
+ * voices" at a glance, which is what a search result set is.
  */
 const SearchSources = memo(({ sources, onOpen }: SearchSourcesProps) => {
-  const sites = sourceHosts(sources.map((source) => source.url));
-  const names = sites.slice(0, 3).map((site) => site.host).join(', ');
+  const { domains, total } = useMemo(() => {
+    const seen = new Set<string>();
+    for (const source of sources) seen.add(getSourceDomain(source.url));
+    return { domains: Array.from(seen), total: seen.size };
+  }, [sources]);
+  const shownDomains = domains.slice(0, 4);
+  const hiddenDomains = total - shownDomains.length;
   const count = `${sources.length} ${sources.length === 1 ? 'source' : 'sources'}`;
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      title={sites.map((site) => site.host).join(', ')}
+      title={domains.join(', ')}
       aria-label={`Open the ${count} from this search`}
-      className="mt-1 flex max-w-full cursor-pointer items-center gap-1.5 text-left font-mono text-[11px] leading-4 text-zinc-500 transition-colors hover:text-zinc-600 dark:hover:text-zinc-400"
+      className="mt-1.5 flex max-w-full cursor-pointer items-center gap-2 text-left"
     >
-      <PanelRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-      <span className="truncate">
-        {count}
-        {names ? ` \u00b7 ${names}` : ''}
+      <span className="flex items-center">
+        {shownDomains.map((domain, index) => (
+          <FaviconImage
+            key={domain}
+            domain={domain}
+            className={cn(
+              'h-4 w-4 shrink-0 rounded-[4px] ring-2 ring-background',
+              index > 0 && '-ml-1.5',
+            )}
+          />
+        ))}
+        {hiddenDomains > 0 && (
+          <span className="-ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-zinc-200 px-1 font-mono text-[9px] leading-4 tabular-nums text-zinc-600 ring-2 ring-background dark:bg-zinc-700 dark:text-zinc-200">
+            +{hiddenDomains}
+          </span>
+        )}
       </span>
+      <span className="truncate font-mono text-[11px] leading-4 text-zinc-500 transition-colors group-hover/step:text-zinc-700 dark:text-zinc-400">
+        {count}
+      </span>
+      <PanelRight className="h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={1.75} />
     </button>
   );
 });
