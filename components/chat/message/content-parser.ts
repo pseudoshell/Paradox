@@ -123,6 +123,16 @@ function hostOf(url: string): string {
   }
 }
 
+/** One site, however a model wrote its url: `ira.so`, `www.ira.so`, `https://ira.so/`. */
+function siteKey(value: string): string {
+  return value
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+}
+
 export function parseSearchLoadingBlocks(content: string): ExtractedSearchLoading {
   const loadingRegex = /<search-loading query="([\s\S]*?)" \/>/g;
   const loadingMatches = Array.from(content.matchAll(loadingRegex));
@@ -153,21 +163,34 @@ export function extractSearchData(content: string) {
   } = parseSearchLoadingBlocks(contentWithoutResults);
 
   // A result block names the query that produced it, which is exactly the step's
-  // label, so a step finds its sources in any answer, including stored ones.
+  // label, so a step finds its sources in any answer, including stored ones. A
+  // mapped site is the exception: its block carries the site's url while the
+  // step reads `Mapping <url>`, so those two are matched by the site they name.
   const stepLabels = new Set(toolSteps);
+  const mappedStepsBySite = new Map<string, string[]>();
+  for (const label of toolSteps) {
+    const site = /^Mapping\s+(.+)$/i.exec(label)?.[1];
+    if (!site) continue;
+    const key = siteKey(site);
+    mappedStepsBySite.set(key, [...(mappedStepsBySite.get(key) ?? []), label]);
+  }
   const resultsByUrl = new Map<string, SearchResult>();
   for (const result of searchData?.results ?? []) resultsByUrl.set(result.url, result);
   const stepSources: Record<string, SearchResult[]> = {};
   for (const block of blocks) {
-    if (!stepLabels.has(block.query)) continue;
-    const merged = stepSources[block.query] ?? [];
-    const seenUrls = new Set(merged.map(source => source.url));
-    for (const result of block.results) {
-      if (seenUrls.has(result.url)) continue;
-      seenUrls.add(result.url);
-      merged.push(resultsByUrl.get(result.url) ?? { title: hostOf(result.url), url: result.url, content: '' });
+    const labels = stepLabels.has(block.query)
+      ? [block.query]
+      : mappedStepsBySite.get(siteKey(block.query)) ?? [];
+    for (const label of labels) {
+      const merged = stepSources[label] ?? [];
+      const seenUrls = new Set(merged.map(source => source.url));
+      for (const result of block.results) {
+        if (seenUrls.has(result.url)) continue;
+        seenUrls.add(result.url);
+        merged.push(resultsByUrl.get(result.url) ?? { title: hostOf(result.url), url: result.url, content: '' });
+      }
+      stepSources[label] = merged;
     }
-    stepSources[block.query] = merged;
   }
   const { turnLimit, cleanContent: finalCleanContent } =
     parseTurnLimitMarkers(contentWithoutMarkers);

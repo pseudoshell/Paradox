@@ -7,9 +7,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getProviderPresentation } from '@/components/chat/integrations/provider-catalog';
 import { cn } from '@/lib/utils';
 import { getIntegrationFromToolName } from '@/utils/mcp-helpers';
-import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
 import { sourceHosts } from '@/lib/research/source-normalization';
+import { parseComputerStep, previewOfDetail } from '@/lib/sandbox/step-label';
 import { useSourcePanel } from '@/components/chat/use-source-panel';
+import { FaviconImage } from '@/components/chat/FaviconImage';
+import { getSourceDomain } from '@/components/chat/SourceList';
+import { safeExternalHref } from '@/utils/safe-external-url';
 import type { SearchResult } from './types';
 import { DotmSquare11 } from '@/components/ui/dotm-square-11';
 
@@ -155,6 +158,180 @@ const SearchSources = memo(({ sources, onOpen }: SearchSourcesProps) => {
 });
 SearchSources.displayName = 'SearchSources';
 
+/**
+ * A site map, drawn: the host sits at the top as the origin, and every page it
+ * mapped hangs off it on a branch, so the step reads as the shape of the site
+ * rather than as another list of links. The map draws itself once, top-down,
+ * as the pages arrive; while the mapping runs, the same branches sketch out and
+ * breathe, so nothing pretends a page has been found before it has.
+ */
+interface MappedSourcesProps {
+  isExpanded: boolean;
+  isLoading: boolean;
+  onToggle: () => void;
+  /** The url this step mapped, which the map's own origin line names. */
+  site: string;
+  sources: SearchResult[];
+}
+
+interface MappedPage {
+  host: string;
+  path: string;
+  title: string;
+  url: string;
+}
+
+/** The path under a host, which is the part a site map is made of. */
+function mappedPathOf(url: string): string {
+  try {
+    return new URL(url).pathname || '/';
+  } catch {
+    return withoutScheme(url);
+  }
+}
+
+/** One row of the map: the spacing its branch and its row share. */
+const MAP_ROW_HEIGHT = 20;
+/** Rows a map shows before it scrolls: the block never outgrows six pages. */
+const MAP_VISIBLE_PAGES = 6;
+/** The spine every page hangs from, and where its tick stops. */
+const MAP_SPINE_X = 8;
+const MAP_TICK_END = 20;
+/** A page's row starts here, clear of its tick. */
+const MAP_ROW_PADDING = 26;
+
+/** A sharp branch: the spine down the side, one flat tick per row. */
+function mapSpinePath(height: number): string {
+  return `M${MAP_SPINE_X},0 L${MAP_SPINE_X},${height}`;
+}
+
+function mapTickPath(center: number): string {
+  return `M${MAP_SPINE_X},${center} L${MAP_TICK_END},${center}`;
+}
+
+const MappedSources = memo(({ isExpanded, isLoading, onToggle, site, sources }: MappedSourcesProps) => {
+  const { host, pages } = useMemo(() => {
+    const seen = new Set<string>();
+    const rows: MappedPage[] = [];
+    let primary = '';
+    for (const source of sources) {
+      const sourceHost = getSourceDomain(source.url);
+      if (!primary) primary = sourceHost;
+      const path = mappedPathOf(source.url);
+      const key = `${sourceHost}${path}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ host: sourceHost, path, title: source.title, url: source.url });
+    }
+    rows.sort((first, second) => first.path.localeCompare(second.path));
+    return { host: primary, pages: rows };
+  }, [sources]);
+
+  const isMapping = isLoading && pages.length === 0;
+  // The step above already says the work is running, so the origin line stays
+  // quiet until it has a real count to give.
+  const count = pages.length > 0
+    ? `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`
+    : isMapping ? '' : 'no pages';
+  const shownPages = pages;
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? 'Hide' : 'Show'} the ${pages.length} pages this site mapped to`}
+        className="flex max-w-full cursor-pointer items-center gap-1.5 text-left"
+      >
+        <FaviconImage domain={getSourceDomain(site || host)} className="h-3.5 w-3.5 shrink-0 rounded-sm" />
+        <span className="truncate font-mono text-[11px] leading-4 text-zinc-600 transition-colors dark:text-zinc-300">
+          {site ? withoutScheme(site) : host}
+        </span>
+        {count && (
+          <span className="shrink-0 font-mono text-[10px] leading-4 tabular-nums text-zinc-400 dark:text-zinc-500">
+            {count}
+          </span>
+        )}
+        {pages.length > 0 && (
+          <ChevronDown className={cn(
+            'h-3 w-3 shrink-0 text-zinc-400 transition-transform duration-150 dark:text-zinc-500',
+            isExpanded && 'rotate-180',
+          )} />
+        )}
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isExpanded && pages.length > 0 && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="overflow-hidden"
+          >
+            <div className="relative mt-1">
+              <div
+                className={cn(
+                  'custom-scrollbar relative pr-1 [contain:content]',
+                  pages.length > MAP_VISIBLE_PAGES && 'overflow-y-auto overscroll-contain',
+                )}
+                style={pages.length > MAP_VISIBLE_PAGES ? { maxHeight: MAP_VISIBLE_PAGES * MAP_ROW_HEIGHT } : undefined}
+              >
+                <svg
+                  aria-hidden="true"
+                  width={MAP_TICK_END + 2}
+                  height={shownPages.length * MAP_ROW_HEIGHT}
+                  className="pointer-events-none absolute left-0 top-0 overflow-visible"
+                >
+                  <path
+                    d={mapSpinePath((shownPages.length - 0.5) * MAP_ROW_HEIGHT)}
+                    fill="none"
+                    strokeWidth={1}
+                    className="stroke-zinc-300 dark:stroke-zinc-600"
+                  />
+                  {shownPages.map((page, index) => (
+                    <path
+                      key={`${page.host}${page.path}`}
+                      d={mapTickPath(index * MAP_ROW_HEIGHT + MAP_ROW_HEIGHT / 2)}
+                      fill="none"
+                      strokeWidth={1}
+                      className="stroke-zinc-300 dark:stroke-zinc-600"
+                    />
+                  ))}
+                </svg>
+                {shownPages.map((page) => (
+                  <a
+                    key={`${page.host}${page.path}`}
+                    href={safeExternalHref(page.url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={page.title || page.url}
+                    style={{ height: MAP_ROW_HEIGHT, paddingLeft: MAP_ROW_PADDING }}
+                    className="group/page relative flex min-w-0 items-center gap-1.5 rounded pr-1 font-mono text-[11px] leading-4 text-zinc-500 no-underline transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                  >
+                    {page.host !== host && (
+                      <span className="shrink-0 text-zinc-400 dark:text-zinc-500">{page.host}</span>
+                    )}
+                    <span className="truncate">{page.path}</span>
+                  </a>
+                ))}
+              </div>
+              {pages.length > MAP_VISIBLE_PAGES && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-background to-transparent"
+                />
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+});
+MappedSources.displayName = 'MappedSources';
+
 export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimit }: Props) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [expandedCommands, setExpandedCommands] = useState<Set<string>>(() => new Set());
@@ -189,6 +366,8 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
       logo?: any;
       label: string;
       subActions: string[];
+      /** Set for a mapping step: the url it mapped, which its own map names. */
+      mapSite?: string;
       /** Set for a search step, so the row can open what it found. */
       sources?: SearchResult[];
       isItemLoading: boolean;
@@ -234,6 +413,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
       }
       let label = step;
       let type: GroupedStep['type'] = 'web';
+      let mapSite: string | undefined;
       const subActions: string[] = [];
       if (step.startsWith('Reading ')) {
         // The URL reads as the step's detail, the way a search query does, so a
@@ -242,9 +422,11 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
         type = 'read';
         subActions.push(step.replace('Reading ', ''));
       } else if (step.startsWith('Mapping ')) {
+        // The map under this row opens with the site's own name, so repeating it
+        // here would say the same thing twice.
         label = 'Mapping site';
         type = 'map';
-        subActions.push(step.replace('Mapping ', ''));
+        mapSite = step.replace('Mapping ', '');
       } else if (step.startsWith('Capturing ')) {
         // The picture lands as an attachment; the step says what was captured.
         label = 'Capturing page';
@@ -264,6 +446,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
         type,
         key: `${type}-${index}-${step}`,
         label,
+        mapSite,
         subActions,
         sources: sources?.[step],
         isItemLoading,
@@ -271,6 +454,29 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
     });
     return grouped;
   }, [isStreaming, sources, steps, toolToIntegrationMap]);
+
+  // A map is the answer to "what is on this site", so it opens as it is found:
+  // the pages land in view instead of behind a chevron nobody thinks to press.
+  // Collapsing it stays the reader's call for the rest of the message's life.
+  const mapsWithPages = useMemo(
+    () => groupedSteps
+      .filter((group) => group.type === 'map' && (group.sources?.length ?? 0) > 0)
+      .map((group) => group.key),
+    [groupedSteps],
+  );
+  useEffect(() => {
+    if (!isStreaming || mapsWithPages.length === 0) return;
+    setExpandedSources((previous) => {
+      const next = new Set(previous);
+      let changed = false;
+      for (const key of mapsWithPages) {
+        if (next.has(key)) continue;
+        next.add(key);
+        changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, [isStreaming, mapsWithPages]);
 
   if (!steps?.length) return null;
   return (
@@ -397,7 +603,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                                       ? withoutScheme(action)
                                       : undefined
                                   }
-                                  accessory={index === 0 && Boolean(group.sources?.length) ? (
+                                  accessory={group.type !== 'map' && index === 0 && Boolean(group.sources?.length) ? (
                                     <button
                                       type="button"
                                       onClick={() => toggleStepSources(group.key)}
@@ -412,7 +618,7 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                                     </button>
                                   ) : undefined}
                                   onRowClick={
-                                    index === 0 && group.sources?.length
+                                    group.type !== 'map' && index === 0 && group.sources?.length
                                       ? () => toggleStepSources(group.key)
                                       : undefined
                                   }
@@ -422,22 +628,32 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
                               ))}
                             </div>
                           )}
-                          <AnimatePresence initial={false}>
-                            {group.sources && group.sources.length > 0 && expandedSources.has(group.key) && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.18, ease: 'easeOut' }}
-                                className="overflow-hidden"
-                              >
-                                <SearchSources
-                                  sources={group.sources}
-                                  onOpen={() => sourcePanel.open(group.sources ?? [])}
-                                />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
+                          {group.type === 'map' ? (
+                            <MappedSources
+                              isExpanded={expandedSources.has(group.key)}
+                              isLoading={group.isItemLoading}
+                              onToggle={() => toggleStepSources(group.key)}
+                              site={group.mapSite ?? ''}
+                              sources={group.sources ?? []}
+                            />
+                          ) : (
+                            <AnimatePresence initial={false}>
+                              {group.sources && group.sources.length > 0 && expandedSources.has(group.key) && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: 'auto', opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                                  className="overflow-hidden"
+                                >
+                                  <SearchSources
+                                    sources={group.sources}
+                                    onOpen={() => sourcePanel.open(group.sources ?? [])}
+                                  />
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          )}
                         </div>
                       </div>
                     </div>

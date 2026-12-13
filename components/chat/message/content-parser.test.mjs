@@ -33,6 +33,42 @@ test('keeps a repeated result once within a step', () => {
   assert.deepEqual(parsed.stepSources['eu ai act article 6'], [ARTICLE_6, ANNEX_III]);
 });
 
+test('gives a mapped site the links its block carried', () => {
+  const links = [
+    { title: 'Ira home', url: 'https://ira.so/', content: 'mapped' },
+    { title: 'Ira app', url: 'https://app.ira.so/', content: 'mapped' },
+  ];
+  const parsed = extractSearchData([
+    '<search-loading query="Mapping https://ira.so" />',
+    resultsBlock('https://ira.so', links),
+  ].join('\n'));
+
+  assert.deepEqual(parsed.toolSteps, ['Mapping https://ira.so']);
+  assert.deepEqual(parsed.stepSources['Mapping https://ira.so'], links);
+});
+
+test('matches a mapped site however its url was written', () => {
+  const page = { title: 'Ira', url: 'https://ira.so/', content: 'mapped' };
+  const parsed = extractSearchData([
+    '<search-loading query="Mapping ira.so" />',
+    resultsBlock('https://www.ira.so/', [page]),
+  ].join('\n'));
+
+  assert.deepEqual(parsed.stepSources['Mapping ira.so'].map((source) => source.url), ['https://ira.so/']);
+});
+
+test('keeps a mapped site on every step that mapped it', () => {
+  const page = { title: 'Ira', url: 'https://ira.so/', content: 'mapped' };
+  const parsed = extractSearchData([
+    '<search-loading query="Mapping https://ira.so" />',
+    '<search-loading query="Mapping ira.so/" />',
+    resultsBlock('https://ira.so', [page]),
+  ].join('\n'));
+
+  assert.deepEqual(parsed.stepSources['Mapping https://ira.so'].map((source) => source.url), ['https://ira.so/']);
+  assert.deepEqual(parsed.stepSources['Mapping ira.so/'].map((source) => source.url), ['https://ira.so/']);
+});
+
 test('leaves a page read unattached, since its block is not a search step', () => {
   const page = { title: 'Paper', url: 'https://paperhuddle.com/authors', content: 'page text' };
   const parsed = extractSearchData([
