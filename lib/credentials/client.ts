@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const credentialPurposeSchema = z.enum([
+  'computer-provider-key',
   'connector-api-key',
   'model-provider-key',
   'search-provider-key',

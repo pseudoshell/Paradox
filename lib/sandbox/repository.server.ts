@@ -64,6 +64,28 @@ export class ChatSandboxRepository {
     return count ?? 0;
   }
 
+  /**
+   * Any active machine this workspace holds, whichever chat asked for it. A
+   * workspace whose own plan allows one machine shares it across its chats.
+   */
+  async findForWorkspace(workspaceId: string): Promise<ChatSandboxRecord | null> {
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('chat_sandboxes')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .eq('status', 'active')
+      .order('last_used_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    try {
+      return parseRow(data);
+    } catch {
+      return null;
+    }
+  }
+
   async save(input: {
     actorId: string;
     chatId: string;

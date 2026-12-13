@@ -1,0 +1,4 @@
+ALTER TABLE "private"."credential_audit_events" DROP CONSTRAINT "credential_audit_purpose_check";--> statement-breakpoint
+ALTER TABLE "private"."credentials" DROP CONSTRAINT "credentials_purpose_check";--> statement-breakpoint
+ALTER TABLE "private"."credential_audit_events" ADD CONSTRAINT "credential_audit_purpose_check" CHECK ("private"."credential_audit_events"."purpose" in ('computer-provider-key', 'connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret'));--> statement-breakpoint
+ALTER TABLE "private"."credentials" ADD CONSTRAINT "credentials_purpose_check" CHECK ("private"."credentials"."purpose" in ('computer-provider-key', 'connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret'));

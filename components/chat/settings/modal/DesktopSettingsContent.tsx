@@ -87,9 +87,11 @@ export function DesktopSettingsContent({ controller }: { controller: SettingsMod
           <p className="truncate text-[12px] leading-4 text-foreground/60">
             {controller.activeTab === 'cloud-byok'
               ? 'Keys are encrypted before storage.'
-              : controller.activeTab === 'profile'
-                ? 'Account details come from your sign-in.'
-                : 'Changes apply as you pick them.'}
+              : controller.activeTab === 'computer'
+                ? 'Your key is encrypted before storage.'
+                : controller.activeTab === 'profile'
+                  ? 'Account details come from your sign-in.'
+                  : 'Changes apply as you pick them.'}
           </p>
           <DialogPrimitive.Close asChild>
             <button

@@ -163,6 +163,25 @@ export class CredentialVaultRepository {
     }
   }
 
+  /**
+   * The workspace's own credential for a purpose and provider, when it has one.
+   * The caller resolves it for the secret; this only says which one to use.
+   */
+  async findActive(
+    context: CredentialActorScope,
+    expectedPurpose: CredentialPurpose,
+    expectedProvider: string,
+  ): Promise<CredentialMetadata | null> {
+    const purpose = parsePurpose(expectedPurpose);
+    const provider = parseProvider(expectedProvider);
+    const credentials = await this.list(context, 100);
+    return credentials.find((credential) => (
+      credential.status === 'active'
+      && credential.purpose === purpose
+      && credential.provider === provider
+    )) ?? null;
+  }
+
   async resolveForProvider(
     context: CredentialActorScope,
     credentialId: ProductId,

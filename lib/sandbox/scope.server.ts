@@ -3,7 +3,8 @@ import 'server-only';
 import { requireServerActorContext } from '@/lib/auth/server';
 import type { ProductId } from '@/lib/cloud/ids';
 import { chatMessageRepository } from '@/lib/chats/repository.server';
-import { readSandboxConfig, isSandboxAvailable } from './config';
+import { readSandboxConfig } from './config';
+import { findWorkspaceComputerCredential, templateOfCredential } from './credentials.server';
 import type { ComputerScope } from './types';
 
 /**
@@ -33,17 +34,23 @@ function reportDisabledComputer(hasApiKey: boolean): void {
 export async function resolveComputerScope(chatId: string | undefined): Promise<ComputerScope | null> {
   if (!chatId) return null;
   const config = readSandboxConfig();
-  if (!isSandboxAvailable(config)) {
+  if (!config.enabled) {
     reportDisabledComputer(config.apiKey !== null);
     return null;
   }
   try {
     const context = await requireServerActorContext();
     await chatMessageRepository.readChat(context, chatId as ProductId);
+    // A workspace that brought its own key gets a computer whether or not the
+    // deployment has one of its own.
+    const credential = await findWorkspaceComputerCredential(context);
+    if (!config.apiKey && !credential) return null;
     return {
       actorId: context.actorId,
       chatId,
       workspaceId: context.workspaceId,
+      credentialId: credential?.id ?? null,
+      template: credential ? templateOfCredential(credential) : config.template,
     };
   } catch (error) {
     if (!warnedResolution) {

@@ -19,6 +19,7 @@ const KEY_VERSION_PATTERN = /^[a-z0-9][a-z0-9._-]{0,31}$/i;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export const CREDENTIAL_PURPOSES = [
+  'computer-provider-key',
   'connector-api-key',
   'model-provider-key',
   'oauth-access-token',
@@ -29,6 +30,7 @@ export const CREDENTIAL_PURPOSES = [
 ] as const;
 
 export const USER_MANAGED_CREDENTIAL_PURPOSES = [
+  'computer-provider-key',
   'connector-api-key',
   'model-provider-key',
   'search-provider-key',

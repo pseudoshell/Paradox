@@ -1,6 +1,7 @@
 export type SettingsTabId =
   | 'profile'
   | 'appearance'
+  | 'computer'
   | 'cloud-byok';
 
 export interface SettingsTabDefinition {

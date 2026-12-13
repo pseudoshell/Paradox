@@ -150,7 +150,7 @@ export const credentials = privateSchema.table(
     ),
     check(
       'credentials_purpose_check',
-      sql`${table.purpose} in ('connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret')`,
+      sql`${table.purpose} in ('computer-provider-key', 'connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret')`,
     ),
     check(
       'credentials_status_check',
@@ -262,7 +262,7 @@ export const credentialAuditEvents = privateSchema.table(
     ),
     check(
       'credential_audit_purpose_check',
-      sql`${table.purpose} in ('connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret')`,
+      sql`${table.purpose} in ('computer-provider-key', 'connector-api-key', 'model-provider-key', 'oauth-access-token', 'oauth-client-registration', 'oauth-refresh-token', 'search-provider-key', 'webhook-secret')`,
     ),
     check(
       'credential_audit_action_check',
