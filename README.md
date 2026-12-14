@@ -8,6 +8,10 @@
   An AI workspace for long-horizon work: chat, research, documents, and connected apps.
 </p>
 
+<p align="center">
+  <img src=".github/assets/home-background.jpg" alt="A new chat with a background image" width="900">
+</p>
+
 Wink takes a question and comes back with either an answer or the work itself: a plan, a set of sources, a document, or a report. The same chat can hold a one-line reply or a task that runs for hours while you are somewhere else.
 
 ## What it does
@@ -19,6 +23,7 @@ Wink takes a question and comes back with either an answer or the work itself: a
 - **Files.** Uploads, images, and generated files live in one library, and a shared chat carries its media and documents with it.
 - **Tools.** Connect services over MCP and enable them per conversation.
 - **A computer.** Give a chat a Linux machine for commands, files, and whatever it needs to check.
+- **Your space.** Set a background image once; it is stored with your account and follows you to every device you sign in on.
 
 ## Quick start
 
