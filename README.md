@@ -64,16 +64,6 @@ trigger/      Durable workers
 drizzle/      SQL migrations
 ```
 
-## Scripts
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Production build |
-| `npm test` | Test suite |
-| `npm run lint` | Lint |
-| `npx tsc --noEmit` | Type check |
-
 ## Contributing
 
 - Keep changes focused, and keep `npm test`, lint, and the type check green.
