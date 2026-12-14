@@ -1,7 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, HardDrive, KeyRound, Monitor, Trash2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Eye,
+  EyeOff,
+  HardDrive,
+  KeyRound,
+  Monitor,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -248,10 +257,10 @@ export function ComputerTab() {
                 {storedCredential?.label} · {storedCredential?.hint ?? 'key saved'}
               </span>
             </SettingsRow>
-            <SettingsRow label="Added">
+            <SettingsRow icon={CalendarDays} label="Added">
               <span className="text-[12px] text-foreground/60">{savedOn(storedCredential?.createdAt ?? '')}</span>
             </SettingsRow>
-            <SettingsRow label="Replace">
+            <SettingsRow icon={RefreshCw} label="Replace">
               <button
                 type="button"
                 onClick={() => {
@@ -263,7 +272,7 @@ export function ComputerTab() {
                 {showsReplace ? 'Cancel' : 'Paste a new key'}
               </button>
             </SettingsRow>
-            <SettingsRow label="Remove">
+            <SettingsRow icon={Trash2} label="Remove">
               <button
                 type="button"
                 onClick={() => setConfirmRemove(true)}
@@ -279,7 +288,7 @@ export function ComputerTab() {
           {showsReplace && (
             <form onSubmit={handleSubmit} className="mt-2">
               <SettingsGroup>
-                <SettingsRow label="New key">
+                <SettingsRow icon={KeyRound} label="New key">
                   {keyField}
                 </SettingsRow>
               </SettingsGroup>

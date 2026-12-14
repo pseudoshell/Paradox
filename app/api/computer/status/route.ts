@@ -9,6 +9,14 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+/** A personal read of the workspace's account: never cached, never shared. */
+function statusResponse(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, {
+    headers: { 'Cache-Control': 'private, no-store' },
+    status,
+  });
+}
+
 /**
  * What the workspace's own Instabox account holds, for the Computer tab to show
  * after a key is saved. Read-only: it never creates a machine, so opening
@@ -26,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     const credential = await findWorkspaceComputerCredential(security.context);
     if (!credential) {
-      return NextResponse.json({ connected: false, credential: null, machines: [], maxMachines: null });
+      return statusResponse({ connected: false, credential: null, machines: [], maxMachines: null });
     }
     const stored = {
       createdAt: credential.createdAt,
@@ -38,7 +46,7 @@ export async function GET(request: NextRequest) {
 
     const apiKey = await resolveWorkspaceComputerKey(security.context, credential.id);
     if (!apiKey) {
-      return NextResponse.json({
+      return statusResponse({
         connected: true,
         credential: stored,
         error: 'The saved Instabox key could not be read. Replace it to reconnect.',
@@ -49,10 +57,10 @@ export async function GET(request: NextRequest) {
 
     try {
       const account = await readComputerAccount(apiKey);
-      return NextResponse.json({ connected: true, credential: stored, ...account });
+      return statusResponse({ connected: true, credential: stored, ...account });
     } catch (error) {
       const message = (error as { message?: unknown } | null)?.message;
-      return NextResponse.json({
+      return statusResponse({
         connected: true,
         credential: stored,
         error: typeof message === 'string' && message.trim()
@@ -63,6 +71,6 @@ export async function GET(request: NextRequest) {
       });
     }
   } catch {
-    return NextResponse.json({ error: 'Status is unavailable right now.' }, { status: 500 });
+    return statusResponse({ error: 'Status is unavailable right now.' }, 500);
   }
 }
