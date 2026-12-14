@@ -7,6 +7,7 @@ import {
   uploadBackgroundImage,
 } from '@/lib/appearance/client';
 import type { AppearanceState } from '@/lib/appearance/types';
+import { getActiveUserId } from '@/lib/auth/client-storage';
 
 /**
  * One background per signed-in person, read once per page and mirrored to the
@@ -17,8 +18,37 @@ const listeners = new Set<(state: AppearanceState) => void>();
 let state: AppearanceState | null = null;
 let inflight: Promise<void> | null = null;
 
+const CACHE_PREFIX = 'paradox:appearance-background:';
+
+/**
+ * The last answer, kept so the next page paints the background immediately and
+ * revalidates behind it. Keyed by person, so switching accounts can only read
+ * its own copy.
+ */
+function readCache(userId: string): AppearanceState | null {
+  try {
+    const raw = window.localStorage.getItem(`${CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AppearanceState;
+    return parsed?.background?.urls ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(userId: string, next: AppearanceState) {
+  try {
+    if (next.background) {
+      window.localStorage.setItem(`${CACHE_PREFIX}${userId}`, JSON.stringify(next));
+    } else {
+      window.localStorage.removeItem(`${CACHE_PREFIX}${userId}`);
+    }
+  } catch {}
+}
+
 function publish(next: AppearanceState) {
   state = next;
+  writeCache(getActiveUserId() ?? 'current', next);
   for (const listener of Array.from(listeners)) listener(next);
 }
 
@@ -39,7 +69,10 @@ async function load(force = false): Promise<void> {
 }
 
 export function useAppearanceBackground() {
-  const [background, setBackground] = useState(state);
+  const userId = getActiveUserId() ?? 'current';
+  const [background, setBackground] = useState<AppearanceState | null>(
+    () => state ?? readCache(userId),
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

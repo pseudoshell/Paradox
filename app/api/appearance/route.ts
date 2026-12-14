@@ -5,6 +5,7 @@ import { readBackground, clearBackground, writeBackground } from '@/lib/appearan
 import { toAppearanceState } from '@/lib/appearance/state';
 import {
   deleteBackgroundObject,
+  pruneBackgroundObjects,
   putBackgroundObject,
 } from '@/lib/appearance/storage.server';
 import { backgroundObjectKey, validateBackgroundUpload } from '@/lib/appearance/validation';
@@ -119,6 +120,14 @@ export async function POST(request: NextRequest) {
     );
     await Promise.all(stale.map(key => deleteBackgroundObject(key)));
 
+    // The swap is authoritative; anything else in the folder is a leftover from
+    // an earlier attempt and can go, including this one if it half-failed.
+    await pruneBackgroundObjects({
+      actorId: security.context.actorId,
+      keep: [objectKey, objectKeyLight],
+      workspaceId: security.context.workspaceId,
+    });
+
     const background = await readBackground({
       actorId: security.context.actorId,
       workspaceId: security.context.workspaceId,
@@ -143,6 +152,11 @@ export async function DELETE(request: NextRequest) {
       workspaceId: security.context.workspaceId,
     });
     await Promise.all(previousObjectKeys.map(key => deleteBackgroundObject(key)));
+    await pruneBackgroundObjects({
+      actorId: security.context.actorId,
+      keep: [],
+      workspaceId: security.context.workspaceId,
+    });
 
     return appearanceResponse(toAppearanceState(null));
   } catch {
