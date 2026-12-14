@@ -16,14 +16,15 @@ Wink takes a question and comes back with either an answer or the work itself: a
 
 ## What it does
 
-- **Ask or delegate.** Choose the model per chat, then hand over a task and let it finish.
-- **Deep Research.** A question becomes a plan of searches and page reads, and returns a cited report with the trail behind it.
-- **Grounded answers.** Live search with sources you can open beside the answer.
-- **Documents.** Long answers become artifacts you refine across the conversation and export to Markdown, PDF, or DOCX.
-- **Files.** Uploads, images, and generated files live in one library, and a shared chat carries its media and documents with it.
-- **Tools.** Connect services over MCP and enable them per conversation.
-- **A computer.** Give a chat a Linux machine for commands, files, and whatever it needs to check.
-- **Your space.** Set a background image once; it is stored with your account and follows you to every device you sign in on.
+Ask a question and Wink answers with the pages it read. Hand it a job and it keeps working after you close the tab: planning, searching, running commands on its machine, then writing the result up as a document you can edit, export, or share.
+
+- **One composer, any model.** Choose the model per chat, and the thread keeps its place when you switch.
+- **Answers you can check.** Claims link to the page they came from, with the sources open beside the answer.
+- **Deep Research.** A question becomes a plan of searches and reads, and returns a cited report with the timeline behind it.
+- **Documents, not chat bubbles.** Long answers become artifacts you refine over the conversation, then export to Markdown, PDF, or DOCX.
+- **A Linux machine per chat.** It runs commands, reads files, drives a browser, and sends screenshots back into the thread.
+- **Your tools.** Connect services over MCP and enable them per conversation.
+- **Your keys.** Model and search keys are encrypted with your account, or use the ones the deployment provides.
 
 ## Quick start
 
