@@ -47,7 +47,7 @@ export function RemoveComputerKeyDialog({
           title="Remove this key?"
           description="Chats here stop using your own machine."
           leading={
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-red-600 sm:h-12 sm:w-12 dark:text-red-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-600 sm:h-12 sm:w-12 dark:text-red-300">
               <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
             </span>
           }

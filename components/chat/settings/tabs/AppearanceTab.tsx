@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTheme } from 'next-themes';
-import { Check, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { Check, Image as ImageIcon } from 'lucide-react';
 import { useAnswerFont } from '@/components/answer-font-provider';
 import { useAppearanceBackground } from '@/hooks/use-appearance-background';
 import { SettingsRow } from '../modal/settings-primitives';
@@ -39,7 +39,7 @@ const ANSWER_FONT_OPTIONS: Array<{
 ];
 
 export function AppearanceTab() {
-  const { resolvedTheme, theme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { answerFont, setAnswerFont } = useAnswerFont();
   const { background, error, isSaving, remove, upload } = useAppearanceBackground();
   const { showToast } = useCustomToast();
@@ -142,44 +142,45 @@ export function AppearanceTab() {
 
       <SettingsSection title="Background">
         <SettingsGroup>
-          <SettingsRow icon={ImageIcon} label="Chat background">
-            <div className="flex items-center gap-2">
-              {background ? (
+          {/* One child, so the group's dividers do not draw a rule between the
+              preview and the row that owns it. */}
+          <div>
+            {background ? (
+              <div className="px-3 pt-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={background.urls.light}
+                  alt="Current chat background"
+                  className="h-[104px] w-full rounded-lg object-cover ring-1 ring-foreground/[0.06]"
+                />
+              </div>
+            ) : null}
+            <SettingsRow icon={ImageIcon} label="Chat background">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => void handleRemoveBackground()}
+                  onClick={() => fileInputRef.current?.click()}
                   disabled={isSaving}
-                  aria-label="Remove chat background"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-foreground/[0.06] text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-300"
+                  className="h-8 cursor-pointer rounded-full bg-foreground/[0.06] px-3.5 text-[12px] font-medium text-foreground transition-colors hover:bg-foreground/[0.1] disabled:opacity-50"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  {isSaving ? 'Saving…' : background ? 'Replace' : 'Add image'}
                 </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSaving}
-                className="h-8 cursor-pointer rounded-full bg-foreground/[0.06] px-3.5 text-[12px] font-medium text-foreground transition-colors hover:bg-foreground/[0.1] disabled:opacity-50"
-              >
-                {isSaving ? 'Saving…' : background ? 'Replace image' : 'Add image'}
-              </button>
-            </div>
-          </SettingsRow>
-          {background ? (
-            <div className="px-3 pb-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resolvedTheme === 'dark' ? background.urls.dark : background.urls.light}
-                alt="Current chat background"
-                className="h-[84px] w-full rounded-xl object-cover"
-              />
-            </div>
-          ) : null}
+                {background ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveBackground()}
+                    disabled={isSaving}
+                    className="inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-red-500/10 px-3.5 text-[12px] font-medium text-red-600 transition-colors hover:bg-red-500/15 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/20"
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </div>
+            </SettingsRow>
+          </div>
         </SettingsGroup>
         <p className="mt-2 px-1 text-[13px] leading-[19px] text-foreground/60">
-          {error
-            ? error
-            : 'Shown behind a new chat. Your image is stored with your account and appears on every device you sign in on.'}
+          {error ?? 'Shown behind a new chat, on every device you sign in on.'}
         </p>
         <input
           ref={fileInputRef}

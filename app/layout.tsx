@@ -77,9 +77,11 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${jetbrainsMono.variable} ${sourceSerif.variable} font-sans antialiased`}>
+        {/* A first visit lands in dark. System stays available once someone
+            picks it, and a stored choice always wins over this default. */}
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           nonce={nonce}
         >

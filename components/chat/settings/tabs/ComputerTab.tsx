@@ -277,10 +277,11 @@ export function ComputerTab() {
                 type="button"
                 onClick={() => setConfirmRemove(true)}
                 disabled={isPending}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-foreground/[0.06] text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-300"
+                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-red-500/10 px-3.5 text-[12px] font-medium text-red-600 transition-colors hover:bg-red-500/15 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/20"
                 aria-label="Remove the Instabox key"
               >
                 <Trash2 className="h-3.5 w-3.5" />
+                Remove key
               </button>
             </SettingsRow>
           </SettingsGroup>
