@@ -5,7 +5,7 @@
 <h1 align="center">Paradox</h1>
 
 <p align="center">
-  A workspace for AI work that takes longer than a reply.
+  An AI workspace for long-horizon work: chat, research, documents, and connected apps.
 </p>
 
 Paradox takes a question and comes back with either an answer or the work itself: a plan, a set of sources, a document, or a report. The same chat can hold a one-line reply or a task that runs for hours while you are somewhere else.
