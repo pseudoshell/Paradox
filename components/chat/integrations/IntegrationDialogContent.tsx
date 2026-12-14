@@ -43,14 +43,14 @@ export function IntegrationDialogHeader({
   closeLabel: string;
 }) {
   return (
-    <div className="flex w-full items-start justify-between gap-5 px-7 pb-5 pt-7 text-left">
-      <div className="flex min-w-0 items-center gap-3.5">
+    <div className="flex w-full items-start justify-between gap-4 px-5 pb-4 pt-6 text-left sm:gap-5 sm:px-7 sm:pb-5 sm:pt-7">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
         {leading}
         <div className="min-w-0">
-          <DialogPrimitive.Title className="truncate text-lg font-semibold leading-6 tracking-tight text-zinc-950 dark:text-zinc-50">
+          <DialogPrimitive.Title className="text-lg font-semibold leading-6 tracking-tight text-zinc-950 dark:text-zinc-50 sm:truncate">
             {title}
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-0.5 text-xs leading-5 tracking-normal text-zinc-500 dark:text-zinc-400">
+          <DialogPrimitive.Description className="mt-0.5 text-[12px] leading-5 tracking-normal text-zinc-500 dark:text-zinc-400 sm:text-xs">
             {description}
           </DialogPrimitive.Description>
         </div>

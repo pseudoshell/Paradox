@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState } from 'react';
 import { FileText, Film, ImageIcon, Music } from 'lucide-react';
+import { ArtifactCard } from '@/components/artifacts/ArtifactCard';
 import { useMessageContent } from '@/components/chat/message/use-message-content';
 import { MessageMarkdown } from '@/components/chat/message/markdown-renderer';
 import { formatFileSize } from '@/components/chat/message/AttachmentPill';
@@ -10,12 +11,18 @@ import {
   type MediaViewerTarget,
 } from '@/components/chat/message/MediaViewerModal';
 import { dedupeSources } from '@/components/chat/SourceList';
+import { SharedArtifactReader } from './SharedArtifactReader';
 import { SharedSources } from './SharedSources';
 import { SharedTaskSummary } from './SharedTaskSummary';
 import { cn } from '@/lib/utils';
-import type { SharedChatAttachment, SharedChatMessage } from '@/lib/sharing/types';
+import type {
+  SharedChatArtifact,
+  SharedChatAttachment,
+  SharedChatMessage,
+} from '@/lib/sharing/types';
 
 interface SharedMessageProps {
+  artifacts?: SharedChatArtifact[];
   index: number;
   message: SharedChatMessage;
   modelId: string;
@@ -23,7 +30,10 @@ interface SharedMessageProps {
   token: string;
 }
 
+const wordFormatter = new Intl.NumberFormat('en-US');
+
 export const SharedMessage = memo(function SharedMessage({
+  artifacts: messageArtifacts,
   index,
   message,
   modelId,
@@ -31,6 +41,33 @@ export const SharedMessage = memo(function SharedMessage({
   token,
 }: SharedMessageProps) {
   const parsed = useMessageContent(message.content);
+  const [openArtifact, setOpenArtifact] = useState<SharedChatArtifact | null>(null);
+  /**
+   * Reports travel inside the message as markdown, so a shared turn still has
+   * its document even when the artifact row is gone. The stored rows come
+   * second and are dropped when the inline copy already shows the same text.
+   */
+  const artifacts = useMemo(() => {
+    const list: SharedChatArtifact[] = [];
+    if (parsed.artifact?.markdown.trim()) {
+      list.push({
+        id: `inline-${message.id}`,
+        kind: 'deep-research-report',
+        markdown: parsed.artifact.markdown,
+        sources: [],
+        title: parsed.artifact.title,
+      });
+    }
+    for (const artifact of messageArtifacts ?? []) {
+      const shown = list.some(
+        existing =>
+          existing.title === artifact.title
+          && existing.markdown.trim().slice(0, 400) === artifact.markdown.trim().slice(0, 400),
+      );
+      if (!shown) list.push(artifact);
+    }
+    return list;
+  }, [message.id, messageArtifacts, parsed.artifact]);
   const sources = useMemo(() => {
     // The snapshot carries the sources the answer cited. Older snapshots and
     // messages that only embedded citations in their markup fall back to the
@@ -95,6 +132,30 @@ export const SharedMessage = memo(function SharedMessage({
           token={token}
         />
       )}
+      {artifacts.length > 0 && (
+        <div className="flex flex-col items-start">
+          {artifacts.map(artifact => (
+            <ArtifactCard
+              key={artifact.id}
+              title={artifact.title}
+              state="ready"
+              onOpen={() => setOpenArtifact(artifact)}
+              loaderLabel="Opening document"
+              ariaLabel={`Open ${artifactLabel(artifact)}: ${artifact.title}`}
+              meta={
+                <>
+                  <span className="shrink-0">{artifactMetaLabel(artifact)}</span>
+                  {wordCount(artifact.markdown) > 0 && (
+                    <span className="shrink-0 text-foreground/45">
+                      · {wordFormatter.format(wordCount(artifact.markdown))} words
+                    </span>
+                  )}
+                </>
+              }
+            />
+          ))}
+        </div>
+      )}
       {parsed.mainContent.trim() ? (
         <div className="text-[15px] leading-7 text-foreground">
           <MessageMarkdown
@@ -111,9 +172,25 @@ export const SharedMessage = memo(function SharedMessage({
         <SharedAttachments attachments={attachments} align="start" token={token} />
       )}
       <SharedSources sources={sources} />
+      <SharedArtifactReader
+        artifact={openArtifact}
+        onClose={() => setOpenArtifact(null)}
+      />
     </article>
   );
 });
+
+function artifactLabel(artifact: SharedChatArtifact): string {
+  return artifact.kind === 'deep-research-report' ? 'research report' : 'document';
+}
+
+function artifactMetaLabel(artifact: SharedChatArtifact): string {
+  return artifact.kind === 'deep-research-report' ? 'Research report' : 'Document';
+}
+
+function wordCount(markdown: string): number {
+  return markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
+}
 
 function SharedAttachments({
   align,

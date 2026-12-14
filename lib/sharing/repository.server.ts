@@ -9,11 +9,14 @@ import {
   ShareNotFoundError,
   SharingUnavailableError,
 } from './errors';
+import type { ShareableArtifactRecord } from './artifacts';
 import { parseSharedChatSnapshot, type ShareableFileRecord } from './snapshot';
-import type {
-  ChatShareStatus,
-  SharedChatReadModel,
-  SharedChatSnapshot,
+import {
+  SHARED_CHAT_MAX_ARTIFACTS,
+  type ChatShareStatus,
+  type SharedChatArtifactKind,
+  type SharedChatReadModel,
+  type SharedChatSnapshot,
 } from './types';
 
 interface ShareRow {
@@ -101,9 +104,29 @@ function toReadModel(row: {
     shareId: row.shareId,
     snapshot,
     snapshotUpdatedAt: row.snapshotUpdatedAt,
+    artifactsByMessageId: {},
     snapshotVersion: row.snapshotVersion,
     workspaceId: row.workspaceId,
   };
+}
+
+const SHAREABLE_ARTIFACT_KINDS: SharedChatArtifactKind[] = [
+  'deep-research-report',
+  'markdown-document',
+];
+
+function isShareableArtifactKind(value: unknown): value is SharedChatArtifactKind {
+  return SHAREABLE_ARTIFACT_KINDS.includes(value as SharedChatArtifactKind);
+}
+
+function readArtifactSources(metadata: unknown): Record<string, unknown>[] {
+  if (!metadata || typeof metadata !== 'object') return [];
+  const sources = (metadata as { sources?: unknown }).sources;
+  if (!Array.isArray(sources)) return [];
+  return sources.filter(
+    (source): source is Record<string, unknown> =>
+      Boolean(source) && typeof source === 'object',
+  );
 }
 
 export interface PublishShareInput {
@@ -257,6 +280,74 @@ export class ChatShareRepository {
       snapshotVersion: row.snapshot_version,
       workspaceId: row.workspace_id,
     });
+  }
+
+  /**
+   * The documents a published conversation may show. Rows are read with the
+   * admin client because the reader is anonymous and the share is the
+   * authorization; the snapshot bounds the read in three ways, so a page can
+   * never grow a document after it was published: the row must belong to the
+   * shared chat, must be one a frozen turn pointed at (or wrote), and must have
+   * existed when that snapshot was captured.
+   */
+  async readShareableArtifacts(input: {
+    artifactIds: string[];
+    capturedAt: string;
+    chatId: ProductId;
+    messageIds: string[];
+  }): Promise<ShareableArtifactRecord[]> {
+    const matches: string[] = [];
+    if (input.artifactIds.length > 0) {
+      matches.push(`id.in.(${input.artifactIds.join(',')})`);
+    }
+    if (input.messageIds.length > 0) {
+      matches.push(`source_message_id.in.(${input.messageIds.join(',')})`);
+    }
+    if (matches.length === 0) return [];
+
+    const client = createSupabaseAdminClient();
+    const { data, error } = await client
+      .from('artifacts')
+      .select('id, title, kind, status, current_version, source_message_id, created_at')
+      .eq('chat_id', input.chatId)
+      .is('deleted_at', null)
+      .lte('created_at', input.capturedAt)
+      .or(matches.join(','))
+      .limit(SHARED_CHAT_MAX_ARTIFACTS);
+
+    if (error) mapError(error);
+    const artifacts = (data ?? []).filter(row => isShareableArtifactKind(row.kind));
+    if (artifacts.length === 0) return [];
+
+    const { data: versionRows, error: versionError } = await client
+      .from('artifact_versions')
+      .select('artifact_id, version, content, metadata')
+      .in('artifact_id', artifacts.map(row => String(row.id)));
+
+    if (versionError) mapError(versionError);
+
+    const currentVersions = new Map<string, { content: string; metadata: unknown }>();
+    for (const row of versionRows ?? []) {
+      currentVersions.set(`${row.artifact_id}:${row.version}`, {
+        content: String(row.content ?? ''),
+        metadata: row.metadata,
+      });
+    }
+
+    return artifacts
+      .map(row => {
+        const current = currentVersions.get(`${row.id}:${row.current_version}`);
+        if (!current) return null;
+        return {
+          id: String(row.id),
+          kind: row.kind as SharedChatArtifactKind,
+          markdown: current.content,
+          sourceMessageId: row.source_message_id ? String(row.source_message_id) : null,
+          sources: readArtifactSources(current.metadata),
+          title: String(row.title || 'Document'),
+        } satisfies ShareableArtifactRecord;
+      })
+      .filter((record): record is ShareableArtifactRecord => record !== null);
   }
 
   /** Files attached to a chat, ready to be frozen into a snapshot. */

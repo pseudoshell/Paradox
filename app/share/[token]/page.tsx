@@ -76,6 +76,7 @@ export default async function SharedChatPage({ params }: SharedChatPageProps) {
 
   return (
     <SharedChatView
+      artifactsByMessageId={share.artifactsByMessageId}
       capturedAtLabel={formatDate(share.snapshot.capturedAt)}
       modelLabel={model?.name ?? share.snapshot.chat.modelId}
       publishedAtLabel={formatDate(share.publishedAt)}

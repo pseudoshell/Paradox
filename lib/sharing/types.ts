@@ -43,6 +43,26 @@ export interface SharedChatMessage {
   taskActions: number;
 }
 
+/** The artifact kinds a reader can open, stored as the cloud `kind` values. */
+export type SharedChatArtifactKind = 'deep-research-report' | 'markdown-document';
+
+/**
+ * A document a frozen turn produced. Artifacts live in their own table rather
+ * than in the message, so the reader resolves them separately and keeps them
+ * out of the snapshot blob.
+ */
+export interface SharedChatArtifact {
+  id: string;
+  kind: SharedChatArtifactKind;
+  markdown: string;
+  sources: Record<string, unknown>[];
+  title: string;
+}
+
+/** How many documents one snapshot may open, and how long each may be. */
+export const SHARED_CHAT_MAX_ARTIFACTS = 24;
+export const SHARED_CHAT_MAX_ARTIFACT_CHARS = 200_000;
+
 export interface SharedChatSnapshot {
   version: typeof SHARED_CHAT_SNAPSHOT_VERSION;
   capturedAt: string;
@@ -81,6 +101,12 @@ export interface ShareStatusPayload {
 
 export interface SharedChatReadModel {
   shareId: string;
+  /**
+   * The documents the frozen turns produced, keyed by message id. Resolved when
+   * the page is read rather than stored in the snapshot, so a share published
+   * before artifacts were captured still shows them.
+   */
+  artifactsByMessageId: Record<string, SharedChatArtifact[]>;
   /** The message rows the snapshot froze, in capture order. */
   messageIds: string[];
   chatId: string;

@@ -13,6 +13,10 @@ import {
   ShareNotFoundError,
   SharingValidationError,
 } from './errors';
+import {
+  collectReferencedArtifactIds,
+  groupArtifactsByMessage,
+} from './artifacts';
 import { copySharedFilesIntoFork } from './fork-files.server';
 import {
   chatShareRepository,
@@ -120,7 +124,33 @@ export class ChatSharingService {
     const token = this.parseToken(rawToken);
     const share = await this.repository.readByToken(token);
     if (!share) throw new ShareNotFoundError();
-    return share;
+    return this.attachArtifacts(share);
+  }
+
+  /**
+   * Documents live in their own table, so the snapshot cannot carry them the
+   * way it carries text. They are resolved when the page is read instead, which
+   * means a share published before they were captured still shows them, and the
+   * same snapshot bounds keep the page from gaining a document later.
+   */
+  private async attachArtifacts(share: SharedChatReadModel): Promise<SharedChatReadModel> {
+    const artifactIds = collectReferencedArtifactIds(share.snapshot.messages);
+    if (artifactIds.length === 0) return share;
+
+    const records = await this.repository.readShareableArtifacts({
+      artifactIds,
+      capturedAt: share.snapshot.capturedAt,
+      chatId: share.chatId as ProductId,
+      messageIds: share.messageIds,
+    });
+
+    return {
+      ...share,
+      artifactsByMessageId: groupArtifactsByMessage({
+        messages: share.snapshot.messages,
+        records,
+      }),
+    };
   }
 
   /** A read that must not count as a page view, used when resolving shared files. */

@@ -6,9 +6,10 @@ import { Spinner } from '@/components/ui/Spinner';
 import { SharedMessage } from './SharedMessage';
 import { useContinueChat } from './use-continue-chat';
 import { cn } from '@/lib/utils';
-import type { SharedChatSnapshot } from '@/lib/sharing/types';
+import type { SharedChatArtifact, SharedChatSnapshot } from '@/lib/sharing/types';
 
 interface SharedChatViewProps {
+  artifactsByMessageId: Record<string, SharedChatArtifact[]>;
   capturedAtLabel: string;
   modelLabel: string;
   publishedAtLabel: string;
@@ -18,6 +19,7 @@ interface SharedChatViewProps {
 }
 
 export function SharedChatView({
+  artifactsByMessageId,
   capturedAtLabel,
   modelLabel,
   publishedAtLabel,
@@ -71,6 +73,7 @@ export function SharedChatView({
         <div>
           {snapshot.messages.map((message, index) => (
             <SharedMessage
+              artifacts={artifactsByMessageId[message.id]}
               index={index}
               key={message.id}
               message={message}
