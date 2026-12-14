@@ -30,8 +30,8 @@ Wink takes a question and comes back with either an answer or the work itself: a
 Requirements: Node.js 24.22.1 or newer, and a Supabase project for Postgres, Auth, and Storage.
 
 ```bash
-git clone https://github.com/iamakchavan/Paradox.git
-cd Paradox
+git clone https://github.com/pseudoshell/wink.git
+cd wink
 npm install
 cp .env.example .env.local
 ```
