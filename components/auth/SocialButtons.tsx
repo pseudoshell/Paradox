@@ -30,11 +30,18 @@ function SocialButton({ icon, label }: { icon: ReactNode; label: string }) {
       type="button"
       disabled
       aria-disabled="true"
+      aria-label={`${label} (coming soon)`}
       title="Coming soon"
-      className={SOCIAL_BUTTON_CLASS}
+      className={cn(SOCIAL_BUTTON_CLASS, 'relative')}
     >
       {icon}
       <span>{label}</span>
+      <span
+        aria-hidden="true"
+        className="absolute right-2.5 rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium uppercase leading-3 tracking-[0.08em] text-zinc-400"
+      >
+        Soon
+      </span>
     </button>
   );
 }
