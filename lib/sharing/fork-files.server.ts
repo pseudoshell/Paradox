@@ -7,10 +7,15 @@ import { PRIVATE_FILE_BUCKET } from '@/lib/files/storage';
 import type { Json } from '@/lib/supabase/database.types';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
-/** A fork copies media one file at a time; these caps keep that bounded. */
-const MAX_FILES_PER_FORK = 25;
-const MAX_BYTES_PER_FORK = 50 * 1024 * 1024;
-const MAX_SINGLE_FILE_BYTES = 10 * 1024 * 1024;
+/**
+ * Byte copies happen inside storage rather than through this process, so the
+ * caps bound how many objects one fork touches, not how much the function
+ * holds. They sit at the storage ceiling so a shared screenshot or a generated
+ * clip still arrives instead of silently thinning out on the way.
+ */
+const MAX_FILES_PER_FORK = 60;
+const MAX_BYTES_PER_FORK = 200 * 1024 * 1024;
+const MAX_SINGLE_FILE_BYTES = 20 * 1024 * 1024;
 const FILE_ROW_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface SourceFileRow {
@@ -89,6 +94,11 @@ export async function copySharedFilesIntoFork(input: ForkFileInput): Promise<For
     const bytes = Number(file.verified_byte_size ?? file.declared_byte_size ?? 0);
     if (bytes > MAX_SINGLE_FILE_BYTES || totalBytes + bytes > MAX_BYTES_PER_FORK) {
       skipped += 1;
+      console.warn(
+        '[share] fork skipped a file over the copy limit',
+        file.original_filename,
+        bytes,
+      );
       continue;
     }
 

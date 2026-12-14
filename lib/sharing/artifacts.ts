@@ -1,4 +1,7 @@
-import { parseArtifactReferences } from '../artifacts/reference.ts';
+import {
+  parseArtifactReferences,
+  serializeArtifactReference,
+} from '../artifacts/reference.ts';
 import {
   SHARED_CHAT_MAX_ARTIFACT_CHARS,
   SHARED_CHAT_MAX_ARTIFACTS,
@@ -13,12 +16,35 @@ import {
  * the published conversation.
  */
 export interface ShareableArtifactRecord {
+  /** The document's own metadata, carried across when a reader keeps a copy. */
+  artifactMetadata: Record<string, unknown>;
   id: string;
   kind: SharedChatArtifactKind;
   markdown: string;
   sourceMessageId: string | null;
   sources: Record<string, unknown>[];
+  status: 'cancelled' | 'complete' | 'failed' | 'streaming';
   title: string;
+  versionMetadata: Record<string, unknown>;
+}
+
+/**
+ * Repoints the references inside a copied transcript at the copied documents,
+ * so a fork opens its own rows instead of reaching back into the original chat.
+ */
+export function rewriteArtifactReferences(
+  content: string,
+  replacements: Map<string, string>,
+): string {
+  let next = content;
+  for (const from of Array.from(replacements.keys())) {
+    const to = replacements.get(from);
+    if (!to || from === to) continue;
+    const marker = serializeArtifactReference(from);
+    if (!next.includes(marker)) continue;
+    next = next.split(marker).join(serializeArtifactReference(to));
+  }
+  return next;
 }
 
 const ARTIFACT_ID_PATTERN =

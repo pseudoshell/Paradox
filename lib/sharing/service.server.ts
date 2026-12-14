@@ -17,6 +17,7 @@ import {
   collectReferencedArtifactIds,
   groupArtifactsByMessage,
 } from './artifacts';
+import { copySharedArtifactsIntoFork } from './fork-artifacts.server';
 import { copySharedFilesIntoFork } from './fork-files.server';
 import {
   chatShareRepository,
@@ -212,6 +213,19 @@ export class ChatSharingService {
       // The conversation is already the reader's; media that failed to copy
       // must not turn a successful fork into an error.
       console.error('[share] fork media copy failed:', cause);
+    }
+
+    try {
+      await copySharedArtifactsIntoFork({
+        context,
+        messageIdMap,
+        sourceChatId: share.chatId as ProductId,
+        sourceMessageIds: sourceMessages.map(message => message.id),
+        sourceWorkspaceId: share.workspaceId as ProductId,
+        targetChatId: forkedChatId,
+      });
+    } catch (cause) {
+      console.error('[share] fork artifact copy failed:', cause);
     }
 
     return forkedChatId;

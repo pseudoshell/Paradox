@@ -119,6 +119,16 @@ function isShareableArtifactKind(value: unknown): value is SharedChatArtifactKin
   return SHAREABLE_ARTIFACT_KINDS.includes(value as SharedChatArtifactKind);
 }
 
+function readArtifactStatus(value: unknown): ShareableArtifactRecord['status'] {
+  return value === 'cancelled' || value === 'failed' || value === 'streaming'
+    ? value
+    : 'complete';
+}
+
+function asMetadata(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
 function readArtifactSources(metadata: unknown): Record<string, unknown>[] {
   if (!metadata || typeof metadata !== 'object') return [];
   const sources = (metadata as { sources?: unknown }).sources;
@@ -308,7 +318,7 @@ export class ChatShareRepository {
     const client = createSupabaseAdminClient();
     const { data, error } = await client
       .from('artifacts')
-      .select('id, title, kind, status, current_version, source_message_id, created_at')
+      .select('id, title, kind, status, metadata, current_version, source_message_id, created_at')
       .eq('chat_id', input.chatId)
       .is('deleted_at', null)
       .lte('created_at', input.capturedAt)
@@ -321,15 +331,19 @@ export class ChatShareRepository {
 
     const { data: versionRows, error: versionError } = await client
       .from('artifact_versions')
-      .select('artifact_id, version, content, metadata')
+      .select('artifact_id, version, content, content_format, metadata')
       .in('artifact_id', artifacts.map(row => String(row.id)));
 
     if (versionError) mapError(versionError);
 
-    const currentVersions = new Map<string, { content: string; metadata: unknown }>();
+    const currentVersions = new Map<
+      string,
+      { content: string; contentFormat: string; metadata: unknown }
+    >();
     for (const row of versionRows ?? []) {
       currentVersions.set(`${row.artifact_id}:${row.version}`, {
         content: String(row.content ?? ''),
+        contentFormat: String(row.content_format ?? 'markdown'),
         metadata: row.metadata,
       });
     }
@@ -339,12 +353,15 @@ export class ChatShareRepository {
         const current = currentVersions.get(`${row.id}:${row.current_version}`);
         if (!current) return null;
         return {
+          artifactMetadata: asMetadata(row.metadata),
           id: String(row.id),
           kind: row.kind as SharedChatArtifactKind,
           markdown: current.content,
           sourceMessageId: row.source_message_id ? String(row.source_message_id) : null,
           sources: readArtifactSources(current.metadata),
+          status: readArtifactStatus(row.status),
           title: String(row.title || 'Document'),
+          versionMetadata: asMetadata(current.metadata),
         } satisfies ShareableArtifactRecord;
       })
       .filter((record): record is ShareableArtifactRecord => record !== null);
