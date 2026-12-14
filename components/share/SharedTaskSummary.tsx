@@ -38,10 +38,10 @@ export function SharedTaskSummary({ actions, modelId, signedIn, token }: SharedT
         type="button"
         onClick={() => setOpen(true)}
         className="mb-4 inline-flex items-center gap-2 rounded-full bg-black/[0.03] px-3 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
-        aria-label={`Paradox task complete, ${actions} ${actions === 1 ? 'action' : 'actions'}, locked`}
+        aria-label={`Wink task complete, ${actions} ${actions === 1 ? 'action' : 'actions'}, locked`}
       >
         <ListChecks className="h-3.5 w-3.5" />
-        <span>Paradox task complete</span>
+        <span>Wink task complete</span>
         <span className="text-muted-foreground/60" aria-hidden="true">·</span>
         <span>{actions} {actions === 1 ? 'action' : 'actions'}</span>
         <Lock className="h-3 w-3 opacity-60" />

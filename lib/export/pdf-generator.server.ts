@@ -502,7 +502,7 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
       logoOffset = logoWidth + 10;
     }
 
-    const headerText = title || 'Paradox Document';
+    const headerText = title || 'Wink Document';
     const availableTitleWidth = CONTENT_WIDTH - logoOffset;
     const words = headerText.split(/\s+/);
     const titleLines: string[] = [];
@@ -1440,7 +1440,7 @@ export async function generateArtifactPdfBuffer(data: ExportDocumentData): Promi
       color: rgb(0.5, 0.5, 0.55),
     });
 
-    p.drawText('Paradox AI', {
+    p.drawText('Wink AI', {
       x: MARGIN,
       y: MARGIN - 20,
       size: 8,

@@ -27,7 +27,7 @@ export interface OAuthClientRuntimeConfig {
 
 export interface OAuthClientMetadataDocument {
   client_id: string;
-  client_name: 'Paradox';
+  client_name: 'Wink';
   client_uri: string;
   grant_types: ['authorization_code'];
   redirect_uris: [string];
@@ -85,7 +85,7 @@ export function buildOAuthClientMetadataDocument(
   if (!config.clientMetadataUrl) return null;
   return {
     client_id: config.clientMetadataUrl,
-    client_name: 'Paradox',
+    client_name: 'Wink',
     client_uri: config.canonicalOrigin,
     grant_types: ['authorization_code'],
     redirect_uris: [config.redirectUri],

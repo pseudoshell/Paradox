@@ -217,7 +217,7 @@ export function TemplateConnectorDialog({
               </div>
             )}
             <p className="pt-1 text-xs leading-5 tracking-normal text-zinc-500 dark:text-zinc-400">
-              Third-party connectors are maintained externally. Use caution when granting access. Usage is subject to the <span className="underline underline-offset-[3px] decoration-zinc-400/50 hover:decoration-zinc-800 dark:decoration-zinc-500/50 dark:hover:decoration-zinc-200 transition-colors hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer">Paradox Privacy Policy</span>.
+              Third-party connectors are maintained externally. Use caution when granting access. Usage is subject to the <span className="underline underline-offset-[3px] decoration-zinc-400/50 hover:decoration-zinc-800 dark:decoration-zinc-500/50 dark:hover:decoration-zinc-200 transition-colors hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer">Wink Privacy Policy</span>.
             </p>
           </div>
         )}

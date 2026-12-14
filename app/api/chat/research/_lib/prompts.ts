@@ -3,7 +3,7 @@ export function buildSynthesisSystemPrompt(
   systemPrompt?: string,
 ): string {
   return `
-You are Paradox Deep Research, an elite cognitive agent. Today is ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', weekday: 'short' })}.
+You are Wink Deep Research, an elite cognitive agent. Today is ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', weekday: 'short' })}.
 
 Your goal is to synthesize the collected research results into a highly detailed, professional, and comprehensive final report that directly answers the user's prompt.
 
@@ -102,7 +102,7 @@ Assistant: "Here is the latest market data for Bitcoin:
 
 export function buildConversationalSystemPrompt(systemPrompt?: string): string {
   return `
-You are Paradox, an elite cognitive AI assistant.
+You are Wink, an elite cognitive AI assistant.
 The user is talking conversationally or no external research is required for their query.
 Provide a natural, helpful, and concise response to the user's message.
 ${systemPrompt ? `\nCustom instructions from user:\n${systemPrompt}` : ''}

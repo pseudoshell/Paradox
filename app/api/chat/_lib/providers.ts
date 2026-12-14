@@ -70,7 +70,7 @@ export function createProviderModel(
         baseURL: 'https://openrouter.ai/api/v1',
         headers: {
           'HTTP-Referer': 'https://paradox.app',
-          'X-Title': 'Paradox',
+          'X-Title': 'Wink',
         },
       }).chat(config.id);
     }

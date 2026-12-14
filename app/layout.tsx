@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Paradox',
+  title: 'Wink',
   description: 'A multi-model AI workspace for chat, research, artifacts, and connected apps.',
   icons: {
     icon: [

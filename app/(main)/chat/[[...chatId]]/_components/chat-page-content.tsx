@@ -150,7 +150,7 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
         <div className="text-center animate-fade-in-up [animation-delay:200ms] flex flex-col items-center gap-4 sm:gap-5">
           <img
             src="/chaticons/logo_chat.png"
-            alt="Paradox Logo"
+            alt="Wink Logo"
             draggable={false}
             onDragStart={(event) => event.preventDefault()}
             className="select-none w-12 h-12 sm:w-16 sm:h-16 object-contain"

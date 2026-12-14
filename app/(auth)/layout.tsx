@@ -13,7 +13,7 @@ export default function AuthLayout({
       <Link
         href="/"
         className="absolute left-6 top-6 flex items-center gap-2 text-foreground"
-        aria-label="Paradox home"
+        aria-label="Wink home"
       >
         <Image
           src="/chaticons/paradox-original.png"
@@ -23,7 +23,7 @@ export default function AuthLayout({
           className="h-8 w-8 rounded-[9px]"
           priority
         />
-        <span className="text-[17px] font-semibold tracking-[-0.02em]">Paradox</span>
+        <span className="text-[17px] font-semibold tracking-[-0.02em]">Wink</span>
       </Link>
       <div className="w-full">{children}</div>
       <p className="absolute bottom-6 left-6 max-w-[220px] text-[13px] leading-5 text-muted-foreground">

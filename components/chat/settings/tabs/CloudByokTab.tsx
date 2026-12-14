@@ -150,7 +150,7 @@ export function CloudByokTab() {
               Encrypted cloud credentials
             </h3>
             <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
-              Personal provider keys are encrypted by the Paradox server. Only
+              Personal provider keys are encrypted by the Wink server. Only
               labels, status, and a last-four hint return to this device.
             </p>
           </div>
@@ -163,7 +163,7 @@ export function CloudByokTab() {
             Model credential source
           </h3>
           <p className="mt-1.5 text-[12px] leading-[18px] text-foreground/60">
-            Choose Paradox-managed access or one encrypted personal key for
+            Choose Wink-managed access or one encrypted personal key for
             each model provider. Model secrets are never sent from the browser
             during normal chat.
           </p>
@@ -371,7 +371,7 @@ function ModelCredentialSourceRow({
   const selectedCredentialAvailable =
     preference.source !== 'byok' || !!selectedCredential;
 
-  let selectedDisplayLabel = 'Paradox managed';
+  let selectedDisplayLabel = 'Wink managed';
   if (preference.source === 'byok') {
     if (selectedCredential) {
       selectedDisplayLabel = `Personal · ${selectedCredential.label}`;
@@ -416,12 +416,12 @@ function ModelCredentialSourceRow({
         disabled={disabled}
       >
         <SelectTrigger className={cn(settingsFieldClass, 'h-8 w-[190px] text-[12px]')}>
-          <SelectValue placeholder="Paradox managed">
+          <SelectValue placeholder="Wink managed">
             {selectedDisplayLabel}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="platform">Paradox managed</SelectItem>
+          <SelectItem value="platform">Wink managed</SelectItem>
           {matchingCredentials.map((credential) => (
             <SelectItem key={credential.id} value={`byok:${credential.id}`}>
               Personal · {credential.label}

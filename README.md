@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="public/chaticons/logo_chat.png" width="88" height="88" alt="Paradox logo">
+  <img src="public/chaticons/logo_chat.png" width="88" height="88" alt="Wink logo">
 </p>
 
-<h1 align="center">Paradox</h1>
+<h1 align="center">Wink</h1>
 
 <p align="center">
   An AI workspace for long-horizon work: chat, research, documents, and connected apps.
 </p>
 
-Paradox takes a question and comes back with either an answer or the work itself: a plan, a set of sources, a document, or a report. The same chat can hold a one-line reply or a task that runs for hours while you are somewhere else.
+Wink takes a question and comes back with either an answer or the work itself: a plan, a set of sources, a document, or a report. The same chat can hold a one-line reply or a task that runs for hours while you are somewhere else.
 
 ## What it does
 
@@ -42,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000), create an account, and add 
 
 ## Optional services
 
-Paradox runs without these. Each one turns a feature on.
+Wink runs without these. Each one turns a feature on.
 
 | Service | Variable | Turns on |
 | --- | --- | --- |

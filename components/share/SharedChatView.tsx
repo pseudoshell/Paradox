@@ -40,7 +40,7 @@ export function SharedChatView({
             href="/"
             className="text-sm font-semibold tracking-tight text-foreground/90 transition-colors hover:text-foreground"
           >
-            Paradox
+            Wink
           </Link>
           <span className="rounded-full border border-black/[0.08] dark:border-white/[0.08] px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             Shared conversation

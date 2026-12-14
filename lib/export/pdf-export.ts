@@ -15,9 +15,9 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
   const { title, markdown, sources = [], date, kind = 'deep-research-report' } = data;
   const formattedDate = formatExportDate(date);
   const isResearchReport = kind === 'deep-research-report';
-  const subtitle = isResearchReport ? 'Paradox AI • Deep Research Report' : 'Paradox AI • Document Artifact';
+  const subtitle = isResearchReport ? 'Wink AI • Deep Research Report' : 'Wink AI • Document Artifact';
 
-  const safeTitle = escapeHtml(title || 'Paradox Document');
+  const safeTitle = escapeHtml(title || 'Wink Document');
   const safeSubtitle = escapeHtml(subtitle);
   const safeFormattedDate = escapeHtml(formattedDate);
 
@@ -193,7 +193,7 @@ export function buildDocumentHtml(data: ExportDocumentData): string {
   <header class="export-header">
     <div class="export-brand">${safeSubtitle}</div>
     <h1 class="export-title">${safeTitle}</h1>
-    <p class="export-meta">Generated on ${safeFormattedDate} • Paradox AI</p>
+    <p class="export-meta">Generated on ${safeFormattedDate} • Wink AI</p>
   </header>
   <main class="export-content">
     ${bodyHtml}

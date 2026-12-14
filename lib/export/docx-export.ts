@@ -105,7 +105,7 @@ export function buildDocxDocument(data: ExportDocumentData): Document {
   const { title, markdown, sources = [], date, kind = 'deep-research-report' } = data;
   const formattedDate = formatExportDate(date);
   const isResearchReport = kind === 'deep-research-report';
-  const subtitleLabel = isResearchReport ? 'Paradox AI • Deep Research Report' : 'Paradox AI • Document Artifact';
+  const subtitleLabel = isResearchReport ? 'Wink AI • Deep Research Report' : 'Wink AI • Document Artifact';
 
   const children: (Paragraph | Table)[] = [];
 

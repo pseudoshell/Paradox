@@ -21,7 +21,7 @@ const exportSourceSchema = z.object({
 });
 
 const exportPdfSchema = z.object({
-  title: z.string().max(500).optional().default('Paradox Document'),
+  title: z.string().max(500).optional().default('Wink Document'),
   markdown: z.string().max(2 * 1024 * 1024).optional().default(''),
   content: z.string().max(2 * 1024 * 1024).optional(),
   sources: z.array(exportSourceSchema).max(100).optional().default([]),
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       }));
 
     const docData: ExportDocumentData = {
-      title: body.title || 'Paradox Document',
+      title: body.title || 'Wink Document',
       markdown: markdownContent,
       sources: validSources,
       date: body.date || new Date().toISOString(),

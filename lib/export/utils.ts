@@ -23,7 +23,7 @@ export function getExportFilename(title: string, extension: string, date?: strin
     : new Date().toISOString().slice(0, 10);
 
   const ext = extension.startsWith('.') ? extension.slice(1) : extension;
-  return `paradox-${base}-${dateStr}.${ext}`;
+  return `wink-${base}-${dateStr}.${ext}`;
 }
 
 export function formatExportDate(date?: string | number | Date): string {

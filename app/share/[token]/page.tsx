@@ -43,14 +43,14 @@ export async function generateMetadata({ params }: SharedChatPageProps): Promise
   if (!share) {
     return {
       robots: { follow: false, index: false },
-      title: 'Shared conversation · Paradox',
+      title: 'Shared conversation · Wink',
     };
   }
 
   return {
-    description: `A shared conversation from Paradox.`,
+    description: `A shared conversation from Wink.`,
     robots: { follow: false, index: false },
-    title: `${share.snapshot.chat.title} · Paradox`,
+    title: `${share.snapshot.chat.title} · Wink`,
   };
 }
 

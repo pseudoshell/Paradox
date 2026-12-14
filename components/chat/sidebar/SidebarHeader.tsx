@@ -8,7 +8,7 @@ export function SidebarHeader({ onCollapse }: { onCollapse?: () => void }) {
     <div className="flex h-[60px] flex-shrink-0 select-none items-center justify-between px-3.5">
       <Image
         src="/chaticons/logo_chat.png"
-        alt="Paradox"
+        alt="Wink"
         width={30}
         height={30}
         priority

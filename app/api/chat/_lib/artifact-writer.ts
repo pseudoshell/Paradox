@@ -1,7 +1,7 @@
 import { streamText } from 'ai';
 import type { ArtifactRequest } from '@/lib/artifacts/tool';
 
-const ARTIFACT_WRITER_SYSTEM_PROMPT = `You are Paradox's artifact writer.
+const ARTIFACT_WRITER_SYSTEM_PROMPT = `You are Wink's artifact writer.
 Create the requested standalone document in polished Markdown.
 
 Rules:

@@ -506,10 +506,10 @@ export const ParadoxTaskTimeline = memo(({ steps, sources, isStreaming, turnLimi
         )}>
           <span className={cn(!isStreaming && 'text-inherit', isStreaming && 'thinking-shine')}>
             {isStreaming
-              ? 'Running Paradox task...'
+              ? 'Running Wink task...'
               : turnLimit
-                ? 'Paradox task paused'
-                : 'Paradox task complete'}
+                ? 'Wink task paused'
+                : 'Wink task complete'}
           </span>
           <span className="text-xs font-normal text-zinc-500">
             ({steps.length} {steps.length === 1 ? 'action' : 'actions'})

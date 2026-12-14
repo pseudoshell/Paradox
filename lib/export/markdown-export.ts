@@ -15,7 +15,7 @@ export function compileEnhancedMarkdown(data: ExportDocumentData): string {
     `date: ${isoDate}`,
     `type: ${JSON.stringify(kind === 'deep-research-report' ? 'Deep Research Report' : 'Document Artifact')}`,
     `sources_count: ${sources.length}`,
-    'exported_by: "Paradox AI"',
+    'exported_by: "Wink AI"',
     '---',
     '',
   ].join('\n');
@@ -24,7 +24,7 @@ export function compileEnhancedMarkdown(data: ExportDocumentData): string {
 
   // If the markdown does not already start with an H1 matching the title, prepend it
   if (!body.startsWith('# ')) {
-    body = `# ${title}\n\n*Generated on ${formattedDate} by Paradox AI*\n\n${body}`;
+    body = `# ${title}\n\n*Generated on ${formattedDate} by Wink AI*\n\n${body}`;
   }
 
   // If sources exist and are not already embedded in the markdown text, append an appendix

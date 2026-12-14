@@ -63,7 +63,7 @@ export async function registerDynamicOAuthClient(
     const response = await (options.postJson ?? postPinnedJson)(
       metadata.registrationEndpoint,
       {
-        client_name: 'Paradox',
+        client_name: 'Wink',
         grant_types: ['authorization_code'],
         redirect_uris: [redirectUri],
         response_types: ['code'],

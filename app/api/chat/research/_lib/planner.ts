@@ -99,7 +99,7 @@ function getLastUserQuery(formattedMessages: any[]): string {
 
 function buildPlannerSystemPrompt(): string {
   return `
-You are Paradox Deep Research Planner. Today's date is ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', weekday: 'short' })}.
+You are Wink Deep Research Planner. Today's date is ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', weekday: 'short' })}.
 Your job is to analyze the conversation history and the latest user query, determine if external web research is needed, and generate a research plan.
 
 Instructions:

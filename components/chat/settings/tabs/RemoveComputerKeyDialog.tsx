@@ -62,7 +62,7 @@ export function RemoveComputerKeyDialog({
               This workspace
             </span>
             <span className="shrink-0 text-[12px] text-foreground/70 max-sm:text-left">
-              Uses the Paradox computer
+              Uses the Wink computer
             </span>
           </div>
           <div className={rowClass}>

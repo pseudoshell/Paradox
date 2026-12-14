@@ -150,7 +150,7 @@ export function LoginFlow({ error, next, status, email }: LoginFlowProps) {
       <AuthShell title="Welcome back" description="Sign in to continue to your chats, research, and artifacts."
       footer={
         <>
-          New to Paradox?{' '}
+          New to Wink?{' '}
           <Link href="/signup" className="font-medium text-foreground hover:underline">
             Create an account
           </Link>

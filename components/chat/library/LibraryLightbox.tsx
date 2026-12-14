@@ -34,7 +34,7 @@ export function LibraryLightbox({ image, onClose, onDownload }: LibraryLightboxP
               <button
                 onClick={(event) => {
                   event.stopPropagation();
-                  onDownload(image, `Paradox_Image_${Date.now()}.png`);
+                  onDownload(image, `Wink_Image_${Date.now()}.png`);
                 }}
                 className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 flex items-center justify-center text-white cursor-pointer transition-[background-color,transform] duration-fast ease-motion-out active:scale-[0.97] motion-reduce:transform-none"
                 title="Download"

@@ -377,7 +377,7 @@ export function useIntegrationActions({ integrations }: Options) {
 
   const disconnect = useCallback(async (installationId: string) => {
     if (!window.confirm(
-      'Disconnect this connector? Paradox will remove its tool access and invalidate credentials used only by this connection.',
+      'Disconnect this connector? Wink will remove its tool access and invalidate credentials used only by this connection.',
     )) return;
     setIsDisconnecting(current => ({ ...current, [installationId]: true }));
     try {
@@ -385,7 +385,7 @@ export function useIntegrationActions({ integrations }: Options) {
       evictCloudConnectorTools(installationId);
       showToast({
         title: 'Connector Disconnected',
-        message: 'Paradox access and stored tool authority were revoked.',
+        message: 'Wink access and stored tool authority were revoked.',
         type: 'success',
         mode: 'capsule',
       });

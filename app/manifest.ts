@@ -2,8 +2,8 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Paradox',
-    short_name: 'Paradox',
+    name: 'Wink',
+    short_name: 'Wink',
     description: 'Beyond Answers',
     start_url: '/chat',
     display: 'standalone',
