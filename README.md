@@ -1,6 +1,6 @@
 # Wink
 
-An AI workspace for long-horizon work: chat, research, documents, and connected apps. Ask a question and Wink answers with the pages it read; hand it a job and it keeps working after you close the tab, then writes the result up as a document you can edit, export, or share.
+An AI workspace for long-horizon work: chat, research, documents, generative UI, and connected apps. Ask a question and Wink answers with the pages it read; hand it a job and it keeps working after you close the tab, then writes the result up as a document you can edit, export, or share. Answers can also draw the thing itself, a stock or crypto quote, the weather, a meeting, a Linear issue, a deployment, live in the thread.
 
 ![A new chat with a background image](.github/assets/home-background.jpg)
 
