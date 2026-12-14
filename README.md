@@ -1,6 +1,8 @@
 # Wink
 
-An AI workspace for long-horizon work: chat, research, documents, generative UI, and connected apps. Ask a question and Wink answers with the pages it read. Hand it a job and the work comes back as a document you can edit, export, or share.
+An AI workspace for long-horizon work: multi-model chat, web research, documents, a Linux VM per chat, generative UI, and MCP tools.
+
+Ask a question and Wink answers with the pages it read, cited as it goes. Give it a task and it plans, searches, runs commands on its VM, and returns a document you can refine, export to PDF, DOCX, or Markdown, and publish as a link. Models, search, and the machine run on keys you bring, or on the ones a deployment provides.
 
 ![A new chat with a background image](.github/assets/home-background.jpg)
 
@@ -30,7 +32,7 @@ Wink reads its services from the environment. `.env.example` carries the full li
 
 - `REDIS_URL` keeps answers streaming through a refresh or a closed tab.
 - `TRIGGER_SECRET_KEY` runs Deep Research on Trigger.dev.
-- `INSTABOX_API_KEY` gives a chat its computer.
+- `INSTABOX_API_KEY` provisions the Linux VM a chat works in.
 - `CRON_SECRET` authorizes the scheduled cleanup and recovery routes.
 
 ## Where things live
