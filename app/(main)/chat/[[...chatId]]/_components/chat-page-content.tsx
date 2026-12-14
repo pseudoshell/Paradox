@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { memo, useMemo, type Dispatch, type Ref, type SetStateAction } from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { ChatBackground } from '@/components/chat/chat-background';
 import { Message } from '@/components/chat/Message';
 import { MessageAnimator } from '@/components/chat/MessageAnimator';
 import { Spinner } from '@/components/ui/Spinner';
@@ -146,27 +147,30 @@ export const ChatPageContent = memo(function ChatPageContent(props: Props) {
   }
   if (props.isInitialView) {
     return (
-      <div className="flex flex-col items-center gap-8 sm:gap-10 px-4 sm:px-0">
-        <div className="text-center animate-fade-in-up [animation-delay:200ms] flex flex-col items-center gap-4 sm:gap-5">
-          <img
-            src="/chaticons/logo_chat.png"
-            alt="Wink Logo"
-            draggable={false}
-            onDragStart={(event) => event.preventDefault()}
-            className="select-none w-12 h-12 sm:w-16 sm:h-16 object-contain"
-          />
-          <p className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
-            {props.isIncognito ? 'Temporary Chat' : "What doesn't make sense yet?"}
-          </p>
+      <>
+        <ChatBackground />
+        <div className="relative z-10 flex flex-col items-center gap-8 sm:gap-10 px-4 sm:px-0">
+          <div className="text-center animate-fade-in-up [animation-delay:200ms] flex flex-col items-center gap-4 sm:gap-5">
+            <img
+              src="/chaticons/logo_chat.png"
+              alt="Wink Logo"
+              draggable={false}
+              onDragStart={(event) => event.preventDefault()}
+              className="select-none w-12 h-12 sm:w-16 sm:h-16 object-contain"
+            />
+            <p className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
+              {props.isIncognito ? 'Temporary Chat' : "What doesn't make sense yet?"}
+            </p>
+          </div>
+          {!props.isSettingsActive && (
+            <InitialChatComposer
+              controls={props.composerControls}
+              expanded={props.isInputExpanded}
+              keyboardOffset={props.keyboardOffset}
+            />
+          )}
         </div>
-        {!props.isSettingsActive && (
-          <InitialChatComposer
-            controls={props.composerControls}
-            expanded={props.isInputExpanded}
-            keyboardOffset={props.keyboardOffset}
-          />
-        )}
-      </div>
+      </>
     );
   }
   const lastAssistantIndex = props.displayMessages.findLastIndex(

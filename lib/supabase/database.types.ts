@@ -508,6 +508,20 @@ type SecurityAuditLogRow = {
   workspace_id: string;
 };
 
+type ActorAppearanceRow = {
+  actor_id: string;
+  workspace_id: string;
+  background_object_key: string | null;
+  background_object_key_light: string | null;
+  background_mime_type: string | null;
+  background_byte_size: number | null;
+  background_opacity_dark: number | null;
+  background_opacity_light: number | null;
+  background_updated_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export interface Database {
   __InternalSupabase: { PostgrestVersion: '14.5' };
   public: {
@@ -540,6 +554,10 @@ export interface Database {
         'chat_id' | 'created_by_actor_id' | 'machine_id' | 'workspace_id'
       >;
       actors: TableDefinition<ActorRow, 'auth_user_id' | 'id'>;
+      actor_appearance: TableDefinition<
+        ActorAppearanceRow,
+        'actor_id' | 'workspace_id'
+      >;
       artifact_versions: TableDefinition<
         ArtifactVersionRow,
         | 'artifact_id'

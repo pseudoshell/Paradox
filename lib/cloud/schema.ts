@@ -689,6 +689,37 @@ export const chatSandboxes = pgTable(
 ).enableRLS();
 
 /**
+ * One chat background per person. The row owns the object key, which is what
+ * lets a replacement delete the image it replaced in the same request, and what
+ * every signed-in device reads so the same picture follows them across.
+ */
+export const actorAppearance = pgTable(
+  'actor_appearance',
+  {
+    actorId: uuid('actor_id')
+      .primaryKey()
+      .references(() => actors.id, { onDelete: 'cascade' }),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    backgroundObjectKey: text('background_object_key'),
+    backgroundObjectKeyLight: text('background_object_key_light'),
+    backgroundMimeType: text('background_mime_type'),
+    backgroundByteSize: integer('background_byte_size'),
+    backgroundOpacityLight: integer('background_opacity_light'),
+    backgroundOpacityDark: integer('background_opacity_dark'),
+    backgroundUpdatedAt: timestamp('background_updated_at', { withTimezone: true, mode: 'string' }),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      'actor_appearance_background_check',
+      sql`(${table.backgroundObjectKey} is null and ${table.backgroundMimeType} is null and ${table.backgroundByteSize} is null and ${table.backgroundUpdatedAt} is null) or (${table.backgroundObjectKey} is not null and ${table.backgroundMimeType} is not null and ${table.backgroundByteSize} is not null and ${table.backgroundUpdatedAt} is not null)`,
+    ),
+  ],
+).enableRLS();
+
+/**
  * The answer a turn has produced so far, written while it streams.
  *
  * Redis buffers are the fast path for reattaching and for recovering a turn

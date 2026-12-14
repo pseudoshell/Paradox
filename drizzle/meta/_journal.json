@@ -435,6 +435,20 @@
       "when": 1797173469604,
       "tag": "0061_computer_provider_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797270971737,
+      "tag": "0063_actor_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797271731114,
+      "tag": "0064_actor_appearance_variants",
+      "breakpoints": true
     }
   ]
 }

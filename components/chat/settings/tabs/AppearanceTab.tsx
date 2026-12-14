@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTheme } from 'next-themes';
-import { Check } from 'lucide-react';
+import { Check, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { useAnswerFont } from '@/components/answer-font-provider';
+import { useAppearanceBackground } from '@/hooks/use-appearance-background';
+import { SettingsRow } from '../modal/settings-primitives';
+import { useCustomToast } from '@/components/ui/custom-toast';
 import type { AnswerFont } from '@/lib/answer-font';
 import { cn } from '@/lib/utils';
 import { SegmentedTabs, type SegmentedTab } from '@/components/ui/segmented-tabs';
@@ -36,11 +39,36 @@ const ANSWER_FONT_OPTIONS: Array<{
 ];
 
 export function AppearanceTab() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, theme, setTheme } = useTheme();
   const { answerFont, setAnswerFont } = useAnswerFont();
+  const { background, error, isSaving, remove, upload } = useAppearanceBackground();
+  const { showToast } = useCustomToast();
   const [mounted, setMounted] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMounted(true), []);
+
+  const handleBackgroundFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      await upload(file);
+      showToast({ message: 'Chat background updated', type: 'success' });
+    } catch {
+      // The hook keeps the message; the row reads it back to the person.
+    }
+  };
+
+  const handleRemoveBackground = async () => {
+    try {
+      await remove();
+      showToast({ message: 'Chat background removed', type: 'success' });
+    } catch {
+      // Same here.
+    }
+  };
 
   // next-themes resolves on the client; until then no option is claimed as
   // selected so the control never contradicts the rendered page.
@@ -110,6 +138,56 @@ export function AppearanceTab() {
             })}
           </div>
         </SettingsGroup>
+      </SettingsSection>
+
+      <SettingsSection title="Background">
+        <SettingsGroup>
+          <SettingsRow icon={ImageIcon} label="Chat background">
+            <div className="flex items-center gap-2">
+              {background ? (
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveBackground()}
+                  disabled={isSaving}
+                  aria-label="Remove chat background"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-foreground/[0.06] text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isSaving}
+                className="h-8 cursor-pointer rounded-full bg-foreground/[0.06] px-3.5 text-[12px] font-medium text-foreground transition-colors hover:bg-foreground/[0.1] disabled:opacity-50"
+              >
+                {isSaving ? 'Saving…' : background ? 'Replace image' : 'Add image'}
+              </button>
+            </div>
+          </SettingsRow>
+          {background ? (
+            <div className="px-3 pb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={resolvedTheme === 'dark' ? background.urls.dark : background.urls.light}
+                alt="Current chat background"
+                className="h-[84px] w-full rounded-xl object-cover"
+              />
+            </div>
+          ) : null}
+        </SettingsGroup>
+        <p className="mt-2 px-1 text-[13px] leading-[19px] text-foreground/60">
+          {error
+            ? error
+            : 'Shown behind a new chat. Your image is stored with your account and appears on every device you sign in on.'}
+        </p>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={(event) => void handleBackgroundFile(event)}
+        />
       </SettingsSection>
     </SettingsStack>
   );
