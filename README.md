@@ -24,16 +24,14 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), create an account, and add model and search keys under **Settings → Cloud BYOK**. A deployment can supply its own keys instead.
 
-## Optional services
+## Configuration
 
-Everything here can be left out; each one turns a feature on.
+Wink reads its services from the environment. `.env.example` carries the full list, including the keys that wrap stored credentials.
 
-- **Redis** (`REDIS_URL`) for answers that survive a refresh or a closed tab.
-- **Trigger.dev** (`TRIGGER_SECRET_KEY`) for Deep Research.
-- **Instabox** (`INSTABOX_API_KEY`) for the computer a chat can use.
-- **`CRON_SECRET`** for the scheduled cleanup and recovery routes.
-
-The full list, including the keys that wrap stored credentials, is in `.env.example`.
+- `REDIS_URL` keeps answers streaming through a refresh or a closed tab.
+- `TRIGGER_SECRET_KEY` runs Deep Research on Trigger.dev.
+- `INSTABOX_API_KEY` gives a chat its computer.
+- `CRON_SECRET` authorizes the scheduled cleanup and recovery routes.
 
 ## Where things live
 
@@ -60,6 +58,6 @@ Keep the tests, lint, and type check green, and never commit secrets: keys belon
 
 ---
 
-Curious how it works? The turn loop starts in `app/api/chat`, resumable streams live in `lib/streaming`, and published chats in `lib/sharing`.
+Curious how it works? Ask [pseudoshell/wink | DeepWiki](https://deepwiki.com/pseudoshell/wink).
 
 Licensed under the [MIT License](LICENSE).
